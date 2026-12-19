@@ -7,7 +7,7 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     globals: true,
-    include: ['tests/unit/**/*.test.ts'],
+    include: ['tests/unit/**/*.test.ts', 'app/**/*.spec.ts'],
     coverage: {
       reporter: ['text', 'lcov'],
       include: ['app/**', 'server/**'],
@@ -16,7 +16,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '~': resolve(__dirname, '.'),
+      '~': resolve(__dirname, './app'),
       '@': resolve(__dirname, './app'),
     },
   },
