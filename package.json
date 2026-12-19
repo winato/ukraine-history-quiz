@@ -1,0 +1,40 @@
+{
+  "name": "ukraine-history-quiz",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "nuxt build",
+    "dev": "nuxt dev",
+    "generate": "nuxt generate",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "seed": "npx tsx server/scripts/seed.ts",
+    "questions": "npx tsx server/scripts/list-questions.ts"
+  },
+  "dependencies": {
+    "@sidebase/nuxt-auth": "^0.9.4",
+    "@tanstack/vue-query": "^5.80.7",
+    "bcryptjs": "^3.0.2",
+    "mongoose": "^8.14.3",
+    "next-auth": "^4.21.1",
+    "nuxt": "^4.7.1",
+    "vue": "^3.5.46",
+    "vue-router": "^5.5.3",
+    "zod": "^3.25.67"
+  },
+  "devDependencies": {
+    "@nuxtjs/tailwindcss": "^6.14.0",
+    "@playwright/test": "^1.52.0",
+    "@types/bcryptjs": "^2.4.6",
+    "@vue/test-utils": "^2.4.6",
+    "cheerio": "^1.2.0",
+    "happy-dom": "^17.6.1",
+    "sass": "^1.109.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^3.2.4"
+  }
+}

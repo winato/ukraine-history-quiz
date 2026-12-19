@@ -1,0 +1,55 @@
+// Colors — primary
+$color-primary:        #1d4ed8;
+$color-primary-dark:   #1e40af;
+$color-primary-subtle: #eff6ff;
+$color-primary-border: #bfdbfe;
+
+// Colors — text
+$color-text-primary:   #111827;
+$color-text-secondary: #6b7280;
+$color-text-muted:     #9ca3af;
+
+// Colors — surface
+$color-surface:        #fff;
+$color-surface-hover:  #f9fafb;
+$color-border:         #e5e7eb;
+$color-border-dark:    #d1d5db;
+
+// Colors — feedback
+$color-success:        #16a34a;
+$color-success-bg:     #f0fdf4;
+$color-success-border: #bbf7d0;
+$color-warning:        #ca8a04;
+$color-warning-bg:     #fefce8;
+$color-error:          #dc2626;
+$color-error-bg:       #fef2f2;
+$color-error-border:   #fecaca;
+
+// Colors — brand accents
+$color-ukraine-blue:   #1e40af;
+$color-online:         #22c55e;
+
+// Background
+$bg-gradient: linear-gradient(135deg, #eff6ff 0%, #fefce8 50%, #eff6ff 100%);
+$bg-radial-blue: radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.07) 0%, transparent 60%);
+$bg-radial-yellow: radial-gradient(ellipse at 80% 20%, rgba(234, 179, 8, 0.08) 0%, transparent 50%);
+
+// Typography
+$font-primary: 'Ubuntu', sans-serif;
+
+// Radius
+$radius-sm:   0.5rem;
+$radius-md:   0.6rem;
+$radius-lg:   0.875rem;
+$radius-xl:   1.25rem;
+$radius-full: 999px;
+
+// Shadows
+$shadow-card:   0 4px 24px rgba(0, 0, 0, 0.07);
+$shadow-sm:     0 2px 8px rgba(0, 0, 0, 0.05);
+$shadow-md:     0 20px 60px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.05);
+$shadow-btn:    0 4px 14px rgba(29, 78, 216, 0.3);
+$shadow-btn-lg: 0 6px 18px rgba(29, 78, 216, 0.4);
+
+// Transitions
+$transition-fast: 0.15s ease;
