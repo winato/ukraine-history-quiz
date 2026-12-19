@@ -58,18 +58,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watchEffect } from 'vue'
+import { useRouter } from 'vue-router'
+import type { LoginFormState, LoginError } from './login.types'
 
 definePageMeta({ auth: false })
-
-interface LoginFormState {
-  email: string
-  password: string
-}
-
-interface LoginError {
-  message: string
-}
 
 const { signIn, status } = useAuth()
 const router = useRouter()
