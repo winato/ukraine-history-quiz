@@ -1,0 +1,1 @@
+import{E as e,T as t,y as n}from"#entry";var r=t(()=>{let{status:t}=n();if(t.value===`authenticated`)return e(`/quiz`)});export{r as default};
