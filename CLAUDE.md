@@ -252,6 +252,22 @@ vendored skills. Vendored examples are generic: use them for API knowledge, neve
 | Review someone else's PR / PR queue | `antfu-review`, only when asked by name | It assumes a human merges after `bot:reviewed`, but our PRs automerge: remove the `automerge` label before pushing fixes, unless the user says otherwise. `antfu-query`/`simple-english` it mentions aren't installed: ask via the question tool |
 | Repo/Actions security audit | `antfu-repo-security` | Read-only until confirmed. Workflows: `ci.yml`, `automerge.yml`, `pr-preview.yml` (writes to `gh-pages`) |
 
+## Agents
+
+Project subagents live in `.claude/agents/`. Each owns a slice of the repo and reports back instead of
+crossing it. Use them for multi-layer features, not for small edits.
+
+| Agent | Owns | Preloaded skills |
+| --- | --- | --- |
+| `be-dev` | `shared/contract/`, `npm run api:generate`, `server/` | `backend-patterns` |
+| `fe-dev` | `app/` except `api/generated/` | `fe-architect`, `vue`, `scss-order` |
+| `unit-tester` | `*.spec.ts`, `tests/unit/` (no production code) | — |
+| `e2e-tester` | `tests/e2e/`, browser checks (no production code) | `playwright-cli` |
+| `reviewer` | read-only review against the rules above | — |
+
+Feature order: `be-dev` → `fe-dev` (in parallel with server specs by `unit-tester`) → `unit-tester` →
+`e2e-tester` → `reviewer` → `create-pr`.
+
 ## Gotchas
 
 - `ReturnType<typeof useGeneratedHook>` loses the data type (generic → `unknown`); use an instantiation
