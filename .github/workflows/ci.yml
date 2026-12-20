@@ -23,6 +23,26 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
 
+  contract:
+    name: contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run api:generate
+      # Fails when shared/contract changed but the committed spec or client were not regenerated
+      - name: Check generated API files are up to date
+        run: |
+          git add --intent-to-add openapi app/api/generated
+          if ! git diff --exit-code -- openapi app/api/generated; then
+            echo "::error::API contract changed without regeneration. Run 'npm run api:generate' and commit the result."
+            exit 1
+          fi
+
   unit:
     name: unit
     runs-on: ubuntu-latest
