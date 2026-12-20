@@ -61,6 +61,8 @@ export default defineNuxtConfig({
     nextauthSecret: process.env.NEXTAUTH_SECRET ?? '',
     // Serves /docs and /_openapi.json outside `nuxt dev`; override with NUXT_API_DOCS=true
     apiDocs: false,
+    // Length of a quiz attempt; override with NUXT_QUIZ_DURATION_SECONDS (e2e uses a short one)
+    quizDurationSeconds: 600,
     public: {},
   },
 })

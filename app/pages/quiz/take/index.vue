@@ -99,20 +99,45 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useQuizQuestions, useSubmitTest } from '~/composables/useQuiz'
-import type { SubmitAnswer } from '~/api/generated/model'
+import { useSaveTestAnswer, useStartTestAttempt, useSubmitTest } from '~/composables/useQuiz'
+import type { AttemptAnswer, SavedAnswer, TestAttemptSession } from '~/api/generated/model'
 
 definePageMeta({ middleware: 'auth' })
 
 const router = useRouter()
 
-const { data: questions, isLoading, isError } = useQuizQuestions()
+const { mutate: startTestAttempt, data: attemptSession, isError } = useStartTestAttempt()
+const { mutate: saveTestAnswer } = useSaveTestAnswer()
 const { mutateAsync: submitTest, isPending: isSubmitting } = useSubmitTest()
+
+// Started on the client only: the server creates (or resumes) the attempt, so SSR must not trigger it
+onMounted(() => {
+  startTestAttempt()
+})
+
+const questions = computed(() => attemptSession.value?.questions)
+const isLoading = computed((): boolean => attemptSession.value === undefined && !isError.value)
 
 const currentQuestionIndex = ref(0)
 const selectedAnswers = ref<Record<string, number>>({})
+
+const toSelectedAnswers = (savedAnswers: ReadonlyArray<SavedAnswer>): Record<string, number> =>
+  savedAnswers.reduce<Record<string, number>>(
+    (answersByQuestionId, { questionId, selectedOptionIndex }) =>
+      selectedOptionIndex === null ? answersByQuestionId : { ...answersByQuestionId, [questionId]: selectedOptionIndex },
+    {},
+  )
+
+// A resumed attempt (after a reload) comes back with the answers saved so far
+watch(
+  attemptSession,
+  (session: TestAttemptSession | undefined): void => {
+    if (session) selectedAnswers.value = toSelectedAnswers(session.savedAnswers)
+  },
+  { immediate: true },
+)
 
 const currentQuestion = computed(() => questions.value?.[currentQuestionIndex.value])
 
@@ -141,6 +166,10 @@ const hasAnsweredAllQuestions = computed(
 
 const handleOptionSelect = (questionId: string, optionIndex: number): void => {
   selectedAnswers.value = { ...selectedAnswers.value, [questionId]: optionIndex }
+  if (!attemptSession.value) return
+  // Saved as the user answers, so a timed-out attempt is graded from them. A failed save is not retried:
+  // the final submit sends the full snapshot, and the mutation keeps the error state
+  saveTestAnswer({ id: attemptSession.value.id, data: { questionId, selectedOptionIndex: optionIndex } })
 }
 
 const handleQuestionSelect = (questionIndex: number): void => {
@@ -162,19 +191,19 @@ const handleNext = (): void => {
   }
 }
 
-const toSubmitAnswer = (questionId: string): SubmitAnswer | undefined => {
-  const selectedOptionIndex = selectedAnswers.value[questionId]
-  return selectedOptionIndex === undefined ? undefined : { questionId, selectedOptionIndex }
-}
-
-const isSubmitAnswer = (answer: SubmitAnswer | undefined): answer is SubmitAnswer => answer !== undefined
+// The server grades exactly the issued questions, so every one of them is sent; a gap is `null`
+const toAttemptAnswer = (questionId: string): AttemptAnswer => ({
+  questionId,
+  selectedOptionIndex: selectedAnswers.value[questionId] ?? null,
+})
 
 const handleSubmit = async (): Promise<void> => {
-  const answers = questionIds.value.map(toSubmitAnswer).filter(isSubmitAnswer)
-  // Free navigation lets questions be skipped; never fill a gap with a default option
-  if (answers.length === 0 || answers.length !== questionIds.value.length) return
+  if (!attemptSession.value || !hasAnsweredAllQuestions.value) return
 
-  const submitResult = await submitTest({ data: { answers } })
+  const submitResult = await submitTest({
+    id: attemptSession.value.id,
+    data: { answers: questionIds.value.map(toAttemptAnswer) },
+  })
   router.push(`/quiz/results/${submitResult.id}`)
 }
 </script>

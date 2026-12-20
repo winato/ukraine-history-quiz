@@ -27,6 +27,7 @@ const buildAttemptDetail = (overrides: Partial<TestAttemptDetail> = {}): TestAtt
   percentage: 85,
   score: 17,
   totalQuestions: 20,
+  finishReason: 'submitted',
   completedAt: '2026-01-15T10:30:00.000Z',
   answers: [
     {
@@ -152,5 +153,32 @@ describe('QuizResultsPage', () => {
     const wrapper = mountPage()
     const optionLetters = wrapper.find('.results__answer').findAll('.results__option-letter').map((letter) => letter.text())
     expect(optionLetters).toEqual(['А', 'Б', 'В', 'Г'])
+  })
+
+  it('does not show the timeout note for a submitted attempt', () => {
+    const wrapper = mountPage()
+    expect(wrapper.find('.results__timeout-note').exists()).toBe(false)
+    expect(wrapper.find('.results__no-answer').exists()).toBe(false)
+  })
+
+  it('explains that only saved answers counted when time ran out', () => {
+    attemptDetail.value = buildAttemptDetail({ finishReason: 'timeout' })
+    const wrapper = mountPage()
+    expect(wrapper.find('.results__timeout-note').text()).toContain('Час вийшов')
+  })
+
+  it('marks an unanswered question and highlights only its correct option', () => {
+    const [answeredQuestion, unansweredQuestion] = buildAttemptDetail().answers
+    if (!answeredQuestion || !unansweredQuestion) throw new Error('Fixture needs two answers')
+    attemptDetail.value = buildAttemptDetail({
+      finishReason: 'timeout',
+      answers: [answeredQuestion, { ...unansweredQuestion, selectedOptionIndex: null }],
+    })
+    const wrapper = mountPage()
+    const unansweredBlock = wrapper.findAll('.results__answer')[1]
+
+    expect(unansweredBlock?.find('.results__no-answer').text()).toBe('Без відповіді')
+    expect(unansweredBlock?.findAll('.results__option--wrong')).toHaveLength(0)
+    expect(unansweredBlock?.findAll('.results__option--correct')).toHaveLength(1)
   })
 })

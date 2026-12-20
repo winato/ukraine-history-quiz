@@ -1,24 +1,45 @@
 import mongoose, { type Document, type Model, Schema } from 'mongoose'
+// Relative import: models are also loaded by tsx scripts (seed, e2e setup) that don't know Nuxt aliases
+import { FINISH_REASONS, type FinishReason } from '../../shared/contract/tests'
+
+export type { FinishReason }
+
+export const ATTEMPT_STATUSES = ['in_progress', 'completed'] as const
+
+export type AttemptStatus = (typeof ATTEMPT_STATUSES)[number]
 
 export interface AnswerRecord {
   questionId: mongoose.Types.ObjectId
-  selectedOptionIndex: number
-  isCorrect: boolean
+  selectedOptionIndex: number | null
+  // Only set when the attempt is graded
+  isCorrect?: boolean
 }
 
-export interface TestAttemptDocument extends Document {
+/**
+ * A stored attempt as `.lean()` returns it. Fields added with server-side attempts are optional because
+ * attempts saved before them (legacy, always completed) don't have them.
+ */
+export interface TestAttemptRecord {
+  _id: mongoose.Types.ObjectId
   userId: mongoose.Types.ObjectId
-  score: number
-  totalQuestions: number
+  status?: AttemptStatus
+  finishReason?: FinishReason
+  questionIds?: Array<mongoose.Types.ObjectId>
+  startedAt?: Date
+  expiresAt?: Date
   answers: Array<AnswerRecord>
-  completedAt: Date
+  score?: number
+  totalQuestions?: number
+  completedAt?: Date
 }
+
+export interface TestAttemptDocument extends Document<mongoose.Types.ObjectId>, Omit<TestAttemptRecord, '_id'> {}
 
 const answerRecordSchema = new Schema<AnswerRecord>(
   {
     questionId: { type: Schema.Types.ObjectId, ref: 'Question', required: true },
-    selectedOptionIndex: { type: Number, required: true, min: 0 },
-    isCorrect: { type: Boolean, required: true },
+    selectedOptionIndex: { type: Number, default: null, min: 0 },
+    isCorrect: { type: Boolean },
   },
   { _id: false },
 )
@@ -26,14 +47,27 @@ const answerRecordSchema = new Schema<AnswerRecord>(
 const testAttemptSchema = new Schema<TestAttemptDocument>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    score: { type: Number, required: true, min: 0 },
-    totalQuestions: { type: Number, required: true, min: 1 },
-    answers: { type: [answerRecordSchema], required: true },
-    completedAt: { type: Date, default: () => new Date() },
+    status: { type: String, enum: [...ATTEMPT_STATUSES], required: true },
+    finishReason: { type: String, enum: [...FINISH_REASONS] },
+    questionIds: { type: [{ type: Schema.Types.ObjectId, ref: 'Question' }], required: true },
+    startedAt: { type: Date, required: true },
+    // Set once at creation and never extended: the deadline can't be moved by the client
+    expiresAt: { type: Date, required: true },
+    answers: { type: [answerRecordSchema], default: [] },
+    score: { type: Number, min: 0 },
+    totalQuestions: { type: Number, min: 1 },
+    completedAt: { type: Date },
   },
   {
     timestamps: false,
   },
+)
+
+testAttemptSchema.index({ userId: 1, status: 1, completedAt: -1 })
+// At most one active attempt per user, even when two `start` requests race
+testAttemptSchema.index(
+  { userId: 1 },
+  { unique: true, partialFilterExpression: { status: 'in_progress' } },
 )
 
 export const TestAttempt: Model<TestAttemptDocument> =

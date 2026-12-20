@@ -1,24 +1,7 @@
 import { test, expect } from '@playwright/test'
-import type { APIRequestContext, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { submitAttemptViaApi } from './helpers/attempts'
 import { loginViaUi, registerViaApi } from './helpers/auth'
-
-interface QuizQuestion {
-  readonly id: string
-}
-
-// Shares the browser context's cookies, so the attempt is saved for the logged-in user
-const submitAttemptViaApi = async (request: APIRequestContext): Promise<string> => {
-  const questionsResponse = await request.get('/api/questions')
-  const questions = (await questionsResponse.json()) as Array<QuizQuestion>
-  const submitResponse = await request.post('/api/tests', {
-    data: {
-      answers: questions.map((question) => ({ questionId: question.id, selectedOptionIndex: 0 })),
-    },
-  })
-  expect(submitResponse.ok()).toBe(true)
-  const { id: attemptId } = (await submitResponse.json()) as { id: string }
-  return attemptId
-}
 
 const openDeleteDialog = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: /^Видалити результат від/ }).click()
@@ -28,6 +11,7 @@ const openDeleteDialog = async (page: Page): Promise<void> => {
 test('deletes an old result only after confirmation', async ({ page, request }) => {
   const credentials = await registerViaApi(request)
   await loginViaUi(page, credentials)
+  // Shares the browser context's cookies, so the attempt is saved for the logged-in user
   const attemptId = await submitAttemptViaApi(page.request)
   await page.reload()
 

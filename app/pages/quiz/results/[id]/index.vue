@@ -34,6 +34,9 @@
           <p class="results__summary-detail">
             {{ attemptDetail.score }} із {{ attemptDetail.totalQuestions }} правильно
           </p>
+          <p v-if="isTimedOut" class="results__timeout-note">
+            Час вийшов: зараховано лише відповіді, збережені до завершення часу
+          </p>
           <p class="results__summary-date">{{ formatDate(attemptDetail.completedAt) }}</p>
 
           <div class="results__summary-actions">
@@ -79,6 +82,8 @@
                 </span>
               </div>
             </div>
+
+            <p v-if="answer.selectedOptionIndex === null" class="results__no-answer">Без відповіді</p>
           </div>
         </div>
       </div>
@@ -87,6 +92,7 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useTestAttemptDetail } from '~/composables/useQuiz'
 import { formatDate } from '~/utils/quiz'
@@ -97,6 +103,8 @@ const route = useRoute()
 const attemptId = route.params.id as string
 
 const { data: attemptDetail, isLoading, isError } = useTestAttemptDetail(attemptId)
+
+const isTimedOut = computed((): boolean => attemptDetail.value?.finishReason === 'timeout')
 
 const scoreColorClass = (percentage: number): string => {
   if (percentage >= 80) return 'results__score--high'
@@ -206,6 +214,13 @@ const scoreColorClass = (percentage: number): string => {
     color: #6b7280;
   }
 
+  &__timeout-note {
+    margin: 0 0 0.25rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #b45309;
+  }
+
   &__summary-date {
     margin: 0 0 1.75rem;
     font-size: 0.8rem;
@@ -215,8 +230,8 @@ const scoreColorClass = (percentage: number): string => {
 
   &__summary-actions {
     display: flex;
-    justify-content: center;
     flex-wrap: wrap;
+    justify-content: center;
     gap: 0.75rem;
   }
 
@@ -365,6 +380,13 @@ const scoreColorClass = (percentage: number): string => {
     font-weight: 700;
     letter-spacing: 0.03em;
     color: #16a34a;
+  }
+
+  &__no-answer {
+    margin: 0.75rem 0 0;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #b45309;
   }
 }
 

@@ -25,9 +25,9 @@ vi.stubGlobal('useAuth', () => ({
 import QuizDashboardPage from './index.vue'
 
 const ATTEMPTS: Array<TestAttemptSummary> = [
-  { id: 'attempt-high', score: 17, totalQuestions: 20, percentage: 85, completedAt: '2026-01-15T10:30:00.000Z' },
-  { id: 'attempt-mid', score: 12, totalQuestions: 20, percentage: 60, completedAt: '2026-01-14T10:30:00.000Z' },
-  { id: 'attempt-low', score: 5, totalQuestions: 20, percentage: 25, completedAt: '2026-01-13T10:30:00.000Z' },
+  { id: 'attempt-high', score: 17, totalQuestions: 20, percentage: 85, finishReason: 'submitted', completedAt: '2026-01-15T10:30:00.000Z' },
+  { id: 'attempt-mid', score: 12, totalQuestions: 20, percentage: 60, finishReason: 'submitted', completedAt: '2026-01-14T10:30:00.000Z' },
+  { id: 'attempt-low', score: 5, totalQuestions: 20, percentage: 25, finishReason: 'submitted', completedAt: '2026-01-13T10:30:00.000Z' },
 ]
 
 const mountPage = () =>

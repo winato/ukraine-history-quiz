@@ -5,12 +5,14 @@ import {
   getListTestAttemptsQueryKey,
   useDeleteTestAttempt as useDeleteTestAttemptMutation,
   useGetTestAttempt,
-  useListQuestions,
   useListTestAttempts,
+  useSaveTestAnswer as useSaveTestAnswerMutation,
+  useStartTestAttempt as useStartTestAttemptMutation,
   useSubmitTest as useSubmitTestMutation,
 } from '~/api/generated/endpoints'
+import type { ErrorType } from '~/api/fetcher'
+import type { ErrorResponse } from '~/api/generated/model'
 import type {
-  ListQuestionsQueryResult,
   ListTestAttemptsQueryResult,
   GetTestAttemptQueryResult,
 } from '~/api/generated/endpoints'
@@ -18,9 +20,16 @@ import type {
 // Thin layer over the orval-generated hooks: it only adds caching policy and cache updates,
 // while request/response types come from the API contract
 
-export const useQuizQuestions = (): ReturnType<typeof useListQuestions<ListQuestionsQueryResult>> =>
-  // Questions are refetched each time the user starts a new quiz
-  useListQuestions<ListQuestionsQueryResult>({ query: { staleTime: 0 } })
+// Without an explicit error generic, `ReturnType` of a generic hook widens the error type to `unknown`
+type ApiError = ErrorType<ErrorResponse>
+
+// A mutation, not a query: starting creates an attempt on the server, so it must never be refetched on
+// window focus or remount (that could start a new attempt right after submitting the previous one)
+export const useStartTestAttempt = (): ReturnType<typeof useStartTestAttemptMutation<ApiError>> =>
+  useStartTestAttemptMutation<ApiError>()
+
+export const useSaveTestAnswer = (): ReturnType<typeof useSaveTestAnswerMutation<ApiError>> =>
+  useSaveTestAnswerMutation<ApiError>()
 
 export const useTestHistory = (): ReturnType<typeof useListTestAttempts<ListTestAttemptsQueryResult>> =>
   useListTestAttempts<ListTestAttemptsQueryResult>({ query: { staleTime: 30_000 } })
@@ -30,10 +39,10 @@ export const useTestAttemptDetail = (
 ): ReturnType<typeof useGetTestAttempt<GetTestAttemptQueryResult>> =>
   useGetTestAttempt<GetTestAttemptQueryResult>(attemptId)
 
-export const useSubmitTest = (): ReturnType<typeof useSubmitTestMutation> => {
+export const useSubmitTest = (): ReturnType<typeof useSubmitTestMutation<ApiError>> => {
   const queryClient = useQueryClient()
 
-  return useSubmitTestMutation({
+  return useSubmitTestMutation<ApiError>({
     mutation: {
       onSuccess: (): void => {
         // Invalidate history so it re-fetches after a new attempt is saved; not awaited so the
@@ -44,10 +53,10 @@ export const useSubmitTest = (): ReturnType<typeof useSubmitTestMutation> => {
   })
 }
 
-export const useDeleteTestAttempt = (): ReturnType<typeof useDeleteTestAttemptMutation> => {
+export const useDeleteTestAttempt = (): ReturnType<typeof useDeleteTestAttemptMutation<ApiError>> => {
   const queryClient = useQueryClient()
 
-  return useDeleteTestAttemptMutation({
+  return useDeleteTestAttemptMutation<ApiError>({
     mutation: {
       onSuccess: (_deleteResult: void, { id: attemptId }): void => {
         queryClient.setQueryData(getListTestAttemptsQueryKey(), (cachedHistory) =>

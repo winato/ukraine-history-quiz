@@ -16,7 +16,5 @@ export const questionResponseSchema = z
   })
   .meta({ id: 'QuestionResponse' })
 
-export const questionListResponseSchema = z.array(questionResponseSchema)
-
 export type QuestionDifficulty = z.infer<typeof difficultySchema>
 export type QuestionResponse = z.infer<typeof questionResponseSchema>

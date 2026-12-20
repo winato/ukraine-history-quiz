@@ -101,6 +101,16 @@ CI regenerates both and fails if the committed files differ, so a contract chang
 | `npm run api:client` | Generates the client, hooks and mocks with orval (`orval.config.ts`) |
 | `npm run api:generate` | Both, in order |
 
+### Quiz attempts
+
+The server owns each attempt: `POST /api/tests/start` picks 10 random questions and sets the deadline
+(`expiresAt`, from `NUXT_QUIZ_DURATION_SECONDS`, default 600). A user has at most one active attempt, and
+calling `start` again resumes it with the saved answers. `PUT /api/tests/{id}/answers` saves each answer as
+it is given. `POST /api/tests/{id}/submit` grades exactly the issued questions; after the deadline plus a 5 s
+grace it ignores the body and grades the saved answers (`finishReason: timeout`). There is no scheduled job:
+every attempt endpoint first finalizes the user's expired attempts. An attempt's review
+(`GET /api/tests/{id}`) answers 409 until it is completed, because it shows the correct answers.
+
 ### Using it
 
 - **Frontend:** use the hooks through [`app/composables/useQuiz.ts`](app/composables/useQuiz.ts), which adds caching policy and cache updates. Types come from `~/api/generated/model`.
@@ -115,7 +125,7 @@ CI regenerates both and fails if the committed files differ, so a contract chang
 - **Unit tests** run against an MSW server preloaded with the generated handlers ([`tests/unit/setup.ts`](tests/unit/setup.ts)). Any request without a handler fails the test. Override a response per test:
 
   ```ts
-  mockApiServer.use(getListQuestionsMockHandler([question]))
+  mockApiServer.use(getListTestAttemptsMockHandler([attemptSummary]))
   ```
 
   Specs that need browser APIs run in happy-dom, whose `Request` breaks MSW for POST/DELETE. Specs that make real requests through the client should start with `// @vitest-environment node`, as [`useQuiz.spec.ts`](app/composables/useQuiz.spec.ts) does.

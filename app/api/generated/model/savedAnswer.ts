@@ -5,15 +5,11 @@
  * OpenAPI spec version: 1.0.0
  */
 
-export interface SubmitAnswer {
+export interface SavedAnswer {
   /**
      * MongoDB ObjectId
      * @pattern ^[a-f\d]{24}$
      */
   questionId: string;
-  /**
-     * @minimum 0
-     * @maximum 9007199254740991
-     */
-  selectedOptionIndex: number;
+  selectedOptionIndex: number | null;
 }

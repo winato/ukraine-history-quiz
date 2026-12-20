@@ -5,16 +5,24 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { HttpResponse, http } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import { createApp, effectScope } from 'vue'
-import { getListQuestionsMockHandler } from '~/api/generated/endpoints/questions/questions.msw'
 import {
   getDeleteTestAttemptMockHandler,
   getListTestAttemptsMockHandler,
   getListTestAttemptsResponseMock,
+  getSaveTestAnswerMockHandler,
+  getStartTestAttemptMockHandler,
+  getStartTestAttemptResponseMock,
   getSubmitTestMockHandler,
 } from '~/api/generated/endpoints/tests/tests.msw'
 import type { QuestionResponse } from '~/api/generated/model'
 import { mockApiServer } from '~~/tests/unit/msw/server'
-import { useDeleteTestAttempt, useQuizQuestions, useSubmitTest, useTestHistory } from './useQuiz'
+import {
+  useDeleteTestAttempt,
+  useSaveTestAnswer,
+  useStartTestAttempt,
+  useSubmitTest,
+  useTestHistory,
+} from './useQuiz'
 
 interface ComposableRunner {
   readonly queryClient: QueryClient
@@ -41,6 +49,8 @@ const waitForQuery = async (queryResult: { readonly suspense: () => Promise<unkn
   await queryResult.suspense()
 }
 
+const ATTEMPT_ID = '665f1c2b9a1e4b0012a3b4c6'
+
 const QUESTION: QuestionResponse = {
   id: '665f1c2b9a1e4b0012a3b4c5',
   text: 'Коли Україна проголосила незалежність?',
@@ -50,31 +60,53 @@ const QUESTION: QuestionResponse = {
 }
 
 describe('useQuiz composables over the generated client', () => {
-  it('loads questions through the contract endpoint', async () => {
-    mockApiServer.use(getListQuestionsMockHandler([QUESTION]))
-    const questionsQuery = createComposableRunner().runComposable(useQuizQuestions)
-    await waitForQuery(questionsQuery)
-    expect(questionsQuery.data.value).toEqual([QUESTION])
+  it('starts an attempt through the contract endpoint', async () => {
+    const attemptSession = getStartTestAttemptResponseMock({ id: ATTEMPT_ID, questions: [QUESTION], savedAnswers: [] })
+    mockApiServer.use(getStartTestAttemptMockHandler(attemptSession))
+    const startMutation = createComposableRunner().runComposable(useStartTestAttempt)
+
+    await startMutation.mutateAsync()
+
+    expect(startMutation.data.value).toEqual(attemptSession)
   })
 
   it('exposes the contract error body on a failed request', async () => {
     mockApiServer.use(
-      http.get('*/api/questions', () =>
+      http.post('*/api/tests/start', () =>
         HttpResponse.json({ statusCode: 401, message: 'Unauthorized' }, { status: 401 }),
       ),
     )
-    const questionsQuery = createComposableRunner().runComposable(useQuizQuestions)
-    await vi.waitFor(() => expect(questionsQuery.isError.value).toBe(true))
-    expect(questionsQuery.error.value?.statusCode).toBe(401)
-    expect(questionsQuery.error.value?.data).toEqual({ statusCode: 401, message: 'Unauthorized' })
+    const startMutation = createComposableRunner().runComposable(useStartTestAttempt)
+
+    await expect(startMutation.mutateAsync()).rejects.toBeDefined()
+
+    expect(startMutation.error.value?.statusCode).toBe(401)
+    expect(startMutation.error.value?.data).toEqual({ statusCode: 401, message: 'Unauthorized' })
   })
 
-  it('posts answers and invalidates the cached history after submitting', async () => {
+  it('puts one answer of the attempt', async () => {
+    const savedRequests: Array<{ readonly url: string; readonly body: unknown }> = []
+    mockApiServer.use(
+      getSaveTestAnswerMockHandler(async ({ request }) => {
+        savedRequests.push({ url: request.url, body: await request.json() })
+      }),
+    )
+    const saveMutation = createComposableRunner().runComposable(useSaveTestAnswer)
+    const attemptAnswer = { questionId: QUESTION.id, selectedOptionIndex: null }
+
+    await saveMutation.mutateAsync({ id: ATTEMPT_ID, data: attemptAnswer })
+
+    expect(savedRequests).toEqual([
+      { url: `http://localhost/api/tests/${ATTEMPT_ID}/answers`, body: attemptAnswer },
+    ])
+  })
+
+  it('submits answers of the attempt and invalidates the cached history', async () => {
     const submittedBodies: Array<unknown> = []
     mockApiServer.use(
       getSubmitTestMockHandler(async ({ request }) => {
         submittedBodies.push(await request.json())
-        return { id: '665f1c2b9a1e4b0012a3b4c6', score: 1, totalQuestions: 1, percentage: 100 }
+        return { id: ATTEMPT_ID, score: 1, totalQuestions: 1, percentage: 100, finishReason: 'submitted' }
       }),
     )
     const { queryClient, runComposable } = createComposableRunner()
@@ -82,7 +114,7 @@ describe('useQuiz composables over the generated client', () => {
     const submitMutation = runComposable(useSubmitTest)
     const answers = [{ questionId: QUESTION.id, selectedOptionIndex: 1 }]
 
-    const submitResult = await submitMutation.mutateAsync({ data: { answers } })
+    const submitResult = await submitMutation.mutateAsync({ id: ATTEMPT_ID, data: { answers } })
 
     expect(submittedBodies).toEqual([{ answers }])
     expect(submitResult.percentage).toBe(100)

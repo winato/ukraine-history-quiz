@@ -4,9 +4,8 @@
  * Ukraine History Quiz API
  * OpenAPI spec version: 1.0.0
  */
-import type { SubmitAnswer } from './submitAnswer';
+import type { AttemptAnswer } from './attemptAnswer';
 
 export interface SubmitTestPayload {
-  /** @minItems 1 */
-  answers: SubmitAnswer[];
+  answers: AttemptAnswer[];
 }

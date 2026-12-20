@@ -1,69 +1,83 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import mongoose from 'mongoose'
-
-interface HttpErrorInput {
-  readonly statusCode: number
-  readonly statusMessage: string
-}
+import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
+import {
+  buildFakeQuestions,
+  getFakeAttempts,
+  insertFakeAttempt,
+  resetFakeModels,
+} from '~~/tests/unit/server/fake-models'
 
 const mockGetServerSession = vi.fn()
-const mockDeleteOne = vi.fn()
-const mockSetResponseStatus = vi.fn()
-const mockGetRouterParams = vi.fn()
 
 vi.mock('#auth', () => ({ getServerSession: mockGetServerSession }))
 vi.mock('~~/server/utils/db', () => ({ connectToDatabase: vi.fn() }))
-vi.mock('~~/server/models/TestAttempt', () => ({ TestAttempt: { deleteOne: mockDeleteOne } }))
-
-vi.stubGlobal('defineEventHandler', <Handler>(handler: Handler): Handler => handler)
-vi.stubGlobal('getRouterParams', mockGetRouterParams)
-vi.stubGlobal('setResponseStatus', mockSetResponseStatus)
-vi.stubGlobal('createError', (errorInput: HttpErrorInput) =>
-  Object.assign(new Error(errorInput.statusMessage), errorInput),
-)
+vi.mock('~~/server/models/TestAttempt', async () => ({
+  TestAttempt: (await import('~~/tests/unit/server/fake-models')).fakeTestAttemptModel,
+}))
+vi.mock('~~/server/models/Question', async () => ({
+  Question: (await import('~~/tests/unit/server/fake-models')).fakeQuestionModel,
+}))
 
 const { default: deleteTestAttemptHandler } = await import('./[id].delete')
 
-const USER_ID = new mongoose.Types.ObjectId().toString()
-const ATTEMPT_ID = new mongoose.Types.ObjectId().toString()
+const NOW = new Date('2026-03-01T10:00:00.000Z')
+const USER_ID = new mongoose.Types.ObjectId()
 const FAKE_EVENT = {} as Parameters<typeof deleteTestAttemptHandler>[0]
+const QUESTIONS = buildFakeQuestions(2)
+
+const deleteAttempt = (attemptId: string): ReturnType<typeof deleteTestAttemptHandler> => {
+  nitroGlobals.getRouterParams.mockReturnValue({ id: attemptId })
+  return deleteTestAttemptHandler(FAKE_EVENT)
+}
 
 describe('DELETE /api/tests/:id', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockGetServerSession.mockResolvedValue({ user: { id: USER_ID } })
-    mockGetRouterParams.mockReturnValue({ id: ATTEMPT_ID })
-    mockDeleteOne.mockResolvedValue({ deletedCount: 1 })
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(NOW)
+    resetFakeModels(QUESTIONS)
+    mockGetServerSession.mockResolvedValue({ user: { id: USER_ID.toString() } })
   })
 
   it('rejects unauthenticated requests with 401', async () => {
     mockGetServerSession.mockResolvedValue(null)
-    await expect(deleteTestAttemptHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 401 })
-    expect(mockDeleteOne).not.toHaveBeenCalled()
+    const attempt = insertFakeAttempt({ userId: USER_ID, status: 'completed' })
+    await expect(deleteAttempt(attempt._id.toString())).rejects.toMatchObject({ statusCode: 401 })
+    expect(getFakeAttempts()).toHaveLength(1)
   })
 
   it('rejects an invalid attempt ID with 400', async () => {
-    mockGetRouterParams.mockReturnValue({ id: 'not-an-object-id' })
-    await expect(deleteTestAttemptHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 400 })
-    expect(mockDeleteOne).not.toHaveBeenCalled()
+    await expect(deleteAttempt('not-an-object-id')).rejects.toMatchObject({ statusCode: 400 })
   })
 
-  it('deletes only an attempt owned by the current user', async () => {
-    await deleteTestAttemptHandler(FAKE_EVENT)
-    const [deleteFilter] = mockDeleteOne.mock.calls[0] ?? []
-    expect(deleteFilter._id).toBe(ATTEMPT_ID)
-    expect(deleteFilter.userId.toString()).toBe(USER_ID)
+  it('deletes a completed attempt of the current user with 204', async () => {
+    const attempt = insertFakeAttempt({ userId: USER_ID, status: 'completed' })
+
+    expect(await deleteAttempt(attempt._id.toString())).toBeNull()
+
+    expect(nitroGlobals.setResponseStatus).toHaveBeenCalledWith(FAKE_EVENT, 204)
+    expect(getFakeAttempts()).toHaveLength(0)
   })
 
-  it('responds with 204 after a successful delete', async () => {
-    const handlerResult = await deleteTestAttemptHandler(FAKE_EVENT)
-    expect(handlerResult).toBeNull()
-    expect(mockSetResponseStatus).toHaveBeenCalledWith(FAKE_EVENT, 204)
+  it('abandons an in-progress attempt', async () => {
+    const attempt = insertFakeAttempt({
+      userId: USER_ID,
+      status: 'in_progress',
+      questionIds: QUESTIONS.map((question) => question._id),
+      startedAt: NOW,
+      expiresAt: new Date(NOW.getTime() + 600_000),
+    })
+
+    await deleteAttempt(attempt._id.toString())
+
+    expect(getFakeAttempts()).toHaveLength(0)
   })
 
-  it('responds with 404 when nothing was deleted', async () => {
-    mockDeleteOne.mockResolvedValue({ deletedCount: 0 })
-    await expect(deleteTestAttemptHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 404 })
-    expect(mockSetResponseStatus).not.toHaveBeenCalled()
+  it('responds with 404 for another user\'s attempt and keeps it', async () => {
+    const attempt = insertFakeAttempt({ status: 'completed' })
+    await expect(deleteAttempt(attempt._id.toString())).rejects.toMatchObject({ statusCode: 404 })
+    expect(getFakeAttempts()).toHaveLength(1)
+    expect(nitroGlobals.setResponseStatus).not.toHaveBeenCalled()
   })
 })

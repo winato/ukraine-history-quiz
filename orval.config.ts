@@ -35,6 +35,7 @@ export default defineConfig({
           arrayMax: MOCK_ARRAY_LENGTH,
           properties: {
             id: () => faker.database.mongodbObjectId(),
+            questionId: () => faker.database.mongodbObjectId(),
             text: () => faker.lorem.sentence(),
             questionText: () => faker.lorem.sentence(),
             category: () => faker.helpers.arrayElement(['Київська Русь', 'Козацька доба', 'XX століття']),
@@ -44,6 +45,9 @@ export default defineConfig({
             selectedOptionIndex: () => faker.number.int({ min: 0, max: 3 }),
             correctOptionIndex: () => faker.number.int({ min: 0, max: 3 }),
             completedAt: () => faker.date.recent({ days: 30 }).toISOString(),
+            startedAt: () => faker.date.recent({ days: 30 }).toISOString(),
+            expiresAt: () => faker.date.soon({ days: 1 }).toISOString(),
+            serverNow: () => faker.date.recent({ days: 1 }).toISOString(),
           },
         },
       },

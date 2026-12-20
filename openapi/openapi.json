@@ -6,10 +6,6 @@
   },
   "tags": [
     {
-      "name": "questions",
-      "description": "Quiz questions"
-    },
-    {
       "name": "tests",
       "description": "Test attempts of the current user"
     },
@@ -19,47 +15,13 @@
     }
   ],
   "paths": {
-    "/api/questions": {
-      "get": {
-        "operationId": "listQuestions",
-        "tags": [
-          "questions"
-        ],
-        "summary": "Get 10 random questions for a new quiz",
-        "responses": {
-          "200": {
-            "description": "Random questions without correct answers",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/QuestionResponse"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No active session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/tests": {
       "get": {
         "operationId": "listTestAttempts",
         "tags": [
           "tests"
         ],
-        "summary": "List test attempts of the current user, newest first",
+        "summary": "List completed test attempts of the current user, newest first",
         "responses": {
           "200": {
             "description": "Test attempt summaries",
@@ -85,36 +47,39 @@
             }
           }
         }
-      },
+      }
+    },
+    "/api/tests/start": {
       "post": {
-        "operationId": "submitTest",
+        "operationId": "startTestAttempt",
         "tags": [
           "tests"
         ],
-        "summary": "Submit answers and save a graded test attempt",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubmitTestPayload"
-              }
-            }
-          }
-        },
+        "summary": "Start a test attempt with 10 random questions, or resume the active one",
+        "description": "A user has at most one active attempt. The deadline is set once, at creation, and is never extended.",
         "responses": {
           "200": {
-            "description": "Graded attempt",
+            "description": "The active attempt, resumed with its saved answers",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SubmitTestResult"
+                  "$ref": "#/components/schemas/TestAttemptSession"
                 }
               }
             }
           },
-          "400": {
-            "description": "Invalid body or unknown question",
+          "201": {
+            "description": "A new attempt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestAttemptSession"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active session",
             "content": {
               "application/json": {
                 "schema": {
@@ -123,8 +88,8 @@
               }
             }
           },
-          "401": {
-            "description": "No active session",
+          "503": {
+            "description": "No questions available",
             "content": {
               "application/json": {
                 "schema": {
@@ -142,7 +107,7 @@
         "tags": [
           "tests"
         ],
-        "summary": "Get a test attempt with per-question review",
+        "summary": "Get a completed test attempt with per-question review",
         "parameters": [
           {
             "in": "path",
@@ -197,6 +162,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Attempt still in progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -205,7 +180,7 @@
         "tags": [
           "tests"
         ],
-        "summary": "Permanently delete a test attempt of the current user",
+        "summary": "Permanently delete a test attempt of the current user, or abandon the active one",
         "parameters": [
           {
             "in": "path",
@@ -226,6 +201,160 @@
           },
           "400": {
             "description": "Invalid attempt ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Attempt not found or owned by another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tests/{id}/answers": {
+      "put": {
+        "operationId": "saveTestAnswer",
+        "tags": [
+          "tests"
+        ],
+        "summary": "Save or clear (`null`) the answer to one question of the active attempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$",
+              "description": "MongoDB ObjectId",
+              "example": "665f1c2b9a1e4b0012a3b4c5"
+            },
+            "description": "Test attempt ID",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttemptAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "400": {
+            "description": "Invalid body, foreign question or option index out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No active session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Attempt not found or owned by another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Attempt expired or already completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tests/{id}/submit": {
+      "post": {
+        "operationId": "submitTest",
+        "tags": [
+          "tests"
+        ],
+        "summary": "Submit the final answers and grade the attempt",
+        "description": "In time: grades the body. After the deadline plus a 5 s grace: ignores the body and grades the saved answers (`finishReason: timeout`). An already completed attempt returns its existing result.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$",
+              "description": "MongoDB ObjectId",
+              "example": "665f1c2b9a1e4b0012a3b4c5"
+            },
+            "description": "Test attempt ID",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitTestPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Graded attempt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitTestResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or answers do not cover exactly the issued questions",
             "content": {
               "application/json": {
                 "schema": {
@@ -311,22 +440,7 @@
   },
   "components": {
     "schemas": {
-      "SubmitTestPayload": {
-        "type": "object",
-        "properties": {
-          "answers": {
-            "minItems": 1,
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SubmitAnswer"
-            }
-          }
-        },
-        "required": [
-          "answers"
-        ]
-      },
-      "SubmitAnswer": {
+      "AttemptAnswer": {
         "type": "object",
         "properties": {
           "questionId": {
@@ -336,14 +450,35 @@
             "example": "665f1c2b9a1e4b0012a3b4c5"
           },
           "selectedOptionIndex": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "questionId",
           "selectedOptionIndex"
+        ]
+      },
+      "SubmitTestPayload": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttemptAnswer"
+            }
+          }
+        },
+        "required": [
+          "answers"
         ]
       },
       "RegisterPayload": {
@@ -363,6 +498,131 @@
           "email",
           "password"
         ]
+      },
+      "TestAttemptSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$",
+            "description": "MongoDB ObjectId",
+            "example": "665f1c2b9a1e4b0012a3b4c5"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "totalQuestions": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "percentage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "finishReason": {
+            "$ref": "#/components/schemas/FinishReason"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "score",
+          "totalQuestions",
+          "percentage",
+          "finishReason",
+          "completedAt"
+        ],
+        "additionalProperties": false
+      },
+      "FinishReason": {
+        "type": "string",
+        "enum": [
+          "submitted",
+          "timeout"
+        ],
+        "description": "`timeout`: graded from saved answers after the deadline"
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "statusMessage": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {}
+        },
+        "required": [
+          "statusCode",
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "TestAttemptSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$",
+            "description": "MongoDB ObjectId",
+            "example": "665f1c2b9a1e4b0012a3b4c5"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuestionResponse"
+            }
+          },
+          "savedAnswers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedAnswer"
+            }
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          },
+          "serverNow": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "questions",
+          "savedAnswers",
+          "startedAt",
+          "expiresAt",
+          "serverNow"
+        ],
+        "additionalProperties": false
       },
       "QuestionResponse": {
         "type": "object",
@@ -415,97 +675,31 @@
           "hard"
         ]
       },
-      "ErrorResponse": {
+      "SavedAnswer": {
         "type": "object",
         "properties": {
-          "statusCode": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "statusMessage": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {}
-        },
-        "required": [
-          "statusCode",
-          "message"
-        ],
-        "additionalProperties": false
-      },
-      "TestAttemptSummary": {
-        "type": "object",
-        "properties": {
-          "id": {
+          "questionId": {
             "type": "string",
             "pattern": "^[a-f\\d]{24}$",
             "description": "MongoDB ObjectId",
             "example": "665f1c2b9a1e4b0012a3b4c5"
           },
-          "score": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "totalQuestions": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991
-          },
-          "percentage": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100
-          },
-          "completedAt": {
-            "type": "string",
-            "format": "date-time",
-            "example": "2026-01-15T10:30:00.000Z"
+          "selectedOptionIndex": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
-          "id",
-          "score",
-          "totalQuestions",
-          "percentage",
-          "completedAt"
-        ],
-        "additionalProperties": false
-      },
-      "SubmitTestResult": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^[a-f\\d]{24}$",
-            "description": "MongoDB ObjectId",
-            "example": "665f1c2b9a1e4b0012a3b4c5"
-          },
-          "score": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "totalQuestions": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 9007199254740991
-          },
-          "percentage": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 100
-          }
-        },
-        "required": [
-          "id",
-          "score",
-          "totalQuestions",
-          "percentage"
+          "questionId",
+          "selectedOptionIndex"
         ],
         "additionalProperties": false
       },
@@ -533,6 +727,14 @@
             "minimum": 0,
             "maximum": 100
           },
+          "finishReason": {
+            "$ref": "#/components/schemas/FinishReason"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          },
           "completedAt": {
             "type": "string",
             "format": "date-time",
@@ -550,6 +752,7 @@
           "score",
           "totalQuestions",
           "percentage",
+          "finishReason",
           "completedAt",
           "answers"
         ],
@@ -577,9 +780,16 @@
             }
           },
           "selectedOptionIndex": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "correctOptionIndex": {
             "type": "integer",
@@ -596,6 +806,48 @@
           "selectedOptionIndex",
           "correctOptionIndex",
           "isCorrect"
+        ],
+        "additionalProperties": false
+      },
+      "SubmitTestResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$",
+            "description": "MongoDB ObjectId",
+            "example": "665f1c2b9a1e4b0012a3b4c5"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "totalQuestions": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "percentage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "finishReason": {
+            "$ref": "#/components/schemas/FinishReason"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "score",
+          "totalQuestions",
+          "percentage",
+          "finishReason"
         ],
         "additionalProperties": false
       },

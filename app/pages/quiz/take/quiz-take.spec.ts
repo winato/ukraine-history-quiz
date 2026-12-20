@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
-import type { QuestionResponse } from '~/api/generated/model'
+import type { QuestionResponse, SavedAnswer, TestAttemptSession } from '~/api/generated/model'
 import QuizTrack from '~/components/QuizTrack/QuizTrack.vue'
 import QuizTakePage from './index.vue'
 
@@ -33,11 +33,30 @@ const THREE_QUESTIONS: Array<QuestionResponse> = [
   },
 ]
 
-const questions = ref<Array<QuestionResponse> | undefined>(undefined)
-const isLoading = ref(false)
+const ATTEMPT_ID = 'attempt-1'
+
+const buildAttemptSession = (
+  questions: Array<QuestionResponse>,
+  savedAnswers: Array<SavedAnswer> = [],
+): TestAttemptSession => ({
+  id: ATTEMPT_ID,
+  questions,
+  savedAnswers,
+  startedAt: '2026-03-01T10:00:00.000Z',
+  expiresAt: '2026-03-01T10:10:00.000Z',
+  serverNow: '2026-03-01T10:00:00.000Z',
+})
+
+const attemptSession = ref<TestAttemptSession | undefined>(undefined)
 const isError = ref(false)
 const isSubmitting = ref(false)
+const mockStartTestAttempt = vi.fn()
+const mockSaveTestAnswer = vi.fn()
 const mockSubmitTest = vi.fn()
+
+const setQuestions = (questions: Array<QuestionResponse> | undefined): void => {
+  attemptSession.value = questions ? buildAttemptSession(questions) : undefined
+}
 const mockRouterPush = vi.fn()
 
 vi.mock('vue-router', () => ({
@@ -45,7 +64,8 @@ vi.mock('vue-router', () => ({
 }))
 
 vi.mock('~/composables/useQuiz', () => ({
-  useQuizQuestions: () => ({ data: questions, isLoading, isError }),
+  useStartTestAttempt: () => ({ mutate: mockStartTestAttempt, data: attemptSession, isError }),
+  useSaveTestAnswer: () => ({ mutate: mockSaveTestAnswer }),
   useSubmitTest: () => ({ mutateAsync: mockSubmitTest, isPending: isSubmitting }),
 }))
 
@@ -74,15 +94,43 @@ const selectOptionAndAdvance = async (wrapper: ReturnType<typeof mountPage>, opt
 describe('QuizTakePage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    questions.value = QUESTIONS
-    isLoading.value = false
+    setQuestions(QUESTIONS)
     isError.value = false
     isSubmitting.value = false
     mockSubmitTest.mockResolvedValue({ id: 'attempt-1' })
   })
 
+  it('starts or resumes the attempt on mount', () => {
+    mountPage()
+    expect(mockStartTestAttempt).toHaveBeenCalledOnce()
+  })
+
+  it('restores the saved answers of a resumed attempt', () => {
+    attemptSession.value = buildAttemptSession(QUESTIONS, [
+      { questionId: 'q1', selectedOptionIndex: 2 },
+      { questionId: 'q2', selectedOptionIndex: null },
+    ])
+    const wrapper = mountPage()
+
+    expect(wrapper.findAll('.quiz__option')[2]?.classes()).toContain('quiz__option--selected')
+    const trackSegments = wrapper.findAll('.quiz-track__segment')
+    expect(trackSegments[0]?.classes()).toContain('quiz-track__segment--answered')
+    expect(trackSegments[1]?.classes()).toContain('quiz-track__segment--unanswered')
+  })
+
+  it('saves each selection to the attempt', async () => {
+    const wrapper = mountPage()
+    await wrapper.findAll('.quiz__option')[1]?.trigger('click')
+    await wrapper.findAll('.quiz__option')[3]?.trigger('click')
+
+    expect(mockSaveTestAnswer.mock.calls).toEqual([
+      [{ id: ATTEMPT_ID, data: { questionId: 'q1', selectedOptionIndex: 1 } }],
+      [{ id: ATTEMPT_ID, data: { questionId: 'q1', selectedOptionIndex: 3 } }],
+    ])
+  })
+
   it('renders skeletons while loading', () => {
-    isLoading.value = true
+    setQuestions(undefined)
     const wrapper = mountPage()
     expect(wrapper.findAll('.quiz__skeleton--option')).toHaveLength(4)
     expect(wrapper.find('.quiz__card').exists()).toBe(false)
@@ -95,7 +143,7 @@ describe('QuizTakePage', () => {
   })
 
   it('shows a placeholder total in the header while questions are unknown', () => {
-    questions.value = undefined
+    setQuestions(undefined)
     const wrapper = mountPage()
     expect(wrapper.find('.quiz__progress-label').text()).toBe('Питання 1 із …')
   })
@@ -154,7 +202,7 @@ describe('QuizTakePage', () => {
   })
 
   it('keeps submit disabled on the last question while an earlier one is unanswered', async () => {
-    questions.value = THREE_QUESTIONS
+    setQuestions(THREE_QUESTIONS)
     const wrapper = mountPage()
     await clickTrackSegment(wrapper, 2)
     await wrapper.findAll('.quiz__option')[0]?.trigger('click')
@@ -164,7 +212,7 @@ describe('QuizTakePage', () => {
   })
 
   it('jumps to the first unanswered question from the hint', async () => {
-    questions.value = THREE_QUESTIONS
+    setQuestions(THREE_QUESTIONS)
     const wrapper = mountPage()
     await selectOptionAndAdvance(wrapper, 0)
     await clickTrackSegment(wrapper, 2)
@@ -208,6 +256,7 @@ describe('QuizTakePage', () => {
     await flushPromises()
 
     expect(mockSubmitTest).toHaveBeenCalledWith({
+      id: ATTEMPT_ID,
       data: {
         answers: [
           { questionId: 'q1', selectedOptionIndex: 3 },
@@ -277,6 +326,7 @@ describe('QuizTakePage', () => {
     await flushPromises()
 
     expect(mockSubmitTest).toHaveBeenCalledWith({
+      id: ATTEMPT_ID,
       data: {
         answers: [
           { questionId: 'q1', selectedOptionIndex: 1 },

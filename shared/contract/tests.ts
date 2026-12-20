@@ -1,9 +1,19 @@
 import { z } from 'zod'
 import { isoDateTimeSchema, objectIdSchema } from './common'
+import { questionResponseSchema } from './questions'
+
+export const FINISH_REASONS = ['submitted', 'timeout'] as const
 
 export const testAttemptIdParamsSchema = z.object({
   id: objectIdSchema.meta({ param: { description: 'Test attempt ID' } }),
 })
+
+export const finishReasonSchema = z
+  .enum(FINISH_REASONS)
+  .meta({ id: 'FinishReason', description: '`timeout`: graded from saved answers after the deadline' })
+
+// `null` means the question has no answer; it is graded incorrect
+const selectedOptionIndexSchema = z.number().int().min(0).nullable()
 
 export const testAttemptSummarySchema = z
   .object({
@@ -11,6 +21,9 @@ export const testAttemptSummarySchema = z
     score: z.number().int().min(0),
     totalQuestions: z.number().int().min(1),
     percentage: z.number().int().min(0).max(100),
+    finishReason: finishReasonSchema,
+    // Absent on attempts saved before the server started tracking attempt time
+    startedAt: isoDateTimeSchema.optional(),
     completedAt: isoDateTimeSchema,
   })
   .meta({ id: 'TestAttemptSummary' })
@@ -21,7 +34,7 @@ export const answerDetailSchema = z
   .object({
     questionText: z.string(),
     options: z.array(z.object({ text: z.string() })),
-    selectedOptionIndex: z.number().int().min(0),
+    selectedOptionIndex: selectedOptionIndexSchema,
     correctOptionIndex: z.number().int().min(0),
     isCorrect: z.boolean(),
   })
@@ -31,24 +44,49 @@ export const testAttemptDetailSchema = testAttemptSummarySchema
   .extend({ answers: z.array(answerDetailSchema) })
   .meta({ id: 'TestAttemptDetail' })
 
-export const submitAnswerSchema = z
+const answerShape = {
+  questionId: objectIdSchema,
+  selectedOptionIndex: selectedOptionIndexSchema,
+}
+
+export const attemptAnswerSchema = z.object(answerShape).meta({ id: 'AttemptAnswer' })
+
+// Same shape, own schema for the response side: Zod emits `additionalProperties: false` only for output,
+// so sharing `AttemptAnswer` would make zod-openapi generate a duplicate `AttemptAnswerOutput`
+export const savedAnswerSchema = z.object(answerShape).meta({ id: 'SavedAnswer' })
+
+export const testAttemptSessionSchema = z
   .object({
-    questionId: objectIdSchema,
-    selectedOptionIndex: z.number().int().min(0),
+    id: objectIdSchema,
+    // Questions never include `isCorrect`: the client must not see the answer
+    questions: z.array(questionResponseSchema),
+    savedAnswers: z.array(savedAnswerSchema),
+    startedAt: isoDateTimeSchema,
+    expiresAt: isoDateTimeSchema,
+    // Lets the client correct for clock skew: remaining time = expiresAt - serverNow, counted from receipt
+    serverNow: isoDateTimeSchema,
   })
-  .meta({ id: 'SubmitAnswer' })
+  .meta({ id: 'TestAttemptSession' })
+
+export const saveTestAnswerPayloadSchema = attemptAnswerSchema
 
 export const submitTestPayloadSchema = z
-  .object({ answers: z.array(submitAnswerSchema).min(1) })
+  .object({
+    // Must cover exactly the questions issued for the attempt
+    answers: z.array(attemptAnswerSchema),
+  })
   .meta({ id: 'SubmitTestPayload' })
 
 export const submitTestResultSchema = testAttemptSummarySchema
   .omit({ completedAt: true })
   .meta({ id: 'SubmitTestResult' })
 
+export type FinishReason = z.infer<typeof finishReasonSchema>
 export type TestAttemptSummary = z.infer<typeof testAttemptSummarySchema>
 export type AnswerDetail = z.infer<typeof answerDetailSchema>
 export type TestAttemptDetail = z.infer<typeof testAttemptDetailSchema>
-export type SubmitAnswer = z.infer<typeof submitAnswerSchema>
+export type AttemptAnswer = z.infer<typeof attemptAnswerSchema>
+export type SavedAnswer = z.infer<typeof savedAnswerSchema>
+export type TestAttemptSession = z.infer<typeof testAttemptSessionSchema>
 export type SubmitTestPayload = z.infer<typeof submitTestPayloadSchema>
 export type SubmitTestResult = z.infer<typeof submitTestResultSchema>

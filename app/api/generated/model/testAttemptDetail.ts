@@ -5,6 +5,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { AnswerDetail } from './answerDetail';
+import type { FinishReason } from './finishReason';
 
 export interface TestAttemptDetail {
   /**
@@ -27,6 +28,8 @@ export interface TestAttemptDetail {
      * @maximum 100
      */
   percentage: number;
+  finishReason: FinishReason;
+  startedAt?: string;
   completedAt: string;
   answers: AnswerDetail[];
 }

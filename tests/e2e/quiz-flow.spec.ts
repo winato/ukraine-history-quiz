@@ -2,6 +2,10 @@ import { test, expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { loginViaUi, registerViaApi } from './helpers/auth'
 
+// Every attempt lasts NUXT_QUIZ_DURATION_SECONDS (15 s in e2e, see playwright.config.ts): answering all
+// 10 questions at the local slowMo would run past the deadline
+test.use({ launchOptions: { slowMo: 0 } })
+
 const QUESTIONS_PER_TEST = 10
 const QUESTION_NUMBERS = Array.from(
   { length: QUESTIONS_PER_TEST },

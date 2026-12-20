@@ -2,13 +2,14 @@ import { createDocument } from 'zod-openapi'
 import type { ZodOpenApiResponseObject } from 'zod-openapi'
 import type { ZodType } from 'zod'
 import { errorResponseSchema } from './common'
-import { questionListResponseSchema } from './questions'
 import {
+  saveTestAnswerPayloadSchema,
   submitTestPayloadSchema,
   submitTestResultSchema,
   testAttemptDetailSchema,
   testAttemptIdParamsSchema,
   testAttemptListResponseSchema,
+  testAttemptSessionSchema,
 } from './tests'
 import { registerPayloadSchema, registeredUserSchema } from './auth'
 
@@ -21,6 +22,8 @@ const errorResponse = (description: string): ZodOpenApiResponseObject =>
   jsonResponse(description, errorResponseSchema)
 
 const UNAUTHORIZED = errorResponse('No active session')
+const INVALID_ATTEMPT_ID = errorResponse('Invalid attempt ID')
+const ATTEMPT_NOT_FOUND = errorResponse('Attempt not found or owned by another user')
 
 /**
  * The API contract: the single source of truth for request and response shapes.
@@ -33,44 +36,33 @@ export const openApiDocument = createDocument({
     version: '1.0.0',
   },
   tags: [
-    { name: 'questions', description: 'Quiz questions' },
     { name: 'tests', description: 'Test attempts of the current user' },
     { name: 'auth', description: 'Registration' },
   ],
   paths: {
-    '/api/questions': {
-      get: {
-        operationId: 'listQuestions',
-        tags: ['questions'],
-        summary: 'Get 10 random questions for a new quiz',
-        responses: {
-          200: jsonResponse('Random questions without correct answers', questionListResponseSchema),
-          401: UNAUTHORIZED,
-        },
-      },
-    },
     '/api/tests': {
       get: {
         operationId: 'listTestAttempts',
         tags: ['tests'],
-        summary: 'List test attempts of the current user, newest first',
+        summary: 'List completed test attempts of the current user, newest first',
         responses: {
           200: jsonResponse('Test attempt summaries', testAttemptListResponseSchema),
           401: UNAUTHORIZED,
         },
       },
+    },
+    '/api/tests/start': {
       post: {
-        operationId: 'submitTest',
+        operationId: 'startTestAttempt',
         tags: ['tests'],
-        summary: 'Submit answers and save a graded test attempt',
-        requestBody: {
-          required: true,
-          content: { 'application/json': { schema: submitTestPayloadSchema } },
-        },
+        summary: 'Start a test attempt with 10 random questions, or resume the active one',
+        description:
+          'A user has at most one active attempt. The deadline is set once, at creation, and is never extended.',
         responses: {
-          200: jsonResponse('Graded attempt', submitTestResultSchema),
-          400: errorResponse('Invalid body or unknown question'),
+          200: jsonResponse('The active attempt, resumed with its saved answers', testAttemptSessionSchema),
+          201: jsonResponse('A new attempt', testAttemptSessionSchema),
           401: UNAUTHORIZED,
+          503: errorResponse('No questions available'),
         },
       },
     },
@@ -78,25 +70,66 @@ export const openApiDocument = createDocument({
       get: {
         operationId: 'getTestAttempt',
         tags: ['tests'],
-        summary: 'Get a test attempt with per-question review',
+        summary: 'Get a completed test attempt with per-question review',
         requestParams: { path: testAttemptIdParamsSchema },
         responses: {
           200: jsonResponse('Test attempt details', testAttemptDetailSchema),
-          400: errorResponse('Invalid attempt ID'),
+          400: INVALID_ATTEMPT_ID,
           401: UNAUTHORIZED,
-          404: errorResponse('Attempt not found or owned by another user'),
+          404: ATTEMPT_NOT_FOUND,
+          409: errorResponse('Attempt still in progress'),
         },
       },
       delete: {
         operationId: 'deleteTestAttempt',
         tags: ['tests'],
-        summary: 'Permanently delete a test attempt of the current user',
+        summary: 'Permanently delete a test attempt of the current user, or abandon the active one',
         requestParams: { path: testAttemptIdParamsSchema },
         responses: {
           204: { description: 'Deleted' },
-          400: errorResponse('Invalid attempt ID'),
+          400: INVALID_ATTEMPT_ID,
           401: UNAUTHORIZED,
-          404: errorResponse('Attempt not found or owned by another user'),
+          404: ATTEMPT_NOT_FOUND,
+        },
+      },
+    },
+    '/api/tests/{id}/answers': {
+      put: {
+        operationId: 'saveTestAnswer',
+        tags: ['tests'],
+        summary: 'Save or clear (`null`) the answer to one question of the active attempt',
+        requestParams: { path: testAttemptIdParamsSchema },
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: saveTestAnswerPayloadSchema } },
+        },
+        responses: {
+          204: { description: 'Saved' },
+          400: errorResponse('Invalid body, foreign question or option index out of range'),
+          401: UNAUTHORIZED,
+          404: ATTEMPT_NOT_FOUND,
+          409: errorResponse('Attempt expired or already completed'),
+        },
+      },
+    },
+    '/api/tests/{id}/submit': {
+      post: {
+        operationId: 'submitTest',
+        tags: ['tests'],
+        summary: 'Submit the final answers and grade the attempt',
+        description:
+          'In time: grades the body. After the deadline plus a 5 s grace: ignores the body and grades the saved ' +
+          'answers (`finishReason: timeout`). An already completed attempt returns its existing result.',
+        requestParams: { path: testAttemptIdParamsSchema },
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: submitTestPayloadSchema } },
+        },
+        responses: {
+          200: jsonResponse('Graded attempt', submitTestResultSchema),
+          400: errorResponse('Invalid body, or answers do not cover exactly the issued questions'),
+          401: UNAUTHORIZED,
+          404: ATTEMPT_NOT_FOUND,
         },
       },
     },
