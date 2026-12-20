@@ -1,9 +1,9 @@
 import { mount } from '@vue/test-utils'
 import { describe, it, expect, vi } from 'vitest'
 
-vi.stubGlobal('definePageMeta', vi.fn())
-
 import LandingPage from './index.vue'
+
+vi.stubGlobal('definePageMeta', vi.fn())
 
 const mountPage = () =>
   mount(LandingPage, {

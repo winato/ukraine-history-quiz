@@ -2,11 +2,11 @@ import { mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 
+import AppLogo from './AppLogo.vue'
+
 const authStatus = ref('unauthenticated')
 
 vi.stubGlobal('useAuth', () => ({ status: authStatus }))
-
-import AppLogo from './AppLogo.vue'
 
 const mountLogo = () =>
   mount(AppLogo, {

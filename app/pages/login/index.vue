@@ -35,7 +35,7 @@ import { ref } from 'vue'
 import type { LoginFormState } from './login.types'
 import { toLoginErrorMessage } from './login.utils'
 
-definePageMeta({ auth: false, middleware: 'guest' })
+definePageMeta({ auth: false, middleware: 'guest', title: 'Вхід' })
 
 const { signIn } = useAuth()
 

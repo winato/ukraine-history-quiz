@@ -1,6 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
+import AuthCard from '~/components/AuthCard/AuthCard.vue'
+import FormField from '~/components/FormField/FormField.vue'
+import LoginPage from './index.vue'
+
 const mockNavigateTo = vi.fn()
 const mockSignIn = vi.fn()
 
@@ -9,10 +13,6 @@ vi.stubGlobal('navigateTo', mockNavigateTo)
 vi.stubGlobal('useAuth', () => ({
   signIn: mockSignIn,
 }))
-
-import AuthCard from '~/components/AuthCard/AuthCard.vue'
-import FormField from '~/components/FormField/FormField.vue'
-import LoginPage from './index.vue'
 
 const mountPage = () =>
   mount(LoginPage, {

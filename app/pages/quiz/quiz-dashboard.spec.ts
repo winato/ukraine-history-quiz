@@ -5,6 +5,8 @@ import AttemptFinishInfo from '~/components/AttemptFinishInfo/AttemptFinishInfo.
 import ConfirmDialog from '~/components/ConfirmDialog/ConfirmDialog.vue'
 import type { TestAttemptSummary } from '~/api/generated/model'
 
+import QuizDashboardPage from './index.vue'
+
 const testHistory = ref<Array<TestAttemptSummary> | undefined>(undefined)
 const isLoading = ref(false)
 const isError = ref(false)
@@ -22,8 +24,6 @@ vi.stubGlobal('useAuth', () => ({
   signOut: mockSignOut,
   data: ref({ user: { email: 'student@example.com' } }),
 }))
-
-import QuizDashboardPage from './index.vue'
 
 const ATTEMPTS: Array<TestAttemptSummary> = [
   { id: 'attempt-high', score: 17, totalQuestions: 20, percentage: 85, finishReason: 'submitted', completedAt: '2026-01-15T10:30:00.000Z' },

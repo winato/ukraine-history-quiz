@@ -1,5 +1,5 @@
 <template>
-  <div class="quiz-time-up-notice">
+  <div class="quiz-time-up-notice" role="status">
     <p class="quiz-time-up-notice__title">Час вийшов</p>
     <template v-if="props.hasSubmitFailed">
       <p class="quiz-time-up-notice__text">Не вдалося відправити відповіді. Вони збережені, спробуйте ще раз.</p>

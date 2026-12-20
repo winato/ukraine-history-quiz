@@ -7,5 +7,20 @@ services:
     volumes:
       - mongo_data:/data/db
 
+  # Production build of the app; opt-in, so `docker compose up -d` still starts only MongoDB for `npm run dev`.
+  # Run with: NEXTAUTH_SECRET=... docker compose --profile app up -d --build
+  app:
+    profiles: [app]
+    build: .
+    ports:
+      - '3000:3000'
+    environment:
+      NUXT_MONGODB_URI: mongodb://mongo:27017/ukraine-quiz
+      NUXT_NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?set NEXTAUTH_SECRET}
+      NEXTAUTH_URL: http://localhost:3000
+      AUTH_ORIGIN: http://localhost:3000
+    depends_on:
+      - mongo
+
 volumes:
   mongo_data:

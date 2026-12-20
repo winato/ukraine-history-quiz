@@ -71,7 +71,7 @@ import { useQuizProgress } from '~/composables/useQuizProgress'
 import { useSaveTestAnswer, useStartTestAttempt } from '~/composables/useQuiz'
 import type { SubmitTestResult, TestAttemptSession } from '~/api/generated/model'
 
-definePageMeta({ middleware: 'auth' })
+definePageMeta({ middleware: 'auth', title: 'Тест' })
 
 const router = useRouter()
 

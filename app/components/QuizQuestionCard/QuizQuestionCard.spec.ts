@@ -42,6 +42,19 @@ describe('QuizQuestionCard', () => {
     expect(selectedFlags).toEqual([false, false, true, false])
   })
 
+  it('exposes the selection to assistive tech with aria-pressed', () => {
+    const wrapper = mountCard({ selectedOptionIndex: 1 })
+    const pressedStates = wrapper.findAll('.quiz-question-card__option').map((option) => option.attributes('aria-pressed'))
+    expect(pressedStates).toEqual(['false', 'true', 'false', 'false'])
+  })
+
+  it('labels the option group with the question heading', () => {
+    const wrapper = mountCard()
+    const headingId = wrapper.get('.quiz-question-card__question').attributes('id')
+    expect(headingId).toBeTruthy()
+    expect(wrapper.get('.quiz-question-card__options').attributes('aria-labelledby')).toBe(headingId)
+  })
+
   it('emits select with the option index on click', async () => {
     const wrapper = mountCard()
     await wrapper.findAll('.quiz-question-card__option')[3]?.trigger('click')

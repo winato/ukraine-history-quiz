@@ -55,8 +55,9 @@
   }
 }
 
+// `error-text`: the base error shade is 4.4:1 on `error-bg`, just under WCAG AA
 @mixin alert-error {
-  color: $color-error;
+  color: $color-error-text;
   background: $color-error-bg;
   border: 1px solid $color-error-border;
 }

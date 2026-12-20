@@ -1,0 +1,17 @@
+node_modules
+.output
+.nuxt
+.nitro
+.data
+.cache
+dist
+.git
+.github
+.claude
+.env
+.env.*
+test-results
+playwright-report
+.playwright-cli
+docs/plans
+coverage

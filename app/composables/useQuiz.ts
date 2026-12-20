@@ -58,7 +58,7 @@ export const useDeleteTestAttempt = (): ReturnType<typeof useDeleteTestAttemptMu
 
   return useDeleteTestAttemptMutation<ApiError>({
     mutation: {
-      onSuccess: (_deleteResult: void, { id: attemptId }): void => {
+      onSuccess: (_deleteResult: unknown, { id: attemptId }): void => {
         queryClient.setQueryData(getListTestAttemptsQueryKey(), (cachedHistory) =>
           cachedHistory?.filter((attempt) => attempt.id !== attemptId),
         )

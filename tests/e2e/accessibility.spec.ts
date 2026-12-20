@@ -1,0 +1,63 @@
+import { AxeBuilder } from '@axe-core/playwright'
+import { test, expect } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
+import { submitAttemptViaApi } from './helpers/attempts'
+
+// WCAG 2.1 A/AA rules only: best-practice rules are advisory and would make the suite noisy
+const WCAG_TAGS: ReadonlyArray<string> = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
+
+const expectNoAxeViolations = async (page: Page): Promise<void> => {
+  const { violations } = await new AxeBuilder({ page }).withTags([...WCAG_TAGS]).analyze()
+  // Rule ids and offending selectors, so a failure says what to fix without opening the report
+  const violationSummaries = violations.map(
+    (violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`,
+  )
+  expect(violationSummaries).toEqual([])
+}
+
+test.describe('accessibility', () => {
+  test.describe('guest pages', () => {
+    const GUEST_PAGES = [
+      { name: 'landing', path: '/' },
+      { name: 'login', path: '/login' },
+      { name: 'register', path: '/register' },
+    ] as const
+
+    GUEST_PAGES.forEach(({ name, path }) => {
+      test(`${name} has no WCAG violations`, async ({ page }) => {
+        await gotoHydrated(page, path)
+        await expectNoAxeViolations(page)
+      })
+    })
+  })
+
+  test('quiz history has no WCAG violations', async ({ page }) => {
+    const credentials = await registerViaApi(page.request)
+    await loginViaUi(page, credentials)
+    // One finished attempt, so the score badge and the delete button are scanned, not just the empty state
+    await submitAttemptViaApi(page.request)
+    await page.reload()
+    await expect(page.getByRole('heading', { name: 'Ваша історія тестів' })).toBeVisible()
+    await expect(page.getByText('100%').first()).toBeVisible()
+    await expectNoAxeViolations(page)
+  })
+
+  test('quiz take page has no WCAG violations', async ({ page, request }) => {
+    const credentials = await registerViaApi(request)
+    await loginViaUi(page, credentials)
+    await gotoHydrated(page, '/quiz/take')
+    await expect(page.getByText(/^Питання 1 із/)).toBeVisible()
+    await expectNoAxeViolations(page)
+  })
+
+  test('results page has no WCAG violations', async ({ page }) => {
+    const credentials = await registerViaApi(page.request)
+    await loginViaUi(page, credentials)
+    // `page.request` shares the browser's cookies, so the attempt belongs to the signed-in user
+    const attemptId = await submitAttemptViaApi(page.request)
+    await gotoHydrated(page, `/quiz/results/${attemptId}`)
+    await expect(page.getByText('10 із 10 правильно')).toBeVisible()
+    await expectNoAxeViolations(page)
+  })
+})

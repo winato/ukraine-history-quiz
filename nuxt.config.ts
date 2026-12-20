@@ -10,7 +10,7 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   ssr: !isApiMocksPreview,
 
-  modules: ['@sidebase/nuxt-auth'],
+  modules: ['@sidebase/nuxt-auth', '@nuxt/eslint', '@nuxt/fonts'],
 
   typescript: {
     nodeTsConfig: {
@@ -25,14 +25,15 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      link: [
-        { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
-        { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
-        {
-          rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap',
-        },
-      ],
+      htmlAttrs: { lang: 'uk' },
+    },
+  },
+
+  // Self-hosts Ubuntu (used in main.css) at build time: no render-blocking request to Google Fonts
+  fonts: {
+    defaults: {
+      weights: [300, 400, 500, 700],
+      styles: ['normal'],
     },
   },
 

@@ -72,6 +72,18 @@ yarn preview
 bun run preview
 ```
 
+### Docker
+
+The `Dockerfile` builds a self-contained image (Nitro's `.output`, no `node_modules`) that runs as `node`
+and reports health from `GET /health` (200 when MongoDB answers a ping, 503 otherwise).
+
+```bash
+NEXTAUTH_SECRET=change-me docker compose --profile app up -d --build   # app on :3000 + MongoDB
+```
+
+A built server reads runtime config only from `NUXT_`-prefixed variables: pass `NUXT_MONGODB_URI` and
+`NUXT_NEXTAUTH_SECRET`, plus `AUTH_ORIGIN` and `NEXTAUTH_URL` (see `.env.example`).
+
 Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
 
 ## API contract

@@ -18,7 +18,10 @@
     "typecheck": "nuxi typecheck",
     "api:spec": "tsx scripts/generate-openapi.ts",
     "api:client": "orval",
-    "api:generate": "npm run api:spec && npm run api:client"
+    "api:generate": "npm run api:spec && npm run api:client",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "typecheck:tests": "tsc -p tsconfig.tests.json"
   },
   "dependencies": {
     "@sidebase/nuxt-auth": "^0.9.4",
@@ -33,13 +36,16 @@
     "zod-openapi": "^6.0.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@faker-js/faker": "^10.6.0",
-    "@nuxtjs/tailwindcss": "^6.14.0",
+    "@nuxt/eslint": "^1.17.0",
+    "@nuxt/fonts": "^1.2.2",
     "@playwright/test": "^1.52.0",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^26.6.12",
     "@vue/test-utils": "^2.4.6",
     "cheerio": "^1.2.0",
+    "eslint": "^10.17.0",
     "happy-dom": "^17.6.1",
     "msw": "^3.0.12",
     "ofetch": "^1.5.1",

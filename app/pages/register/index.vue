@@ -36,7 +36,7 @@ import { registerUser } from '~/api/generated/endpoints'
 import type { RegisterForm } from './register.types'
 import { extractRegisterErrorMessage } from './register.utils'
 
-definePageMeta({ auth: false, middleware: 'guest' })
+definePageMeta({ auth: false, middleware: 'guest', title: 'Реєстрація' })
 
 const form = reactive<RegisterForm>({ email: '', password: '', confirmPassword: '' })
 const errorMessage = ref('')
