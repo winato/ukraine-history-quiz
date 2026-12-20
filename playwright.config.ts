@@ -1,5 +1,11 @@
 import { defineConfig, devices } from '@playwright/test'
-import { E2E_BASE_URL, E2E_MONGODB_URI, E2E_PORT, E2E_QUIZ_DURATION_SECONDS } from './tests/e2e/e2e.config'
+import {
+  E2E_BASE_URL,
+  E2E_EXAM_DURATION_SECONDS,
+  E2E_MONGODB_URI,
+  E2E_PORT,
+  E2E_QUIZ_DURATION_SECONDS,
+} from './tests/e2e/e2e.config'
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -36,6 +42,7 @@ export default defineConfig({
       NEXTAUTH_URL: E2E_BASE_URL,
       // Short attempts so attempt-timeout.spec.ts can pass the deadline; other specs must fit in it
       NUXT_QUIZ_DURATION_SECONDS: String(E2E_QUIZ_DURATION_SECONDS),
+      NUXT_EXAM_DURATION_SECONDS: String(E2E_EXAM_DURATION_SECONDS),
     },
   },
 })

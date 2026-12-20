@@ -56,6 +56,11 @@ export default defineConfig({
             serverNow: () => faker.date.recent({ days: 1 }).toISOString(),
             // A random cursor would make every mocked history endless
             nextCursor: () => null,
+            activeAttemptId: () => faker.database.mongodbObjectId(),
+            slug: () => faker.helpers.arrayElement(['nmt-2026-demo', 'nmt-2025-demo', 'nmt-2024-demo', 'nmt-2023-demo']),
+            // Tasks 28–30: at most three of seven options, unique (the contract refines it)
+            markedOptionIndexes: () =>
+              faker.helpers.arrayElements([0, 1, 2, 3, 4, 5, 6], { min: 0, max: 3 }).toSorted((first, second) => first - second),
           },
         },
       },

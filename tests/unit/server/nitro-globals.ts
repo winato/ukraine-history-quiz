@@ -20,7 +20,7 @@ export const nitroGlobals = {
   getRouterParams: vi.fn(),
   readBody: vi.fn(),
   setResponseStatus: vi.fn(),
-  useRuntimeConfig: vi.fn(() => ({ quizDurationSeconds: 600 })),
+  useRuntimeConfig: vi.fn(() => ({ quizDurationSeconds: 600, examDurationSeconds: 3600 })),
 }
 
 nitroGlobals.useSession.mockImplementation(async () => ({ update: nitroGlobals.guestSessionUpdate }))

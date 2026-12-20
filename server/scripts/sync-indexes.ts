@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 // Relative imports: tsx doesn't resolve Nuxt aliases
+import { ExamAttempt } from '../models/ExamAttempt'
 import { Question } from '../models/Question'
 import { TestAttempt } from '../models/TestAttempt'
 import { User } from '../models/User'
@@ -11,7 +12,7 @@ interface IndexedModel {
   readonly syncIndexes: () => Promise<Array<string>>
 }
 
-const SYNCED_MODELS: ReadonlyArray<IndexedModel> = [Question, TestAttempt, User]
+const SYNCED_MODELS: ReadonlyArray<IndexedModel> = [Question, TestAttempt, ExamAttempt, User]
 
 // Mongoose only creates missing indexes on startup; it never drops or changes existing ones. `syncIndexes`
 // also drops indexes no longer in the schema, e.g. the old `userId_1` active-attempt index that guest
