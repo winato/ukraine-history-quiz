@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatDuration, formatSpokenDuration, getAttemptDurationSeconds, toIsoDuration } from './quiz'
+import { formatDuration, formatSpokenDuration, getAttemptDurationSeconds, toIsoDuration, toScoreLevel } from './quiz'
 
 const STARTED_AT = '2026-01-15T10:00:00.000Z'
 
@@ -47,5 +47,18 @@ describe('duration formatting', () => {
     expect(formatDuration(totalSeconds)).toBe(clock)
     expect(toIsoDuration(totalSeconds)).toBe(isoDuration)
     expect(formatSpokenDuration(totalSeconds)).toBe(spoken)
+  })
+})
+
+describe('toScoreLevel', () => {
+  it.each([
+    [100, 'high'],
+    [80, 'high'],
+    [79, 'mid'],
+    [50, 'mid'],
+    [49, 'low'],
+    [0, 'low'],
+  ] as const)('maps %i%% to %s', (percentage, expectedLevel) => {
+    expect(toScoreLevel(percentage)).toBe(expectedLevel)
   })
 })
