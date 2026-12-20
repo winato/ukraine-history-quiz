@@ -5,15 +5,19 @@
  * OpenAPI spec version: 1.0.0
  */
 import {
+  useInfiniteQuery,
   useMutation,
   useQuery
 } from '@tanstack/vue-query';
 import type {
   DataTag,
+  InfiniteData,
   MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
+  UseInfiniteQueryOptions,
+  UseInfiniteQueryReturnType,
   UseMutationOptions,
   UseMutationReturnType,
   UseQueryOptions,
@@ -32,11 +36,12 @@ import type {
 import type {
   AttemptAnswer,
   ErrorResponse,
+  ListTestAttemptsParams,
   SubmitTestPayload,
   SubmitTestResult,
   TestAttemptDetail,
-  TestAttemptSession,
-  TestAttemptSummary
+  TestAttemptPage,
+  TestAttemptSession
 } from '../../model';
 
 import { apiFetcher } from '../../../fetcher';
@@ -67,20 +72,27 @@ const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string 
 };
 
 
-export const getListTestAttemptsUrl = () => {
+export const getListTestAttemptsUrl = (params?: ListTestAttemptsParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/tests`
+  return stringifiedParams.length > 0 ? `/api/tests?${stringifiedParams}` : `/api/tests`
 }
 
 /**
- * @summary List completed test attempts of the current user, newest first
+ * @summary List completed test attempts of the current user, newest first, 10 per page
  */
-export const listTestAttempts = async ( options?: Parameters<typeof apiFetcher>[1]): Promise<TestAttemptSummary[]> => {
+export const listTestAttempts = async (params?: ListTestAttemptsParams, options?: Parameters<typeof apiFetcher>[1]): Promise<TestAttemptPage> => {
 
-  return apiFetcher<TestAttemptSummary[]>(getListTestAttemptsUrl(),
+  return apiFetcher<TestAttemptPage>(getListTestAttemptsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -93,47 +105,47 @@ export const listTestAttempts = async ( options?: Parameters<typeof apiFetcher>[
 
 
 
-export const getListTestAttemptsQueryKey = () => {
+export const getListTestAttemptsInfiniteQueryKey = (params?: MaybeRefOrGetter<ListTestAttemptsParams>,) => {
     const queryKey = [
-    'api','tests'
+    'infinite', 'api','tests', ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listTestAttempts>>, ErrorType<ErrorResponse>>;
+    return queryKey as DataTag<typeof queryKey, InfiniteData<Awaited<ReturnType<typeof listTestAttempts>>, ListTestAttemptsParams['cursor']>, ErrorType<ErrorResponse>>;
     }
 
 
-export const getListTestAttemptsQueryOptions = <TData = Awaited<ReturnType<typeof listTestAttempts>>, TError = ErrorType<ErrorResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTestAttempts>>, TError, TData>>, request?: SecondParameter<typeof apiFetcher>}
+export const getListTestAttemptsInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<typeof listTestAttempts>>, ListTestAttemptsParams['cursor']>, TError = ErrorType<ErrorResponse>>(params?: MaybeRefOrGetter<ListTestAttemptsParams>, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof listTestAttempts>>, TError, TData, QueryKey, ListTestAttemptsParams['cursor']>>, request?: SecondParameter<typeof apiFetcher>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  getListTestAttemptsQueryKey();
+  const queryKey =  getListTestAttemptsInfiniteQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTestAttempts>>> = ({ signal }) => listTestAttempts({ signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTestAttempts>>, QueryKey, ListTestAttemptsParams['cursor']> = ({ signal, pageParam }) => listTestAttempts({...toValue(params), 'cursor': pageParam ?? toValue(params)?.['cursor']}, { signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTestAttempts>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTestAttempts>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<typeof listTestAttempts>>, TError, TData, QueryKey, ListTestAttemptsParams['cursor']> & { queryKey: DataTag<QueryKey, InfiniteData<Awaited<ReturnType<typeof listTestAttempts>>, ListTestAttemptsParams['cursor']>, TError> }
 }
 
-export type ListTestAttemptsQueryResult = NonNullable<Awaited<ReturnType<typeof listTestAttempts>>>
-export type ListTestAttemptsQueryError = ErrorType<ErrorResponse>
+export type ListTestAttemptsInfiniteQueryResult = NonNullable<Awaited<ReturnType<typeof listTestAttempts>>>
+export type ListTestAttemptsInfiniteQueryError = ErrorType<ErrorResponse>
 
 
-/** @summary List completed test attempts of the current user, newest first */
-export function useListTestAttempts<TData = Awaited<ReturnType<typeof listTestAttempts>>, TError = ErrorType<ErrorResponse>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTestAttempts>>, TError, TData>>, request?: SecondParameter<typeof apiFetcher>}
+/** @summary List completed test attempts of the current user, newest first, 10 per page */
+export function useListTestAttemptsInfinite<TData = InfiniteData<Awaited<ReturnType<typeof listTestAttempts>>, ListTestAttemptsParams['cursor']>, TError = ErrorType<ErrorResponse>>(
+ params?: MaybeRefOrGetter<ListTestAttemptsParams>, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof listTestAttempts>>, TError, TData, QueryKey, ListTestAttemptsParams['cursor']>>, request?: SecondParameter<typeof apiFetcher>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTestAttempts>>, TError> } {
+ ): UseInfiniteQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, InfiniteData<Awaited<ReturnType<typeof listTestAttempts>>, ListTestAttemptsParams['cursor']>, TError> } {
 
-  const queryOptions = getListTestAttemptsQueryOptions(options)
+  const queryOptions = getListTestAttemptsInfiniteQueryOptions(params,options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<typeof listTestAttempts>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listTestAttempts>>, TError> };
+  const query = useInfiniteQuery(queryOptions as UseInfiniteQueryOptions<Awaited<ReturnType<typeof listTestAttempts>>, TError, TData, QueryKey, ListTestAttemptsParams['cursor']>, queryClient) as UseInfiniteQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, InfiniteData<Awaited<ReturnType<typeof listTestAttempts>>, ListTestAttemptsParams['cursor']>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<typeof listTestAttempts>>, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, InfiniteData<Awaited<ReturnType<typeof listTestAttempts>>, ListTestAttemptsParams['cursor']>, TError>;
 
   return query;
 }

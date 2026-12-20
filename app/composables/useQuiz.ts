@@ -2,20 +2,17 @@ import { useQueryClient } from '@tanstack/vue-query'
 import type { MaybeRefOrGetter } from 'vue'
 import {
   getGetTestAttemptQueryKey,
-  getListTestAttemptsQueryKey,
+  getListTestAttemptsInfiniteQueryKey,
   useDeleteTestAttempt as useDeleteTestAttemptMutation,
   useGetTestAttempt,
-  useListTestAttempts,
+  useListTestAttemptsInfinite,
   useSaveTestAnswer as useSaveTestAnswerMutation,
   useStartTestAttempt as useStartTestAttemptMutation,
   useSubmitTest as useSubmitTestMutation,
 } from '~/api/generated/endpoints'
 import type { ErrorType } from '~/api/fetcher'
-import type { ErrorResponse } from '~/api/generated/model'
-import type {
-  ListTestAttemptsQueryResult,
-  GetTestAttemptQueryResult,
-} from '~/api/generated/endpoints'
+import type { ErrorResponse, TestAttemptPage, TestAttemptSummary } from '~/api/generated/model'
+import type { GetTestAttemptQueryResult } from '~/api/generated/endpoints'
 
 // Thin layer over the orval-generated hooks: it only adds caching policy and cache updates,
 // while request/response types come from the API contract
@@ -31,8 +28,21 @@ export const useStartTestAttempt = (): ReturnType<typeof useStartTestAttemptMuta
 export const useSaveTestAnswer = (): ReturnType<typeof useSaveTestAnswerMutation<ApiError>> =>
   useSaveTestAnswerMutation<ApiError>()
 
-export const useTestHistory = (): ReturnType<typeof useListTestAttempts<ListTestAttemptsQueryResult>> =>
-  useListTestAttempts<ListTestAttemptsQueryResult>({ query: { staleTime: 30_000 } })
+const flattenHistoryPages = ({ pages }: { readonly pages: ReadonlyArray<TestAttemptPage> }): Array<TestAttemptSummary> =>
+  pages.flatMap((page) => page.items)
+
+/** Completed attempts, newest first, loaded 10 at a time: call `fetchNextPage` to append the next 10. */
+export const useTestHistory = (): ReturnType<
+  typeof useListTestAttemptsInfinite<Array<TestAttemptSummary>, ApiError>
+> =>
+  useListTestAttemptsInfinite<Array<TestAttemptSummary>, ApiError>(undefined, {
+    query: {
+      staleTime: 30_000,
+      initialPageParam: undefined,
+      getNextPageParam: (lastPage: TestAttemptPage): string | undefined => lastPage.nextCursor ?? undefined,
+      select: flattenHistoryPages,
+    },
+  })
 
 export const useTestAttemptDetail = (
   attemptId: MaybeRefOrGetter<string>,
@@ -45,9 +55,9 @@ export const useSubmitTest = (): ReturnType<typeof useSubmitTestMutation<ApiErro
   return useSubmitTestMutation<ApiError>({
     mutation: {
       onSuccess: (): void => {
-        // Invalidate history so it re-fetches after a new attempt is saved; not awaited so the
-        // mutation resolves right away. `exact` keeps cached attempt details (same key prefix) untouched
-        void queryClient.invalidateQueries({ queryKey: getListTestAttemptsQueryKey(), exact: true })
+        // Invalidate history so it re-fetches (every loaded page) after a new attempt is saved; not awaited
+        // so the mutation resolves right away
+        void queryClient.invalidateQueries({ queryKey: getListTestAttemptsInfiniteQueryKey(), exact: true })
       },
     },
   })
@@ -59,11 +69,17 @@ export const useDeleteTestAttempt = (): ReturnType<typeof useDeleteTestAttemptMu
   return useDeleteTestAttemptMutation<ApiError>({
     mutation: {
       onSuccess: (_deleteResult: unknown, { id: attemptId }): void => {
-        queryClient.setQueryData(getListTestAttemptsQueryKey(), (cachedHistory) =>
-          cachedHistory?.filter((attempt) => attempt.id !== attemptId),
+        queryClient.setQueryData(getListTestAttemptsInfiniteQueryKey(), (cachedHistory) =>
+          cachedHistory && {
+            ...cachedHistory,
+            pages: cachedHistory.pages.map((page) => ({
+              ...page,
+              items: page.items.filter((attempt) => attempt.id !== attemptId),
+            })),
+          },
         )
         queryClient.removeQueries({ queryKey: getGetTestAttemptQueryKey(attemptId), exact: true })
-        void queryClient.invalidateQueries({ queryKey: getListTestAttemptsQueryKey(), exact: true })
+        void queryClient.invalidateQueries({ queryKey: getListTestAttemptsInfiniteQueryKey(), exact: true })
       },
     },
   })

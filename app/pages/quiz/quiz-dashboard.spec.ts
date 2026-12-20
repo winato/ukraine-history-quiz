@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 import AttemptFinishInfo from '~/components/AttemptFinishInfo/AttemptFinishInfo.vue'
 import ConfirmDialog from '~/components/ConfirmDialog/ConfirmDialog.vue'
+import HistoryLoadMore from '~/components/HistoryLoadMore/HistoryLoadMore.vue'
 import type { TestAttemptSummary } from '~/api/generated/model'
 
 import QuizDashboardPage from './index.vue'
@@ -11,11 +12,23 @@ const testHistory = ref<Array<TestAttemptSummary> | undefined>(undefined)
 const isLoading = ref(false)
 const isError = ref(false)
 const isDeleting = ref(false)
+const hasNextPage = ref(false)
+const isFetchingNextPage = ref(false)
+const isFetchNextPageError = ref(false)
 const mockSignOut = vi.fn()
 const mockDeleteAttempt = vi.fn()
+const mockFetchNextPage = vi.fn()
 
 vi.mock('~/composables/useQuiz', () => ({
-  useTestHistory: () => ({ data: testHistory, isLoading, isError }),
+  useTestHistory: () => ({
+    data: testHistory,
+    isLoading,
+    isError,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage: mockFetchNextPage,
+  }),
   useDeleteTestAttempt: () => ({ mutateAsync: mockDeleteAttempt, isPending: isDeleting }),
 }))
 
@@ -34,7 +47,7 @@ const ATTEMPTS: Array<TestAttemptSummary> = [
 const mountPage = () =>
   mount(QuizDashboardPage, {
     global: {
-      components: { AttemptFinishInfo, ConfirmDialog },
+      components: { AttemptFinishInfo, ConfirmDialog, HistoryLoadMore },
       stubs: {
         Teleport: true,
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
@@ -51,6 +64,10 @@ describe('QuizDashboardPage', () => {
     isLoading.value = false
     isError.value = false
     isDeleting.value = false
+    hasNextPage.value = false
+    isFetchingNextPage.value = false
+    isFetchNextPageError.value = false
+    mockFetchNextPage.mockResolvedValue(undefined)
     mockSignOut.mockResolvedValue(undefined)
     mockDeleteAttempt.mockResolvedValue(undefined)
   })
@@ -82,6 +99,24 @@ describe('QuizDashboardPage', () => {
     isError.value = true
     const wrapper = mountPage()
     expect(wrapper.find('.dashboard__error').text()).toContain('Не вдалося завантажити історію')
+  })
+
+  it('keeps the loaded attempts on screen when a later page fails', () => {
+    testHistory.value = ATTEMPTS
+    isError.value = true
+    isFetchNextPageError.value = true
+    const wrapper = mountPage()
+    expect(wrapper.find('.dashboard__error').exists()).toBe(false)
+    expect(wrapper.findAll('.dashboard__attempt')).toHaveLength(3)
+    expect(wrapper.find('.history-load-more__retry').exists()).toBe(true)
+  })
+
+  it('fetches the next page when the load-more block asks for it', async () => {
+    testHistory.value = ATTEMPTS
+    isFetchNextPageError.value = true
+    const wrapper = mountPage()
+    await wrapper.find('.history-load-more__retry').trigger('click')
+    expect(mockFetchNextPage).toHaveBeenCalledOnce()
   })
 
   it('renders the empty state when history is empty', () => {

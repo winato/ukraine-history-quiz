@@ -4,6 +4,9 @@ import { questionResponseSchema } from './questions'
 
 export const FINISH_REASONS = ['submitted', 'timeout'] as const
 
+/** Attempts per page of `GET /api/tests`; the client cannot ask for more. */
+export const TEST_HISTORY_PAGE_SIZE = 10
+
 export const testAttemptIdParamsSchema = z.object({
   id: objectIdSchema.meta({ param: { description: 'Test attempt ID' } }),
 })
@@ -28,7 +31,21 @@ export const testAttemptSummarySchema = z
   })
   .meta({ id: 'TestAttemptSummary' })
 
-export const testAttemptListResponseSchema = z.array(testAttemptSummarySchema)
+export const testAttemptListQuerySchema = z.object({
+  cursor: z
+    .string()
+    .min(1)
+    .optional()
+    .meta({ param: { description: '`nextCursor` of the previous page; omit for the first page' } }),
+})
+
+// Cursor, not page number: deleting or adding attempts while scrolling must not shift or repeat items
+export const testAttemptListResponseSchema = z
+  .object({
+    items: z.array(testAttemptSummarySchema).max(TEST_HISTORY_PAGE_SIZE),
+    nextCursor: z.string().nullable().meta({ description: '`null` on the last page' }),
+  })
+  .meta({ id: 'TestAttemptPage' })
 
 export const answerDetailSchema = z
   .object({
@@ -83,6 +100,8 @@ export const submitTestResultSchema = testAttemptSummarySchema
 
 export type FinishReason = z.infer<typeof finishReasonSchema>
 export type TestAttemptSummary = z.infer<typeof testAttemptSummarySchema>
+export type TestAttemptListQuery = z.infer<typeof testAttemptListQuerySchema>
+export type TestAttemptPage = z.infer<typeof testAttemptListResponseSchema>
 export type AnswerDetail = z.infer<typeof answerDetailSchema>
 export type TestAttemptDetail = z.infer<typeof testAttemptDetailSchema>
 export type AttemptAnswer = z.infer<typeof attemptAnswerSchema>

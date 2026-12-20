@@ -8,6 +8,7 @@ import {
   submitTestResultSchema,
   testAttemptDetailSchema,
   testAttemptIdParamsSchema,
+  testAttemptListQuerySchema,
   testAttemptListResponseSchema,
   testAttemptSessionSchema,
 } from './tests'
@@ -44,9 +45,11 @@ export const openApiDocument = createDocument({
       get: {
         operationId: 'listTestAttempts',
         tags: ['tests'],
-        summary: 'List completed test attempts of the current user, newest first',
+        summary: 'List completed test attempts of the current user, newest first, 10 per page',
+        requestParams: { query: testAttemptListQuerySchema },
         responses: {
-          200: jsonResponse('Test attempt summaries', testAttemptListResponseSchema),
+          200: jsonResponse('A page of test attempt summaries', testAttemptListResponseSchema),
+          400: errorResponse('Invalid cursor'),
           401: UNAUTHORIZED,
         },
       },

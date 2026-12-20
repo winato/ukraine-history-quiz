@@ -26,12 +26,12 @@ import type {
   SubmitTestPayload,
   SubmitTestResult,
   TestAttemptDetail,
-  TestAttemptSession,
-  TestAttemptSummary
+  TestAttemptPage,
+  TestAttemptSession
 } from '../../model';
 
 
-export const getListTestAttemptsResponseMock = (overrideResponse?: TestAttemptSummary[]): TestAttemptSummary[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({id: (() => faker.database.mongodbObjectId())(), score: (() => faker.number.int({ min: 0, max: 10 }))(), totalQuestions: (() => 10)(), percentage: faker.number.int({min: 0, max: 100}), finishReason: faker.helpers.arrayElement(Object.values(FinishReason)), startedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), completedAt: (() => faker.date.recent({ days: 30 }).toISOString())()})))
+export const getListTestAttemptsResponseMock = (overrideResponse: Partial<Extract<TestAttemptPage, object>> = {}): TestAttemptPage => ({items: Array.from({ length: faker.number.int({min: 4, max: 10}) }, (_, i) => i + 1).map(() => ({id: (() => faker.database.mongodbObjectId())(), score: (() => faker.number.int({ min: 0, max: 10 }))(), totalQuestions: (() => 10)(), percentage: faker.number.int({min: 0, max: 100}), finishReason: faker.helpers.arrayElement(Object.values(FinishReason)), startedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), completedAt: (() => faker.date.recent({ days: 30 }).toISOString())()})), nextCursor: faker.helpers.arrayElement([(() => null)(), null]), ...overrideResponse})
 
 export const getStartTestAttemptResponseMock = (overrideResponse: Partial<Extract<TestAttemptSession, object>> = {}): TestAttemptSession => (faker.helpers.arrayElement([{id: (() => faker.database.mongodbObjectId())(), questions: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({id: (() => faker.database.mongodbObjectId())(), text: (() => faker.lorem.sentence())(), options: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({text: (() => faker.lorem.sentence())()})), category: (() => faker.helpers.arrayElement(['Київська Русь', 'Козацька доба', 'XX століття']))(), difficulty: faker.helpers.arrayElement(Object.values(QuestionDifficulty))})), savedAnswers: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({questionId: (() => faker.database.mongodbObjectId())(), selectedOptionIndex: faker.helpers.arrayElement([(() => faker.number.int({ min: 0, max: 3 }))(), null])})), startedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), expiresAt: (() => faker.date.soon({ days: 1 }).toISOString())(), serverNow: (() => faker.date.recent({ days: 1 }).toISOString())(), ...overrideResponse}, {id: (() => faker.database.mongodbObjectId())(), questions: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({id: (() => faker.database.mongodbObjectId())(), text: (() => faker.lorem.sentence())(), options: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({text: (() => faker.lorem.sentence())()})), category: (() => faker.helpers.arrayElement(['Київська Русь', 'Козацька доба', 'XX століття']))(), difficulty: faker.helpers.arrayElement(Object.values(QuestionDifficulty))})), savedAnswers: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({questionId: (() => faker.database.mongodbObjectId())(), selectedOptionIndex: faker.helpers.arrayElement([(() => faker.number.int({ min: 0, max: 3 }))(), null])})), startedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), expiresAt: (() => faker.date.soon({ days: 1 }).toISOString())(), serverNow: (() => faker.date.recent({ days: 1 }).toISOString())(), ...overrideResponse}]))
 
@@ -40,7 +40,7 @@ export const getGetTestAttemptResponseMock = (overrideResponse: Partial<Extract<
 export const getSubmitTestResponseMock = (overrideResponse: Partial<Extract<SubmitTestResult, object>> = {}): SubmitTestResult => ({id: (() => faker.database.mongodbObjectId())(), score: (() => faker.number.int({ min: 0, max: 10 }))(), totalQuestions: (() => 10)(), percentage: faker.number.int({min: 0, max: 100}), finishReason: faker.helpers.arrayElement(Object.values(FinishReason)), startedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), ...overrideResponse})
 
 
-export const getListTestAttemptsMockHandler = (overrideResponse?: TestAttemptSummary[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<TestAttemptSummary[]> | TestAttemptSummary[]), options?: RequestHandlerOptions) => {
+export const getListTestAttemptsMockHandler = (overrideResponse?: TestAttemptPage | ((info: Parameters<HttpResponseResolver>[0]) => Promise<TestAttemptPage> | TestAttemptPage), options?: RequestHandlerOptions) => {
   return http.get('*/api/tests', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 

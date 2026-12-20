@@ -30,3 +30,14 @@ export const parseRouterParams = <Schema extends z.ZodType>(
   if (!parsedParams.success) throw validationError(statusMessage, parsedParams.error)
   return parsedParams.data
 }
+
+/** Validates the query string against a contract schema, responding 400 on mismatch. */
+export const parseRequestQuery = <Schema extends z.ZodType>(
+  event: H3Event,
+  schema: Schema,
+  statusMessage: string,
+): z.output<Schema> => {
+  const parsedQuery = schema.safeParse(getQuery(event))
+  if (!parsedQuery.success) throw validationError(statusMessage, parsedQuery.error)
+  return parsedQuery.data
+}

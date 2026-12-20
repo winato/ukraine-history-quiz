@@ -29,6 +29,12 @@ export default defineConfig({
         query: {
           signal: true,
         },
+        operations: {
+          // History is loaded page by page on scroll; `cursor` becomes TanStack's pageParam
+          listTestAttempts: {
+            query: { useQuery: false, useInfinite: true, useInfiniteQueryParam: 'cursor' },
+          },
+        },
         // These functions are serialized into the generated *.msw.ts files, so they may only use `faker`
         mock: {
           arrayMin: MOCK_ARRAY_LENGTH,
@@ -48,6 +54,8 @@ export default defineConfig({
             startedAt: () => faker.date.recent({ days: 30 }).toISOString(),
             expiresAt: () => faker.date.soon({ days: 1 }).toISOString(),
             serverNow: () => faker.date.recent({ days: 1 }).toISOString(),
+            // A random cursor would make every mocked history endless
+            nextCursor: () => null,
           },
         },
       },

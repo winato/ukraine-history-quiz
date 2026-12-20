@@ -17,6 +17,7 @@ interface LeanQuery<Value> {
   readonly lean: () => Promise<Value>
   readonly sort: (sortSpec: Record<string, 1 | -1>) => LeanQuery<Value>
   readonly select: (fields: ReadonlyArray<string>) => LeanQuery<Value>
+  readonly limit: (maxDocuments: number) => LeanQuery<Value>
 }
 
 interface FakeStore {
@@ -49,7 +50,24 @@ const matchesCondition = (actualValue: unknown, condition: unknown): boolean => 
 }
 
 const matchesFilter = (storedDocument: StoredDocument, filter: Filter): boolean =>
-  Object.entries(filter).every(([field, condition]) => matchesCondition(storedDocument[field], condition))
+  Object.entries(filter).every(([field, condition]) =>
+    field === '$or'
+      ? (condition as Array<Filter>).some((alternative) => matchesFilter(storedDocument, alternative))
+      : matchesCondition(storedDocument[field], condition),
+  )
+
+const compareBySortSpec = (
+  first: StoredDocument,
+  second: StoredDocument,
+  sortSpec: Record<string, 1 | -1>,
+): number =>
+  Object.entries(sortSpec).reduce((previousOrder, [sortField, sortDirection]) => {
+    if (previousOrder !== 0) return previousOrder
+    const firstValue = toComparable(first[sortField]) as number | string
+    const secondValue = toComparable(second[sortField]) as number | string
+    if (firstValue === secondValue) return 0
+    return firstValue > secondValue ? sortDirection : -sortDirection
+  }, 0)
 
 // Like a MongoDB projection: `_id` plus the selected fields, so a handler reading an unselected field fails its spec
 const projectDocument = (storedDocument: unknown, fields: ReadonlyArray<string>): unknown => {
@@ -63,18 +81,14 @@ const projectDocument = (storedDocument: unknown, fields: ReadonlyArray<string>)
 const createLeanQuery = <Value>(resolveValue: () => Value): LeanQuery<Value> => ({
   // No cloning: ObjectId and Date lose their prototypes in structuredClone; the store is never mutated
   lean: async (): Promise<Value> => resolveValue(),
-  sort: (sortSpec: Record<string, 1 | -1>): LeanQuery<Value> => {
-    const [[sortField, sortDirection] = ['_id', 1]] = Object.entries(sortSpec)
-    return createLeanQuery(() => {
+  sort: (sortSpec: Record<string, 1 | -1>): LeanQuery<Value> =>
+    createLeanQuery(() => {
       const unsortedValue = resolveValue()
       if (!Array.isArray(unsortedValue)) return unsortedValue
       return [...unsortedValue].toSorted((first: StoredDocument, second: StoredDocument) =>
-        (toComparable(first[sortField]) as number) > (toComparable(second[sortField]) as number)
-          ? sortDirection
-          : -sortDirection,
+        compareBySortSpec(first, second, sortSpec),
       ) as Value
-    })
-  },
+    }),
   select: (fields: ReadonlyArray<string>): LeanQuery<Value> =>
     createLeanQuery(() => {
       const fullValue = resolveValue()
@@ -83,6 +97,11 @@ const createLeanQuery = <Value>(resolveValue: () => Value): LeanQuery<Value> => 
           ? fullValue.map((storedDocument) => projectDocument(storedDocument, fields))
           : projectDocument(fullValue, fields)
       ) as Value
+    }),
+  limit: (maxDocuments: number): LeanQuery<Value> =>
+    createLeanQuery(() => {
+      const unlimitedValue = resolveValue()
+      return (Array.isArray(unlimitedValue) ? unlimitedValue.slice(0, maxDocuments) : unlimitedValue) as Value
     }),
 })
 

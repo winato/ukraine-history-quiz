@@ -91,8 +91,11 @@ docs/plans/             gitignored: working plans. Real docs go in README / docs
 5. The handler maps documents to contract types (`toXxx` mappers in `server/utils/test-attempts.ts`:
    `_id` → `id`, `Date` → ISO string, strip `isCorrect` from question options) and returns them.
 
-Query keys come from orval: `['api','tests']` for the list, `['api','tests', id]` for one attempt.
-They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
+Query keys come from orval: `['infinite','api','tests']` for the history, `['api','tests', id]` for one attempt.
+History is an infinite query (orval `operations.listTestAttempts.query.useInfinite`): `GET /api/tests` returns
+`{ items, nextCursor }`, 10 per page (`TEST_HISTORY_PAGE_SIZE`), cursor = last item's `completedAt` + `_id`
+(`server/utils/history-cursor.ts`), so deletes/new attempts don't shift pages. `useTestHistory` flattens pages
+via `select`; `HistoryLoadMore` triggers `fetchNextPage` from an IntersectionObserver sentinel.
 
 ## API contract
 

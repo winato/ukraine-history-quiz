@@ -63,7 +63,8 @@ const testAttemptSchema = new Schema<TestAttemptDocument>(
   },
 )
 
-testAttemptSchema.index({ userId: 1, status: 1, completedAt: -1 })
+// `_id` matches the history sort, which breaks ties between equal `completedAt` with it
+testAttemptSchema.index({ userId: 1, status: 1, completedAt: -1, _id: -1 })
 // At most one active attempt per user, even when two `start` requests race
 testAttemptSchema.index(
   { userId: 1 },

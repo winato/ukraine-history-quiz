@@ -26,7 +26,7 @@
         <div v-for="skeletonIndex in 3" :key="skeletonIndex" class="dashboard__skeleton" />
       </div>
 
-      <div v-else-if="isError" class="dashboard__error">
+      <div v-else-if="hasHistoryLoadFailed" class="dashboard__error">
         Не вдалося завантажити історію. Спробуйте оновити сторінку.
       </div>
 
@@ -64,6 +64,12 @@
             Видалити
           </button>
         </div>
+        <HistoryLoadMore
+          :has-next-page="hasNextPage"
+          :is-fetching-next-page="isFetchingNextPage"
+          :has-fetch-failed="isFetchNextPageError"
+          @load-more="loadNextHistoryPage"
+        />
       </div>
     </main>
 
@@ -88,9 +94,20 @@ import { formatDate, toScoreLevel } from '~/utils/quiz'
 
 definePageMeta({ middleware: 'auth', title: 'Мої результати' })
 
-const { data: testHistory, isLoading, isError } = useTestHistory()
+const {
+  data: testHistory,
+  isLoading,
+  isError,
+  hasNextPage,
+  isFetchingNextPage,
+  isFetchNextPageError,
+  fetchNextPage,
+} = useTestHistory()
 const { signOut, data: session } = useAuth()
 const { mutateAsync: deleteAttempt, isPending: isDeleting } = useDeleteTestAttempt()
+
+// A failed next page or background refetch also sets `isError`; the loaded attempts stay on screen then
+const hasHistoryLoadFailed = computed((): boolean => isError.value && testHistory.value === undefined)
 
 const attemptPendingDelete = ref<TestAttemptSummary | null>(null)
 const deleteErrorMessage = ref<string | undefined>(undefined)
@@ -120,6 +137,11 @@ const confirmDelete = async (): Promise<void> => {
   } catch {
     deleteErrorMessage.value = 'Не вдалося видалити результат. Спробуйте ще раз.'
   }
+}
+
+const loadNextHistoryPage = async (): Promise<void> => {
+  // Failures surface through `isFetchNextPageError`, which shows the retry button
+  await fetchNextPage()
 }
 
 const handleSignOut = async (): Promise<void> => {
