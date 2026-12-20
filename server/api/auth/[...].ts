@@ -32,7 +32,7 @@ export default NuxtAuthHandler({
 
         await connectToDatabase()
 
-        const user = await User.findOne({ email })
+        const user = await User.findOne({ email }).select(['email', 'passwordHash']).lean()
 
         if (!user) {
           throw new Error('No account found with this email')

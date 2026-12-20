@@ -1,10 +1,8 @@
 import { saveTestAnswerPayloadSchema, testAttemptIdParamsSchema } from '#shared/contract/tests'
-import { connectToDatabase } from '~~/server/utils/db'
 import { parseRequestBody, parseRouterParams } from '~~/server/utils/contract'
-import { requireSessionUserId } from '~~/server/utils/session'
+import { defineAttemptHandler } from '~~/server/utils/attempt-handler'
 import {
   findOwnedAttempt,
-  finalizeExpiredAttempts,
   getExpiryCutoff,
   isInProgress,
   timeOutAttempt,
@@ -14,20 +12,19 @@ import {
 import { Question } from '~~/server/models/Question'
 import { TestAttempt, type TestAttemptRecord } from '~~/server/models/TestAttempt'
 
+// A named alias: inline in `.select(['options']).lean<...>()` this type breaks Nitro's unimport scan,
+// which then skips auto-imports (`setResponseStatus`) further down the file
+type QuestionOptionsRecord = Pick<QuestionRecord, 'options'>
+
 const notAcceptingAnswers = (attempt: TestAttemptRecord): Error =>
   createError({
     statusCode: 409,
     statusMessage: attempt.finishReason === 'timeout' ? 'Attempt expired' : 'Attempt already completed',
   })
 
-export default defineEventHandler(async (event): Promise<null> => {
-  const userId = await requireSessionUserId(event)
+export default defineAttemptHandler(async (event, { userId, now }): Promise<null> => {
   const { id: attemptId } = parseRouterParams(event, testAttemptIdParamsSchema, 'Invalid attempt ID')
   const { questionId, selectedOptionIndex } = await parseRequestBody(event, saveTestAnswerPayloadSchema)
-  const now = new Date()
-
-  await connectToDatabase()
-  await finalizeExpiredAttempts(userId, now)
 
   const attemptRecord = await findOwnedAttempt(attemptId, userId)
   if (!isInProgress(attemptRecord)) throw notAcceptingAnswers(attemptRecord)
@@ -44,7 +41,8 @@ export default defineEventHandler(async (event): Promise<null> => {
   const issuedQuestionId = attempt.questionIds[issuedQuestionIndex]
 
   if (selectedOptionIndex !== null) {
-    const question = await Question.findById(issuedQuestionId).lean<QuestionRecord>()
+    // Only the option count matters here; the issued questions are loaded in full elsewhere
+    const question = await Question.findById(issuedQuestionId).select(['options']).lean<QuestionOptionsRecord>()
     if (!question || selectedOptionIndex >= question.options.length) {
       throw createError({ statusCode: 400, statusMessage: 'Option index out of range' })
     }

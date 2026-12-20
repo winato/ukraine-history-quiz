@@ -26,11 +26,26 @@ export interface ActiveTestAttempt extends TestAttemptRecord {
   expiresAt: Date
 }
 
-export interface CompletedTestAttempt extends TestAttemptRecord {
-  score: number
-  totalQuestions: number
-  completedAt: Date
-}
+type GradedFields = Pick<TestAttemptRecord, 'score' | 'totalQuestions' | 'completedAt'>
+
+export type CompletedTestAttempt = TestAttemptRecord & Required<GradedFields>
+
+// Spelled out as a union, not derived via `typeof FIELDS[number]` from a `satisfies` literal: that pair of
+// constructs breaks Nitro's unimport scan, which then injects no auto-imports into this file
+type AttemptSummaryField = 'score' | 'totalQuestions' | 'completedAt' | 'startedAt' | 'finishReason'
+
+/** Fields the history list reads: it skips `answers` and `questionIds`, the bulk of each document. */
+export const ATTEMPT_SUMMARY_FIELDS: ReadonlyArray<AttemptSummaryField> = [
+  'score',
+  'totalQuestions',
+  'completedAt',
+  'startedAt',
+  'finishReason',
+]
+
+export type AttemptSummaryRecord = Pick<TestAttemptRecord, '_id' | AttemptSummaryField>
+
+type AttemptResult = AttemptSummaryRecord & Required<GradedFields>
 
 interface AnswerInput {
   readonly questionId: string | mongoose.Types.ObjectId
@@ -62,13 +77,17 @@ export const isInProgress = (attempt: TestAttemptRecord): boolean => attempt.sta
 const attemptDataMissing = (): Error =>
   createError({ statusCode: 500, statusMessage: 'Test attempt data missing' })
 
+export const attemptNotFound = (): Error => createError({ statusCode: 404, statusMessage: 'Test attempt not found' })
+
+export const questionDataMissing = (): Error => createError({ statusCode: 500, statusMessage: 'Question data missing' })
+
 export const toActiveAttempt = (attempt: TestAttemptRecord): ActiveTestAttempt => {
   const { questionIds, startedAt, expiresAt } = attempt
   if (!questionIds || !startedAt || !expiresAt) throw attemptDataMissing()
   return { ...attempt, questionIds, startedAt, expiresAt }
 }
 
-export const toCompletedAttempt = (attempt: TestAttemptRecord): CompletedTestAttempt => {
+export const toCompletedAttempt = <Attempt extends GradedFields>(attempt: Attempt): Attempt & Required<GradedFields> => {
   const { score, totalQuestions, completedAt } = attempt
   if (score === undefined || totalQuestions === undefined || !completedAt) throw attemptDataMissing()
   return { ...attempt, score, totalQuestions, completedAt }
@@ -81,9 +100,7 @@ export const findOwnedAttempt = async (
 ): Promise<TestAttemptRecord> => {
   const attempt = await TestAttempt.findOne({ _id: attemptId, userId }).lean<TestAttemptRecord>()
 
-  if (!attempt) {
-    throw createError({ statusCode: 404, statusMessage: 'Test attempt not found' })
-  }
+  if (!attempt) throw attemptNotFound()
 
   return attempt
 }
@@ -97,7 +114,7 @@ export const loadIssuedQuestions = async (
 
   return questionIds.map((questionId) => {
     const question = questionsById.get(questionId.toString())
-    if (!question) throw createError({ statusCode: 500, statusMessage: 'Question data missing' })
+    if (!question) throw questionDataMissing()
     return question
   })
 }
@@ -152,9 +169,7 @@ export const completeAttempt = async ({
 
   const storedAttempt = completedAttempt ?? (await TestAttempt.findById(attempt._id).lean<TestAttemptRecord>())
 
-  if (!storedAttempt) {
-    throw createError({ statusCode: 404, statusMessage: 'Test attempt not found' })
-  }
+  if (!storedAttempt) throw attemptNotFound()
 
   return toCompletedAttempt(storedAttempt)
 }
@@ -169,10 +184,7 @@ export const timeOutAttempt = async (attempt: ActiveTestAttempt, now: Date): Pro
     now,
   })
 
-/**
- * Lazy finalization instead of a scheduled job: every attempt handler calls this first, so an attempt
- * abandoned at 0:00 (closed tab, lost network) is graded before anyone can see or change it.
- */
+/** Grades the user's attempts past their deadline; `defineAttemptHandler` runs it before every attempt handler. */
 export const finalizeExpiredAttempts = async (userId: mongoose.Types.ObjectId, now: Date): Promise<void> => {
   const expiredAttempts = await TestAttempt.find({
     userId,
@@ -215,7 +227,7 @@ export const toTestAttemptSession = (
   serverNow: now.toISOString(),
 })
 
-export const toSubmitTestResult = (attempt: CompletedTestAttempt): SubmitTestResult => ({
+export const toSubmitTestResult = (attempt: AttemptResult): SubmitTestResult => ({
   id: attempt._id.toString(),
   score: attempt.score,
   totalQuestions: attempt.totalQuestions,
@@ -225,7 +237,7 @@ export const toSubmitTestResult = (attempt: CompletedTestAttempt): SubmitTestRes
   ...(attempt.startedAt ? { startedAt: attempt.startedAt.toISOString() } : {}),
 })
 
-export const toTestAttemptSummary = (attempt: CompletedTestAttempt): TestAttemptSummary => ({
+export const toTestAttemptSummary = (attempt: AttemptResult): TestAttemptSummary => ({
   ...toSubmitTestResult(attempt),
   completedAt: attempt.completedAt.toISOString(),
 })

@@ -12,7 +12,7 @@ export default defineConfig({
     coverage: {
       reporter: ['text', 'lcov'],
       include: ['app/**', 'server/**', 'shared/**'],
-      exclude: ['server/api/auth/**', 'app/api/generated/**'],
+      exclude: ['app/api/generated/**'],
     },
   },
   resolve: {
