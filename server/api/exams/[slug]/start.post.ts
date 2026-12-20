@@ -5,24 +5,27 @@ import {
   type ExamAttemptSession,
 } from '#shared/contract/exams'
 import { parseRequestBody, parseRouterParams } from '~~/server/utils/contract'
+import { apiError } from '~~/server/utils/api-errors'
+import { defineAttemptHandler } from '~~/server/utils/attempt-handler'
+import { addSeconds } from '~~/server/utils/attempt-lifecycle'
 import { isDuplicateKeyError } from '~~/server/utils/db-errors'
-import { defineExamAttemptHandler } from '~~/server/utils/exam-attempt-handler'
 import {
   completeExamAttemptFromSaved,
+  finalizeExpiredExamAttempts,
   findExamVariant,
   getExamDurationSeconds,
   toExamAttemptSession,
 } from '~~/server/utils/exam-attempts'
-import { addSeconds } from '~~/server/utils/test-attempts'
 import { ExamAttempt, type ExamAttemptRecord } from '~~/server/models/ExamAttempt'
 
 const findActiveExamAttempt = (userId: mongoose.Types.ObjectId): Promise<ExamAttemptRecord | null> =>
   ExamAttempt.findOne({ userId, status: 'in_progress' }).lean<ExamAttemptRecord>()
 
 const activeAttemptOnOtherVariant = (): Error =>
-  createError({ statusCode: 409, statusMessage: 'Another exam attempt in progress', message: 'Є незавершений тест' })
+  apiError('ACTIVE_ATTEMPT_CONFLICT', { statusMessage: 'Another exam attempt in progress' })
 
-export default defineExamAttemptHandler(async (event, { userId, now }): Promise<ExamAttemptSession> => {
+export default defineAttemptHandler(async (event, { owner, now }): Promise<ExamAttemptSession> => {
+  const { userId } = owner
   const { slug } = parseRouterParams(event, examSlugParamsSchema, 'Invalid exam slug')
   const variant = findExamVariant(slug)
   // The client may send no body at all
@@ -63,4 +66,4 @@ export default defineExamAttemptHandler(async (event, { userId, now }): Promise<
     if (!racedAttempt) throw error
     return resumeAttempt(racedAttempt)
   }
-})
+}, { finalize: finalizeExpiredExamAttempts })

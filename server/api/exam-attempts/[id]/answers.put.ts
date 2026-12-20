@@ -1,23 +1,23 @@
 import { examAttemptIdParamsSchema, saveExamAnswerPayloadSchema } from '#shared/contract/exams'
+import { apiError } from '~~/server/utils/api-errors'
+import { defineAttemptHandler } from '~~/server/utils/attempt-handler'
+import { getExpiryCutoff } from '~~/server/utils/attempt-lifecycle'
 import { parseRequestBody, parseRouterParams } from '~~/server/utils/contract'
-import { defineExamAttemptHandler } from '~~/server/utils/exam-attempt-handler'
 import {
   assertAnswerFitsVariant,
   completeExamAttemptFromSaved,
+  finalizeExpiredExamAttempts,
   findOwnedExamAttempt,
   getAttemptVariant,
   isExamAttemptInProgress,
 } from '~~/server/utils/exam-attempts'
-import { getExpiryCutoff } from '~~/server/utils/test-attempts'
 import { ExamAttempt, type ExamAttemptRecord } from '~~/server/models/ExamAttempt'
 
 const notAcceptingAnswers = (attempt: ExamAttemptRecord): Error =>
-  createError({
-    statusCode: 409,
-    statusMessage: attempt.finishReason === 'timeout' ? 'Attempt expired' : 'Attempt already completed',
-  })
+  apiError(attempt.finishReason === 'timeout' ? 'ATTEMPT_EXPIRED' : 'ATTEMPT_COMPLETED')
 
-export default defineExamAttemptHandler(async (event, { userId, now }): Promise<null> => {
+export default defineAttemptHandler(async (event, { owner, now }): Promise<null> => {
+  const { userId } = owner
   const { id: attemptId } = parseRouterParams(event, examAttemptIdParamsSchema, 'Invalid attempt ID')
   const answer = await parseRequestBody(event, saveExamAnswerPayloadSchema)
 
@@ -55,4 +55,4 @@ export default defineExamAttemptHandler(async (event, { userId, now }): Promise<
 
   setResponseStatus(event, 204)
   return null
-})
+}, { finalize: finalizeExpiredExamAttempts })

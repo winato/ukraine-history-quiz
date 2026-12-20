@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import { apiError } from '~~/server/utils/api-errors'
 
 const MILLISECONDS_PER_HOUR = 60 * 60 * 1000
 export const GUEST_SESSIONS_PER_IP_PER_HOUR = 10
@@ -59,10 +60,6 @@ export const assertGuestSessionRateLimit = (event: H3Event): void => {
   const clientIp = getRequestIP(event, { xForwardedFor: true }) ?? 'unknown'
 
   if (!guestSessionRateLimiter.consume(clientIp, Date.now())) {
-    throw createError({
-      statusCode: 429,
-      statusMessage: 'Too many guest sessions',
-      message: 'Забагато спроб. Спробуйте пізніше або зареєструйтесь',
-    })
+    throw apiError('TOO_MANY_REQUESTS')
   }
 }

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { apiError } from '~~/server/utils/api-errors'
 import { connectToDatabase } from '~~/server/utils/db'
 
 interface HealthStatus {
@@ -9,8 +10,7 @@ interface HealthStatus {
 // Mongoose's 30 s server selection, and the probe times out instead of getting a 503
 const DATABASE_PING_TIMEOUT_MILLISECONDS = 3000
 
-const databaseUnavailable = (cause?: unknown): Error =>
-  createError({ statusCode: 503, statusMessage: 'Database unavailable', cause })
+const databaseUnavailable = (cause?: unknown): Error => apiError('DATABASE_UNAVAILABLE', { cause })
 
 const pingDatabase = async (): Promise<void> => {
   await connectToDatabase()

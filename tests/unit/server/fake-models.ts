@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 import { vi } from 'vitest'
-import type { QuestionRecord } from '~~/server/utils/test-attempts'
+import type { QuestionRecord } from '~~/server/utils/quiz-grading'
 import type { AnswerRecord, TestAttemptRecord } from '~~/server/models/TestAttempt'
 import type { ExamAnswerRecord, ExamAttemptRecord } from '~~/server/models/ExamAttempt'
 

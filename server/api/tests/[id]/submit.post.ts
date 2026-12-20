@@ -4,23 +4,25 @@ import {
   type AttemptAnswer,
   type SubmitTestResult,
 } from '#shared/contract/tests'
-import { parseRequestBody, parseRouterParams } from '~~/server/utils/contract'
+import { apiError } from '~~/server/utils/api-errors'
 import { defineAttemptHandler } from '~~/server/utils/attempt-handler'
+import { isPastSubmitDeadline, resolveFinishReason } from '~~/server/utils/attempt-lifecycle'
+import { parseRequestBody, parseRouterParams } from '~~/server/utils/contract'
 import {
   completeAttempt,
+  completeAttemptFromSaved,
+  finalizeExpiredAttempts,
   findOwnedAttempt,
   isInProgress,
-  isPastSubmitDeadline,
   loadIssuedQuestions,
-  timeOutAttempt,
   toActiveAttempt,
   toCompletedAttempt,
-  toSubmitTestResult,
   type ActiveTestAttempt,
-  type QuestionRecord,
-} from '~~/server/utils/test-attempts'
+} from '~~/server/utils/quiz-attempts'
+import type { QuestionRecord } from '~~/server/utils/quiz-grading'
+import { toSubmitTestResult } from '~~/server/utils/quiz-mappers'
 
-const badSubmission = (statusMessage: string): Error => createError({ statusCode: 400, statusMessage })
+const badSubmission = (statusMessage: string): Error => apiError('INVALID_SUBMISSION', { statusMessage })
 
 // The answers must cover exactly the issued questions: a client can't add known questions or drop
 // unanswered ones to change totalQuestions
@@ -68,16 +70,16 @@ export default defineAttemptHandler(async (event, { owner, now }): Promise<Submi
   const attempt = toActiveAttempt(attemptRecord)
 
   // Late (the deadline passed after finalization ran): the body is ignored, saved answers are graded
-  if (isPastSubmitDeadline(attempt, now)) return toSubmitTestResult(await timeOutAttempt(attempt, now))
+  if (isPastSubmitDeadline(attempt, now)) {
+    return toSubmitTestResult(await completeAttemptFromSaved(attempt, 'timeout', now))
+  }
 
   assertCoversIssuedQuestions(attempt, answers)
 
   const questions = await loadIssuedQuestions(attempt.questionIds)
   assertOptionsInRange(questions, answers)
 
-  // Inside the grace period the body still counts (it is the client's auto-submit at 0:00, delayed by the
-  // network), but the attempt ran out of time, so it is recorded as a timeout ending at its deadline
-  const finishReason = now > attempt.expiresAt ? 'timeout' : 'submitted'
+  const finishReason = resolveFinishReason(attempt.expiresAt, now)
   const completedAttempt = await completeAttempt({ attempt, questions, answers, finishReason, now })
   return toSubmitTestResult(completedAttempt)
-}, { allowGuest: true })
+}, { finalize: finalizeExpiredAttempts, allowGuest: true })

@@ -7,9 +7,11 @@
 
 export * from './answerDetail';
 export * from './answerDetailOptionsItem';
+export * from './apiErrorCode';
 export * from './attemptAnswer';
 export * from './attemptMode';
 export * from './errorResponse';
+export * from './errorResponseData';
 export * from './examAnswer';
 export * from './examAttemptDetail';
 export * from './examAttemptPage';

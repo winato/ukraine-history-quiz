@@ -3,19 +3,17 @@ import { registerPayloadSchema, type RegisteredUser } from '#shared/contract/aut
 import { connectToDatabase } from '~~/server/utils/db'
 import { isDuplicateKeyError } from '~~/server/utils/db-errors'
 import { parseRequestBody } from '~~/server/utils/contract'
+import { apiError } from '~~/server/utils/api-errors'
 import { claimGuestSession } from '~~/server/utils/attempt-owner'
 import { User, type UserDocument } from '~~/server/models/User'
 
 const BCRYPT_COST = 12
 
-// `message`, not `statusMessage`: the registration form shows it to the user
-const emailTaken = (): Error => createError({ statusCode: 409, message: 'Email already registered' })
-
 const createUser = async (email: string, passwordHash: string): Promise<UserDocument> => {
   try {
     return await User.create({ email, passwordHash })
   } catch (error) {
-    if (isDuplicateKeyError(error)) throw emailTaken()
+    if (isDuplicateKeyError(error)) throw apiError('EMAIL_TAKEN')
     throw error
   }
 }
@@ -26,7 +24,7 @@ export default defineEventHandler(async (event): Promise<RegisteredUser> => {
   await connectToDatabase()
 
   // Checked before hashing so a taken email answers fast; the unique index still settles a race below
-  if (await User.exists({ email })) throw emailTaken()
+  if (await User.exists({ email })) throw apiError('EMAIL_TAKEN')
 
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST)
 

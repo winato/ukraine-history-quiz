@@ -1,7 +1,7 @@
 import type { ExamVariantSummary } from '#shared/contract/exams'
-import { EXAM_VARIANTS, getTaskMaxPoints } from '~~/server/data/exams'
-import { defineExamAttemptHandler } from '~~/server/utils/exam-attempt-handler'
-import { getExamDurationSeconds, toExamVariantRef } from '~~/server/utils/exam-attempts'
+import { EXAM_VARIANTS, getVariantMaxPoints } from '~~/server/data/exams'
+import { defineAttemptHandler } from '~~/server/utils/attempt-handler'
+import { finalizeExpiredExamAttempts, getExamDurationSeconds, toExamVariantRef } from '~~/server/utils/exam-attempts'
 import { ExamAttempt, type ExamAttemptRecord } from '~~/server/models/ExamAttempt'
 
 interface BestScoreRow {
@@ -9,10 +9,11 @@ interface BestScoreRow {
   readonly bestScore: number
 }
 
-// A named alias: inline in `.lean<...>()` a `Pick` breaks Nitro's unimport scan (see answers.put.ts of the quiz)
+// A named alias: inline in `.lean<...>()` a `Pick` breaks Nitro's unimport scan (see the quiz's answers.put.ts)
 type ActiveExamAttemptRef = Pick<ExamAttemptRecord, '_id' | 'variantSlug'>
 
-export default defineExamAttemptHandler(async (_event, { userId }): Promise<Array<ExamVariantSummary>> => {
+export default defineAttemptHandler(async (_event, { owner }): Promise<Array<ExamVariantSummary>> => {
+  const { userId } = owner
   const [activeAttempt, bestScoreRows] = await Promise.all([
     ExamAttempt.findOne({ userId, status: 'in_progress' }).select(['variantSlug']).lean<ActiveExamAttemptRef>(),
     ExamAttempt.aggregate<BestScoreRow>([
@@ -30,10 +31,10 @@ export default defineExamAttemptHandler(async (_event, { userId }): Promise<Arra
     return {
       ...toExamVariantRef(variant),
       taskCount: variant.tasks.length,
-      maxPoints: variant.tasks.reduce((total, task) => total + getTaskMaxPoints(task), 0),
+      maxPoints: getVariantMaxPoints(variant),
       durationSeconds,
       ...(isActiveVariant ? { activeAttemptId: activeAttempt._id.toString() } : {}),
       ...(bestScore === undefined ? {} : { bestScore }),
     }
   })
-})
+}, { finalize: finalizeExpiredExamAttempts })

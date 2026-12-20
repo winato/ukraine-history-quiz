@@ -70,9 +70,12 @@ server/
   models/               Mongoose models: Question, TestAttempt, ExamAttempt, User
   data/exams/           full НМТ variants (УЦОЯО demos 2023–2026) with answer keys, served from code; server-only
   utils/                db connection cache + duplicate-key check, contract validation, session user id,
-                        attempt-handler (auth + db + finalize wrapper), test-attempts
-                        (deadline, grading, lazy finalization, contract mappers), exam-attempt-handler,
-                        exam-grading (pure НМТ scoring), exam-attempts (exam mappers, finalization), api-docs guard
+                        api-errors (error catalog, `apiError(code)`), attempt-handler (auth + db + finalize wrapper,
+                        quiz and exam), attempt-lifecycle (grace, deadline, finish reason, `completeOnce`, expired
+                        lookup; shared), history-page (keyset paging; shared), quiz-attempts (find, complete,
+                        finalize), quiz-grading (pure), quiz-mappers (contract mappers), exam-grading (pure НМТ
+                        scoring), exam-attempts (exam mappers, completion, finalization), api-docs guard.
+                        Exam modules never import quiz ones
   scripts/              tsx CLI scripts: seed, list-questions
 public/exams/<slug>/    images of the exam tasks (webp), referenced by relative `src` that the client prefixes with app.baseURL
 tests/
@@ -90,16 +93,20 @@ docs/plans/             gitignored: working plans. Real docs go in README / docs
 3. The request goes through `apiFetcher` → Nuxt `$fetch` (ofetch). Non-2xx throws `FetchError`; the
    error body (`ErrorResponse`) is in `error.data`. During SSR it uses `useRequestFetch` to forward cookies.
 4. Nitro route: `requireSessionUserId(event)` (`server/utils/session.ts`, wraps `getServerSession` from
-   `#auth`) → 401 if missing. Attempt handlers use `defineAttemptHandler((event, { userId, now }) => …)`
-   (`server/utils/attempt-handler.ts`), which does session → `connectToDatabase` → `finalizeExpiredAttempts`
-   first; input validated with
+   `#auth`) → 401 if missing. Attempt handlers use
+   `defineAttemptHandler((event, { owner, now }) => …, { finalize, allowGuest? })`
+   (`server/utils/attempt-handler.ts`), which does session → `connectToDatabase` → `finalize` (quiz routes pass
+   `finalizeExpiredAttempts`, exam routes `finalizeExpiredExamAttempts`) first; input validated with
    `parseRequestBody` / `parseRouterParams` (`server/utils/contract.ts`, 400 with
-   `message` = first Zod issue, `data` = flattened errors); `connectToDatabase()`; Mongoose query
+   `message` = first Zod issue, `data.issues` = flattened errors); `connectToDatabase()`; Mongoose query
    (`.lean()`, `.select([...])` when only some fields are read, e.g. `ATTEMPT_SUMMARY_FIELDS` for the list).
-   Shared errors: `attemptNotFound()` / `questionDataMissing()` in `test-attempts.ts`; unique-index races
-   are caught with `isDuplicateKeyError` (`server/utils/db-errors.ts`).
-5. The handler maps documents to contract types (`toXxx` mappers in `server/utils/test-attempts.ts`:
-   `_id` → `id`, `Date` → ISO string, strip `isCorrect` from question options) and returns them.
+   Errors: always `throw apiError('CODE', overrides?)` (`server/utils/api-errors.ts`), never `createError`
+   (`api-errors.spec.ts` fails on it): the body carries `data.code` from `API_ERROR_CODES` in
+   `shared/contract/common.ts` (in `data` because h3 drops other top-level fields). A new code goes into the
+   enum + catalog, then `npm run api:generate`. Unique-index races are caught with `isDuplicateKeyError`
+   (`server/utils/db-errors.ts`).
+5. The handler maps documents to contract types (`toXxx` mappers in `server/utils/quiz-mappers.ts` /
+   `exam-attempts.ts`: `_id` → `id`, `Date` → ISO string, strip `isCorrect` from question options) and returns them.
 
 Query keys come from orval: `['infinite','api','tests']` for the history, `['api','tests', id]` for one attempt.
 History is an infinite query (orval `operations.listTestAttempts.query.useInfinite`): `GET /api/tests` returns
@@ -133,7 +140,8 @@ Exam keys: `['api','exams']` (variants, with `activeAttemptId`/`bestScore`), `['
   callback guards against sidebase sending the literal string `"undefined"` as callbackUrl.
 - `/api/auth/register` is ours (in the contract); everything else under `/api/auth/*` is next-auth
   and is not in the contract.
-- In handlers, user id: `await requireSessionUserId(event)` (an ObjectId). Attempt handlers get an `owner`
+- In handlers, user id: `await requireSessionUserId(event)` (an ObjectId). `session.user.id` is typed by the next-auth
+  augmentation in `shared/types/next-auth.d.ts` (also included by `tsconfig.tests.json`). Attempt handlers get an `owner`
   (`{ kind: 'user', userId } | { kind: 'guest', guestId }`, `server/utils/attempt-owner.ts`) and scope every query
   with `ownerFilter(owner)` (`findOwnedAttempt`), so another owner's attempt returns 404 (not 403) and existence isn't leaked.
 - Guest mode: `POST /api/guest/session` sets the sealed httpOnly cookie `uhq-guest` (7 days, `server/utils/guest-session.ts`;
@@ -167,9 +175,10 @@ Exam keys: `['api','exams']` (variants, with `activeAttemptId`/`bestScore`), `['
   `SUBMIT_GRACE_SECONDS = 5`. The client counts `expiresAt - serverNow` down from receipt (`QuizTimer` in the
   header), so it reaches 0:00 just after the server deadline; at 0:00 `/quiz/take` locks and auto-submits the
   snapshot (`null` gaps), which lands in the grace period: graded from the body, recorded as `timeout`
-  (a submit after `expiresAt` is always `timeout`). Manual submits still need every question answered. No cron: `finalizeExpiredAttempts(userId, now)` grades expired attempts from saved
+  (a submit after `expiresAt` is always `timeout`). Manual submits still need every question answered. No cron: `finalizeExpiredAttempts(owner, now)` grades expired attempts from saved
   answers at the start of every attempt handler. Completion is one conditional `findOneAndUpdate` on
-  `status: 'in_progress'`, so concurrent submits grade once; a late submit ignores its body.
+  `status: 'in_progress'` (`completeOnce` in `attempt-lifecycle.ts`), so concurrent submits grade once; a late
+  submit ignores its body.
 - `User`: email (unique, lowercased), passwordHash.
 - **Exam** (full НМТ, 30 tasks, 54 points; `exam` in code, never `tests`): variants live in `server/data/exams`
   (not in Mongo; a key fix ships in a PR), only `server/` imports them. `ExamAttempt`: userId (users only),
@@ -177,7 +186,7 @@ Exam keys: `['api','exams']` (variants, with `activeAttemptId`/`bestScore`), `['
   optionIndexes | eventIndexes | markedOptionIndexes, points? }`, score, maxScore, completedAt. One active exam
   per user (partial unique index), independent of the quiz. Same lifecycle as the quiz (deadline from
   `runtimeConfig.examDurationSeconds`, `NUXT_EXAM_DURATION_SECONDS`, default 3600; 5 s grace; lazy
-  `finalizeExpiredExamAttempts` in `defineExamAttemptHandler`; one conditional completion), but blanks are allowed
+  `finalizeExpiredExamAttempts` as the handler's `finalize`; one conditional completion), but blanks are allowed
   on manual submit, and start on another variant is 409 unless `finishActiveAttempt`. Grading stores points per task
   (every task gets a record, blanks without an answer field), so results survive key fixes. Scoring
   (`exam-grading.ts`): single 1; matching 1 per pair; ordering 3 whole / 2 first+last / 1 first or last; multiple

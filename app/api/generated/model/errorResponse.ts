@@ -4,6 +4,7 @@
  * Ukraine History Quiz API
  * OpenAPI spec version: 1.0.0
  */
+import type { ErrorResponseData } from './errorResponseData';
 
 export interface ErrorResponse {
   /**
@@ -13,5 +14,5 @@ export interface ErrorResponse {
   statusCode: number;
   statusMessage?: string;
   message: string;
-  data?: unknown;
+  data: ErrorResponseData;
 }

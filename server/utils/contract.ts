@@ -1,13 +1,13 @@
 import { z } from 'zod'
 import type { H3Event } from 'h3'
+import { apiError } from '~~/server/utils/api-errors'
 
 const validationError = (statusMessage: string, validationFailure: z.ZodError): Error =>
-  createError({
-    statusCode: 400,
+  apiError('VALIDATION_FAILED', {
     statusMessage,
-    // The first issue is user-facing (e.g. shown on the registration form); `data` keeps all of them
+    // The first issue is user-facing (e.g. shown on the registration form); `data.issues` keeps all of them
     message: validationFailure.issues[0]?.message ?? statusMessage,
-    data: z.flattenError(validationFailure),
+    issues: z.flattenError(validationFailure),
   })
 
 /** Reads the JSON body and validates it against a contract schema, responding 400 on mismatch. */
