@@ -4,13 +4,11 @@ import {
   type AttemptAnswer,
   type SubmitTestResult,
 } from '#shared/contract/tests'
-import { connectToDatabase } from '~~/server/utils/db'
 import { parseRequestBody, parseRouterParams } from '~~/server/utils/contract'
-import { requireSessionUserId } from '~~/server/utils/session'
+import { defineAttemptHandler } from '~~/server/utils/attempt-handler'
 import {
   completeAttempt,
   findOwnedAttempt,
-  finalizeExpiredAttempts,
   isInProgress,
   isPastSubmitDeadline,
   loadIssuedQuestions,
@@ -56,16 +54,12 @@ const assertOptionsInRange = (
   if (hasOutOfRangeOption) throw badSubmission('Option index out of range')
 }
 
-export default defineEventHandler(async (event): Promise<SubmitTestResult> => {
-  const userId = await requireSessionUserId(event)
+export default defineAttemptHandler(async (event, { userId, now }): Promise<SubmitTestResult> => {
   const { id: attemptId } = parseRouterParams(event, testAttemptIdParamsSchema, 'Invalid attempt ID')
   const { answers } = await parseRequestBody(event, submitTestPayloadSchema)
-  const now = new Date()
 
-  await connectToDatabase()
-  // A late submit finds its attempt already timed out here and gets that result, whatever the body says
-  await finalizeExpiredAttempts(userId, now)
-
+  // A late submit finds its attempt already timed out by `defineAttemptHandler` and gets that result,
+  // whatever the body says
   const attemptRecord = await findOwnedAttempt(attemptId, userId)
 
   // Idempotent: a double click, an auto-submit racing a manual one or a retry gets the stored result

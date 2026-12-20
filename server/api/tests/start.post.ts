@@ -1,10 +1,9 @@
 import type { TestAttemptSession } from '#shared/contract/tests'
-import { connectToDatabase } from '~~/server/utils/db'
-import { requireSessionUserId } from '~~/server/utils/session'
+import { defineAttemptHandler } from '~~/server/utils/attempt-handler'
+import { isDuplicateKeyError } from '~~/server/utils/db-errors'
 import {
   QUIZ_QUESTION_COUNT,
   addSeconds,
-  finalizeExpiredAttempts,
   getQuizDurationSeconds,
   loadIssuedQuestions,
   toActiveAttempt,
@@ -15,21 +14,10 @@ import { Question } from '~~/server/models/Question'
 import { TestAttempt, type TestAttemptRecord } from '~~/server/models/TestAttempt'
 import type mongoose from 'mongoose'
 
-const MONGO_DUPLICATE_KEY_ERROR = 11000
-
-const isDuplicateKeyError = (error: unknown): boolean =>
-  typeof error === 'object' && error !== null && 'code' in error && error.code === MONGO_DUPLICATE_KEY_ERROR
-
 const findActiveAttempt = (userId: mongoose.Types.ObjectId): Promise<TestAttemptRecord | null> =>
   TestAttempt.findOne({ userId, status: 'in_progress' }).lean<TestAttemptRecord>()
 
-export default defineEventHandler(async (event): Promise<TestAttemptSession> => {
-  const userId = await requireSessionUserId(event)
-  const now = new Date()
-
-  await connectToDatabase()
-  await finalizeExpiredAttempts(userId, now)
-
+export default defineAttemptHandler(async (event, { userId, now }): Promise<TestAttemptSession> => {
   const resumeAttempt = async (activeAttemptRecord: TestAttemptRecord): Promise<TestAttemptSession> => {
     const activeAttempt = toActiveAttempt(activeAttemptRecord)
     const questions = await loadIssuedQuestions(activeAttempt.questionIds)

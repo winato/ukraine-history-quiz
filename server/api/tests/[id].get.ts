@@ -3,14 +3,13 @@ import {
   type AnswerDetail,
   type TestAttemptDetail,
 } from '#shared/contract/tests'
-import { connectToDatabase } from '~~/server/utils/db'
 import { parseRouterParams } from '~~/server/utils/contract'
-import { requireSessionUserId } from '~~/server/utils/session'
+import { defineAttemptHandler } from '~~/server/utils/attempt-handler'
 import {
   findOwnedAttempt,
-  finalizeExpiredAttempts,
   isInProgress,
   loadIssuedQuestions,
+  questionDataMissing,
   toCompletedAttempt,
   toTestAttemptSummary,
   type QuestionRecord,
@@ -25,12 +24,8 @@ const toAnswerDetail = (answer: AnswerRecord, question: QuestionRecord): AnswerD
   isCorrect: answer.isCorrect ?? false,
 })
 
-export default defineEventHandler(async (event): Promise<TestAttemptDetail> => {
-  const userId = await requireSessionUserId(event)
+export default defineAttemptHandler(async (event, { userId }): Promise<TestAttemptDetail> => {
   const { id: attemptId } = parseRouterParams(event, testAttemptIdParamsSchema, 'Invalid attempt ID')
-
-  await connectToDatabase()
-  await finalizeExpiredAttempts(userId, new Date())
 
   const attemptRecord = await findOwnedAttempt(attemptId, userId)
 
@@ -46,7 +41,7 @@ export default defineEventHandler(async (event): Promise<TestAttemptDetail> => {
     ...toTestAttemptSummary(attempt),
     answers: attempt.answers.map((answer, answerIndex) => {
       const question = questions[answerIndex]
-      if (!question) throw createError({ statusCode: 500, statusMessage: 'Question data missing' })
+      if (!question) throw questionDataMissing()
       return toAnswerDetail(answer, question)
     }),
   }

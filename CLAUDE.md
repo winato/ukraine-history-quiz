@@ -58,7 +58,8 @@ server/
   api/                  route handlers (method suffix in filename, e.g. index.post.ts)
   routes/               non-/api routes: /docs (Scalar UI), /_openapi.json
   models/               Mongoose models: Question, TestAttempt, User
-  utils/                db connection cache, contract validation, session user id, test-attempts
+  utils/                db connection cache + duplicate-key check, contract validation, session user id,
+                        attempt-handler (auth + db + finalize wrapper), test-attempts
                         (deadline, grading, lazy finalization, contract mappers), api-docs guard
   scripts/              tsx CLI scripts: seed, list-questions
 tests/
@@ -75,9 +76,14 @@ docs/plans/             gitignored: working plans. Real docs go in README / docs
 3. The request goes through `apiFetcher` → Nuxt `$fetch` (ofetch). Non-2xx throws `FetchError`; the
    error body (`ErrorResponse`) is in `error.data`. During SSR it uses `useRequestFetch` to forward cookies.
 4. Nitro route: `requireSessionUserId(event)` (`server/utils/session.ts`, wraps `getServerSession` from
-   `#auth`) → 401 if missing; attempt handlers then call `finalizeExpiredAttempts`; input validated with
+   `#auth`) → 401 if missing. Attempt handlers use `defineAttemptHandler((event, { userId, now }) => …)`
+   (`server/utils/attempt-handler.ts`), which does session → `connectToDatabase` → `finalizeExpiredAttempts`
+   first; input validated with
    `parseRequestBody` / `parseRouterParams` (`server/utils/contract.ts`, 400 with
-   `message` = first Zod issue, `data` = flattened errors); `connectToDatabase()`; Mongoose query.
+   `message` = first Zod issue, `data` = flattened errors); `connectToDatabase()`; Mongoose query
+   (`.lean()`, `.select([...])` when only some fields are read, e.g. `ATTEMPT_SUMMARY_FIELDS` for the list).
+   Shared errors: `attemptNotFound()` / `questionDataMissing()` in `test-attempts.ts`; unique-index races
+   are caught with `isDuplicateKeyError` (`server/utils/db-errors.ts`).
 5. The handler maps documents to contract types (`toXxx` mappers in `server/utils/test-attempts.ts`:
    `_id` → `id`, `Date` → ISO string, strip `isCorrect` from question options) and returns them.
 
@@ -136,7 +142,8 @@ They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
 - `User`: email (unique, lowercased), passwordHash.
 - Grading is server-side only (`gradeAnswers`, over the issued questions; missing/`null` = incorrect).
   `GET /api/tests/{id}` answers 409 for an in-progress attempt, since the detail has `correctOptionIndex`.
-- `connectToDatabase()` caches the connection at module level (survives HMR). Call it in every handler.
+- `connectToDatabase()` caches the connection at module level (survives HMR). Call it in every handler
+  (attempt handlers get it from `defineAttemptHandler`).
 - Models use the `mongoose.models.X ?? mongoose.model(...)` guard against re-registration in dev.
 - Models import the contract with **relative paths**: tsx scripts (seed, e2e global setup) don't
   resolve Nuxt aliases like `#shared` or `~~`.
@@ -158,6 +165,9 @@ They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
   filters/updates the handlers use: extend them with new queries), then `await import()` the handler.
   Deadlines are tested with `vi.useFakeTimers({ toFake: ['Date'] })`.
   `#auth` resolves to `tests/unit/stubs/nuxt-auth.ts`, which throws if a spec forgets to mock it.
+  The next-auth handler spec (`server/api/auth/[...].spec.ts`) mocks `NuxtAuthHandler` to capture the options
+  and calls `authorize` and the callbacks directly. `db.spec.ts` uses `vi.resetModules()` to reset the
+  module-level connection cache.
 - Contract tests: generated mocks must parse with the Zod schemas; handler output is checked with
   `.strict()` schemas to catch leaked fields.
 - Aliases in `vitest.config.ts` (`#shared`, `#auth`, `~~`, `~`, `@`) mirror Nuxt's; add new ones there too.

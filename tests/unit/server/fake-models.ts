@@ -16,6 +16,7 @@ type Filter = Record<string, unknown>
 interface LeanQuery<Value> {
   readonly lean: () => Promise<Value>
   readonly sort: (sortSpec: Record<string, 1 | -1>) => LeanQuery<Value>
+  readonly select: (fields: ReadonlyArray<string>) => LeanQuery<Value>
 }
 
 interface FakeStore {
@@ -50,6 +51,15 @@ const matchesCondition = (actualValue: unknown, condition: unknown): boolean => 
 const matchesFilter = (storedDocument: StoredDocument, filter: Filter): boolean =>
   Object.entries(filter).every(([field, condition]) => matchesCondition(storedDocument[field], condition))
 
+// Like a MongoDB projection: `_id` plus the selected fields, so a handler reading an unselected field fails its spec
+const projectDocument = (storedDocument: unknown, fields: ReadonlyArray<string>): unknown => {
+  if (storedDocument === null || typeof storedDocument !== 'object') return storedDocument
+  const documentFields = storedDocument as StoredDocument
+  return Object.fromEntries(
+    ['_id', ...fields].filter((field) => field in documentFields).map((field) => [field, documentFields[field]]),
+  )
+}
+
 const createLeanQuery = <Value>(resolveValue: () => Value): LeanQuery<Value> => ({
   // No cloning: ObjectId and Date lose their prototypes in structuredClone; the store is never mutated
   lean: async (): Promise<Value> => resolveValue(),
@@ -65,6 +75,15 @@ const createLeanQuery = <Value>(resolveValue: () => Value): LeanQuery<Value> => 
       ) as Value
     })
   },
+  select: (fields: ReadonlyArray<string>): LeanQuery<Value> =>
+    createLeanQuery(() => {
+      const fullValue = resolveValue()
+      return (
+        Array.isArray(fullValue)
+          ? fullValue.map((storedDocument) => projectDocument(storedDocument, fields))
+          : projectDocument(fullValue, fields)
+      ) as Value
+    }),
 })
 
 const findAttempts = (filter: Filter): Array<TestAttemptRecord> =>
