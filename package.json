@@ -6,6 +6,7 @@
     "build": "nuxt build",
     "dev": "nuxt dev",
     "dev:mocks": "NUXT_API_MOCKS=true nuxt dev",
+    "build:mock-preview": "NUXT_API_MOCKS=true nuxt generate && tsx scripts/generate-static-api-docs.ts",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
