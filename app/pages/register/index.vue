@@ -70,6 +70,7 @@
 
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
+import { registerUser } from '~/api/generated/endpoints'
 import type { RegisterForm } from './register.types'
 import { extractRegisterErrorMessage } from './register.utils'
 
@@ -90,10 +91,7 @@ const handleRegister = async (): Promise<void> => {
   isLoading.value = true
 
   try {
-    await $fetch('/api/auth/register', {
-      method: 'POST',
-      body: { email: form.email, password: form.password },
-    })
+    await registerUser({ email: form.email, password: form.password })
     await navigateTo('/login')
   } catch (fetchError: unknown) {
     errorMessage.value = extractRegisterErrorMessage(fetchError)

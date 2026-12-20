@@ -1,0 +1,38 @@
+import type { FetchError, FetchOptions } from 'ofetch'
+
+/**
+ * Error thrown by every generated request: ofetch rejects non-2xx responses with a `FetchError`
+ * whose `data` holds the parsed error body. orval picks this type up for the hooks' `error`.
+ */
+export type ErrorType<ErrorBody> = FetchError<ErrorBody>
+
+// Nitro's typed $fetch infers responses from literal routes; generated URLs are plain strings,
+// and the contract type comes from the generated function instead
+type ContractFetch = (url: string, options: FetchOptions<'json'>) => Promise<unknown>
+
+const resolveFetch = (): ContractFetch => {
+  // During SSR plain $fetch does not forward the incoming request's cookies,
+  // so authenticated routes would see no session
+  if (import.meta.server) {
+    const nuxtApp = tryUseNuxtApp()
+    if (nuxtApp) return nuxtApp.runWithContext(useRequestFetch) as ContractFetch
+  }
+  return $fetch as ContractFetch
+}
+
+/**
+ * Mutator for the orval-generated client (`app/api/generated`): runs every request through
+ * Nuxt's `$fetch`, which parses JSON, returns `undefined` for 204 and throws `FetchError` otherwise.
+ */
+export const apiFetcher = async <ResponseBody>(url: string, requestInit: RequestInit): Promise<ResponseBody> => {
+  const { method, headers, body, signal } = requestInit
+  const fetchClient = resolveFetch()
+
+  const responseBody = await fetchClient(url, {
+    method,
+    headers,
+    body: body ?? undefined,
+    signal,
+  })
+  return responseBody as ResponseBody
+}

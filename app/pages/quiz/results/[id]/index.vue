@@ -87,23 +87,16 @@
 </template>
 
 <script setup lang="ts">
-import { useQuery } from '@tanstack/vue-query'
 import { useRoute } from 'vue-router'
+import { useTestAttemptDetail } from '~/composables/useQuiz'
 import { formatDate } from '~/utils/quiz'
-import type { TestAttemptDetail } from '~~/server/api/tests/[id].get'
 
 definePageMeta({ middleware: 'auth' })
 
 const route = useRoute()
 const attemptId = route.params.id as string
 
-const fetchAttemptDetail = async (): Promise<TestAttemptDetail> =>
-  $fetch<TestAttemptDetail>(`/api/tests/${attemptId}`)
-
-const { data: attemptDetail, isLoading, isError } = useQuery({
-  queryKey: ['test-attempt', attemptId],
-  queryFn: fetchAttemptDetail,
-})
+const { data: attemptDetail, isLoading, isError } = useTestAttemptDetail(attemptId)
 
 const scoreColorClass = (percentage: number): string => {
   if (percentage >= 80) return 'results__score--high'

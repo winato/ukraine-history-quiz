@@ -1,25 +1,14 @@
 import { getServerSession } from '#auth'
 import mongoose from 'mongoose'
+import {
+  testAttemptIdParamsSchema,
+  type AnswerDetail,
+  type TestAttemptDetail,
+} from '#shared/contract/tests'
 import { connectToDatabase } from '~~/server/utils/db'
+import { parseRouterParams } from '~~/server/utils/contract'
 import { TestAttempt, type TestAttemptDocument } from '~~/server/models/TestAttempt'
 import { Question, type QuestionDocument } from '~~/server/models/Question'
-
-export interface AnswerDetail {
-  questionText: string
-  options: Array<{ text: string }>
-  selectedOptionIndex: number
-  correctOptionIndex: number
-  isCorrect: boolean
-}
-
-export interface TestAttemptDetail {
-  id: string
-  score: number
-  totalQuestions: number
-  percentage: number
-  completedAt: string
-  answers: Array<AnswerDetail>
-}
 
 export default defineEventHandler(async (event): Promise<TestAttemptDetail> => {
   const session = await getServerSession(event)
@@ -28,11 +17,7 @@ export default defineEventHandler(async (event): Promise<TestAttemptDetail> => {
     throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
   }
 
-  const attemptId = getRouterParam(event, 'id')
-
-  if (!attemptId || !mongoose.Types.ObjectId.isValid(attemptId)) {
-    throw createError({ statusCode: 400, statusMessage: 'Invalid attempt ID' })
-  }
+  const { id: attemptId } = parseRouterParams(event, testAttemptIdParamsSchema, 'Invalid attempt ID')
 
   await connectToDatabase()
 
@@ -65,11 +50,11 @@ export default defineEventHandler(async (event): Promise<TestAttemptDetail> => {
       throw createError({ statusCode: 500, statusMessage: 'Question data missing' })
     }
 
-    const correctOptionIndex = question.options.findIndex((opt) => opt.isCorrect)
+    const correctOptionIndex = question.options.findIndex((option) => option.isCorrect)
 
     return {
       questionText: question.text,
-      options: question.options.map((opt) => ({ text: opt.text })),
+      options: question.options.map((option) => ({ text: option.text })),
       selectedOptionIndex: answer.selectedOptionIndex,
       correctOptionIndex,
       isCorrect: answer.isCorrect,

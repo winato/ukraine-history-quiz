@@ -1,6 +1,8 @@
 import mongoose, { type Document, type Model, Schema } from 'mongoose'
+// Relative import: models are also loaded by tsx scripts (seed, e2e setup) that don't know Nuxt aliases
+import { DIFFICULTIES, type QuestionDifficulty } from '../../shared/contract/questions'
 
-export type QuestionDifficulty = 'easy' | 'medium' | 'hard'
+export type { QuestionDifficulty }
 
 export interface QuestionOption {
   text: string
@@ -38,7 +40,7 @@ const questionSchema = new Schema<QuestionDocument>(
     category: { type: String, required: true, trim: true },
     difficulty: {
       type: String,
-      enum: ['easy', 'medium', 'hard'] satisfies Array<QuestionDifficulty>,
+      enum: [...DIFFICULTIES],
       required: true,
     },
   },

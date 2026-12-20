@@ -99,7 +99,8 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useQuizQuestions, useSubmitTest, type SubmitAnswer } from '~/composables/useQuiz'
+import { useQuizQuestions, useSubmitTest } from '~/composables/useQuiz'
+import type { SubmitAnswer } from '~/api/generated/model'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -139,7 +140,7 @@ const handleSubmit = async (): Promise<void> => {
     selectedOptionIndex: selectedAnswers.value[question.id] ?? 0,
   }))
 
-  const submitResult = await submitTest({ answers })
+  const submitResult = await submitTest({ data: { answers } })
   router.push(`/quiz/results/${submitResult.id}`)
 }
 </script>

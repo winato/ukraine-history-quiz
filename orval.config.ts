@@ -1,0 +1,52 @@
+import { faker } from '@faker-js/faker'
+import { defineConfig } from 'orval'
+
+// A quiz question always has 4 options, so mocked arrays have 4 items and indexes stay within them
+const MOCK_ARRAY_LENGTH = 4
+
+export default defineConfig({
+  quizApi: {
+    input: './openapi/openapi.json',
+    output: {
+      mode: 'tags-split',
+      target: './app/api/generated/endpoints',
+      schemas: './app/api/generated/model',
+      client: 'vue-query',
+      httpClient: 'fetch',
+      mock: {
+        generators: [{ type: 'msw' }],
+      },
+      clean: true,
+      override: {
+        mutator: {
+          path: './app/api/fetcher.ts',
+          name: 'apiFetcher',
+        },
+        fetch: {
+          // The mutator throws on non-2xx (ofetch), so hooks get the body itself, not a { status, data } wrapper
+          includeHttpResponseReturnType: false,
+        },
+        query: {
+          signal: true,
+        },
+        // These functions are serialized into the generated *.msw.ts files, so they may only use `faker`
+        mock: {
+          arrayMin: MOCK_ARRAY_LENGTH,
+          arrayMax: MOCK_ARRAY_LENGTH,
+          properties: {
+            id: () => faker.database.mongodbObjectId(),
+            text: () => faker.lorem.sentence(),
+            questionText: () => faker.lorem.sentence(),
+            category: () => faker.helpers.arrayElement(['Київська Русь', 'Козацька доба', 'XX століття']),
+            email: () => faker.internet.email(),
+            score: () => faker.number.int({ min: 0, max: 10 }),
+            totalQuestions: () => 10,
+            selectedOptionIndex: () => faker.number.int({ min: 0, max: 3 }),
+            correctOptionIndex: () => faker.number.int({ min: 0, max: 3 }),
+            completedAt: () => faker.date.recent({ days: 30 }).toISOString(),
+          },
+        },
+      },
+    },
+  },
+})

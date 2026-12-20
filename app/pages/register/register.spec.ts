@@ -53,7 +53,7 @@ describe('RegisterPage', () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 
-  it('calls $fetch with correct payload on valid submission', async () => {
+  it('posts the registration payload through the API client', async () => {
     const wrapper = mountPage()
 
     await wrapper.get('#email').setValue('test@example.com')
@@ -62,9 +62,12 @@ describe('RegisterPage', () => {
     await wrapper.find('form').trigger('submit')
     await wrapper.vm.$nextTick()
 
-    expect(vi.mocked($fetch)).toHaveBeenCalledWith('/api/auth/register', {
-      method: 'POST',
-      body: { email: 'test@example.com', password: 'password123' },
+    const [requestUrl, requestOptions] = vi.mocked($fetch).mock.calls[0] ?? []
+    expect(requestUrl).toBe('/api/auth/register')
+    expect(requestOptions).toMatchObject({ method: 'POST' })
+    expect(JSON.parse(String(requestOptions?.body))).toEqual({
+      email: 'test@example.com',
+      password: 'password123',
     })
   })
 

@@ -1,7 +1,14 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+
+// Mock preview (`npm run dev:mocks`). Read at build time on purpose: without the flag the MSW and
+// faker code is dropped from the bundle entirely. SSR is off with it, because the service worker
+// only exists in the browser and server-side requests would reach the real API and session
+const isApiMocksPreview = process.env.NUXT_API_MOCKS === 'true'
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
+  ssr: !isApiMocksPreview,
 
   modules: ['@sidebase/nuxt-auth'],
 
@@ -30,6 +37,9 @@ export default defineNuxtConfig({
   },
 
   vite: {
+    define: {
+      __API_MOCKS_PREVIEW__: JSON.stringify(isApiMocksPreview),
+    },
     css: {
       preprocessorOptions: {
         scss: {
@@ -49,6 +59,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     mongodbUri: process.env.MONGODB_URI ?? 'mongodb://localhost:27017/ukraine-quiz',
     nextauthSecret: process.env.NEXTAUTH_SECRET ?? '',
+    // Serves /docs and /_openapi.json outside `nuxt dev`; override with NUXT_API_DOCS=true
+    apiDocs: false,
     public: {},
   },
 })

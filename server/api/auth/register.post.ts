@@ -1,22 +1,11 @@
 import bcrypt from 'bcryptjs'
-import { z } from 'zod'
+import { registerPayloadSchema, type RegisteredUser } from '#shared/contract/auth'
 import { connectToDatabase } from '~~/server/utils/db'
+import { parseRequestBody } from '~~/server/utils/contract'
 import { User } from '~~/server/models/User'
 
-const registerSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(8),
-})
-
-export default defineEventHandler(async (event) => {
-  const body = await readBody(event)
-  const parsed = registerSchema.safeParse(body)
-
-  if (!parsed.success) {
-    throw createError({ statusCode: 400, message: parsed.error.issues[0]?.message ?? 'Invalid request body' })
-  }
-
-  const { email, password } = parsed.data
+export default defineEventHandler(async (event): Promise<RegisteredUser> => {
+  const { email, password } = await parseRequestBody(event, registerPayloadSchema)
 
   await connectToDatabase()
 

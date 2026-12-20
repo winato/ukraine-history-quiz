@@ -1,10 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
-import type { Question } from '~/composables/useQuiz'
+import type { QuestionResponse } from '~/api/generated/model'
 import QuizTakePage from './index.vue'
 
-const QUESTIONS: Array<Question> = [
+const QUESTIONS: Array<QuestionResponse> = [
   {
     id: 'q1',
     text: 'Коли Україна проголосила незалежність?',
@@ -21,7 +21,7 @@ const QUESTIONS: Array<Question> = [
   },
 ]
 
-const questions = ref<Array<Question> | undefined>(undefined)
+const questions = ref<Array<QuestionResponse> | undefined>(undefined)
 const isLoading = ref(false)
 const isError = ref(false)
 const isSubmitting = ref(false)
@@ -169,10 +169,12 @@ describe('QuizTakePage', () => {
     await flushPromises()
 
     expect(mockSubmitTest).toHaveBeenCalledWith({
-      answers: [
-        { questionId: 'q1', selectedOptionIndex: 1 },
-        { questionId: 'q2', selectedOptionIndex: 2 },
-      ],
+      data: {
+        answers: [
+          { questionId: 'q1', selectedOptionIndex: 1 },
+          { questionId: 'q2', selectedOptionIndex: 2 },
+        ],
+      },
     })
     expect(mockRouterPush).toHaveBeenCalledWith('/quiz/results/attempt-1')
   })

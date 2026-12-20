@@ -1,38 +1,19 @@
 import { getServerSession } from '#auth'
-import { z } from 'zod'
 import mongoose from 'mongoose'
+import { submitTestPayloadSchema, type SubmitTestResult } from '#shared/contract/tests'
 import { connectToDatabase } from '~~/server/utils/db'
+import { parseRequestBody } from '~~/server/utils/contract'
 import { Question } from '~~/server/models/Question'
 import { TestAttempt } from '~~/server/models/TestAttempt'
 
-const submitAnswerSchema = z.object({
-  questionId: z.string().min(1),
-  selectedOptionIndex: z.number().int().min(0),
-})
-
-const submitTestSchema = z.object({
-  answers: z.array(submitAnswerSchema).min(1),
-})
-
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async (event): Promise<SubmitTestResult> => {
   const session = await getServerSession(event)
 
   if (!session) {
     throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
   }
 
-  const rawBody = await readBody(event)
-  const parsed = submitTestSchema.safeParse(rawBody)
-
-  if (!parsed.success) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'Invalid request body',
-      data: parsed.error.flatten(),
-    })
-  }
-
-  const { answers } = parsed.data
+  const { answers } = await parseRequestBody(event, submitTestPayloadSchema)
 
   await connectToDatabase()
 
