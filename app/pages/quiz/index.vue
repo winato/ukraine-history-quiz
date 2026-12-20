@@ -42,7 +42,14 @@
               <p class="dashboard__attempt-score">
                 {{ attempt.score }} / {{ attempt.totalQuestions }} правильно
               </p>
-              <p class="dashboard__attempt-date">{{ formatDate(attempt.completedAt) }}</p>
+              <p class="dashboard__attempt-meta">
+                <span class="dashboard__attempt-date">{{ formatDate(attempt.completedAt) }}</span>
+                <AttemptFinishInfo
+                  :finish-reason="attempt.finishReason"
+                  :started-at="attempt.startedAt"
+                  :completed-at="attempt.completedAt"
+                />
+              </p>
             </div>
             <span :class="['dashboard__badge', scoreColorClass(attempt.percentage)]">
               {{ attempt.percentage }}%
@@ -315,8 +322,15 @@ const scoreColorClass = (percentage: number): string => {
     color: #111827;
   }
 
-  &__attempt-date {
+  &__attempt-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
     margin: 0;
+  }
+
+  &__attempt-date {
     font-size: 0.8rem;
     font-weight: 300;
     color: #9ca3af;

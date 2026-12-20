@@ -70,6 +70,8 @@ test('completes a full quiz, sees results and logs out', async ({ page, request 
     await expect(
       page.getByText(`${QUESTIONS_PER_TEST} / ${QUESTIONS_PER_TEST} правильно`),
     ).toHaveCount(1)
+    await expect(page.getByText(/^за \d+:\d{2}$/)).toHaveCount(1)
+    await expect(page.getByText(/^Час проходження: /)).toHaveCount(1)
   })
 
   await test.step('log out', async () => {

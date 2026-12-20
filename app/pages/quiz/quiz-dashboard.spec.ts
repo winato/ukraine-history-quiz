@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
+import AttemptFinishInfo from '~/components/AttemptFinishInfo/AttemptFinishInfo.vue'
 import ConfirmDialog from '~/components/ConfirmDialog/ConfirmDialog.vue'
 import type { TestAttemptSummary } from '~/api/generated/model'
 
@@ -33,7 +34,7 @@ const ATTEMPTS: Array<TestAttemptSummary> = [
 const mountPage = () =>
   mount(QuizDashboardPage, {
     global: {
-      components: { ConfirmDialog },
+      components: { AttemptFinishInfo, ConfirmDialog },
       stubs: {
         Teleport: true,
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
@@ -129,6 +130,39 @@ describe('QuizDashboardPage', () => {
     const wrapper = mountPage()
     const attemptLink = wrapper.find(`[href="/quiz/results/${attemptId}"]`)
     expect(attemptLink.find('.dashboard__badge').classes()).toContain(expectedClass)
+  })
+
+  describe('how an attempt ended', () => {
+    const FINISHED_ATTEMPTS: Array<TestAttemptSummary> = [
+      { id: 'attempt-submitted', score: 8, totalQuestions: 10, percentage: 80, finishReason: 'submitted', startedAt: '2026-01-15T10:00:00.000Z', completedAt: '2026-01-15T10:04:12.000Z' },
+      { id: 'attempt-timeout', score: 3, totalQuestions: 10, percentage: 30, finishReason: 'timeout', startedAt: '2026-01-14T10:00:00.000Z', completedAt: '2026-01-14T10:10:00.000Z' },
+      { id: 'attempt-legacy', score: 5, totalQuestions: 10, percentage: 50, finishReason: 'submitted', completedAt: '2026-01-13T10:30:00.000Z' },
+    ]
+
+    const attemptMeta = (wrapper: ReturnType<typeof mountPage>, attemptId: string) =>
+      wrapper.find(`[href="/quiz/results/${attemptId}"] .dashboard__attempt-meta`)
+
+    beforeEach(() => {
+      testHistory.value = FINISHED_ATTEMPTS
+    })
+
+    it('shows the time spent next to the date of a submitted attempt', () => {
+      const meta = attemptMeta(mountPage(), 'attempt-submitted')
+      expect(meta.find('[aria-hidden="true"]').text()).toBe('за 4:12')
+      expect(meta.text()).not.toContain('Час вийшов')
+    })
+
+    it('shows "Час вийшов" and no duration for a timed-out attempt', () => {
+      const meta = attemptMeta(mountPage(), 'attempt-timeout')
+      expect(meta.text()).toContain('Час вийшов')
+      expect(meta.find('time').exists()).toBe(false)
+    })
+
+    it('shows neither for a legacy attempt without a start date', () => {
+      const meta = attemptMeta(mountPage(), 'attempt-legacy')
+      expect(meta.find('.attempt-finish-info').exists()).toBe(false)
+      expect(meta.text()).toBe(meta.find('.dashboard__attempt-date').text())
+    })
   })
 
   describe('deleting an attempt', () => {
