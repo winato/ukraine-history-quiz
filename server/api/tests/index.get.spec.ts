@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import mongoose from 'mongoose'
-import { testAttemptSummarySchema } from '#shared/contract/tests'
-import '~~/tests/unit/server/nitro-globals'
+import { testAttemptListResponseSchema, testAttemptSummarySchema } from '#shared/contract/tests'
+import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
 import { buildFakeQuestions, insertFakeAttempt, resetFakeModels } from '~~/tests/unit/server/fake-models'
 
 const mockGetServerSession = vi.fn()
@@ -31,6 +31,7 @@ describe('GET /api/tests', () => {
     vi.setSystemTime(NOW)
     resetFakeModels(QUESTIONS)
     mockGetServerSession.mockResolvedValue({ user: { id: USER_ID.toString() } })
+    nitroGlobals.getQuery.mockReturnValue({})
   })
 
   it('rejects unauthenticated requests with 401', async () => {
@@ -58,8 +59,9 @@ describe('GET /api/tests', () => {
     })
     insertFakeAttempt({ status: 'completed', score: 0, totalQuestions: 2, completedAt: minutesAgo(5) })
 
-    const attemptSummaries = await listTestAttemptsHandler(FAKE_EVENT)
+    const { items: attemptSummaries, nextCursor } = await listTestAttemptsHandler(FAKE_EVENT)
 
+    expect(nextCursor).toBeNull()
     expect(attemptSummaries.map((summary) => summary.id)).toEqual([
       submittedAttempt._id.toString(),
       legacyAttempt._id.toString(),
@@ -80,7 +82,9 @@ describe('GET /api/tests', () => {
       answers: [{ questionId: QUESTIONS[0]!._id, selectedOptionIndex: 0 }],
     })
 
-    const [timedOutSummary] = await listTestAttemptsHandler(FAKE_EVENT)
+    const {
+      items: [timedOutSummary],
+    } = await listTestAttemptsHandler(FAKE_EVENT)
 
     expect(timedOutSummary).toMatchObject({
       score: 1,
@@ -88,5 +92,77 @@ describe('GET /api/tests', () => {
       finishReason: 'timeout',
       completedAt: minutesAgo(20).toISOString(),
     })
+  })
+
+  describe('pagination', () => {
+    const insertCompletedAttempts = (attemptCount: number, completedAt?: Date) =>
+      Array.from({ length: attemptCount }, (_unused, attemptIndex) =>
+        insertFakeAttempt({
+          userId: USER_ID,
+          status: 'completed',
+          finishReason: 'submitted',
+          score: 1,
+          totalQuestions: 2,
+          completedAt: completedAt ?? minutesAgo(attemptIndex + 1),
+        }),
+      )
+
+    const listPage = async (cursor?: string) => {
+      nitroGlobals.getQuery.mockReturnValue(cursor === undefined ? {} : { cursor })
+      return listTestAttemptsHandler(FAKE_EVENT)
+    }
+
+    it('returns at most 10 attempts and a cursor that continues where the page ended', async () => {
+      const attempts = insertCompletedAttempts(23)
+      const expectedIds = attempts.map((attempt) => attempt._id.toString())
+
+      const firstPage = await listPage()
+      const secondPage = await listPage(firstPage.nextCursor ?? undefined)
+      const thirdPage = await listPage(secondPage.nextCursor ?? undefined)
+
+      expect([firstPage, secondPage, thirdPage].map((page) => page.items.length)).toEqual([10, 10, 3])
+      expect(thirdPage.nextCursor).toBeNull()
+      expect([...firstPage.items, ...secondPage.items, ...thirdPage.items].map((summary) => summary.id)).toEqual(
+        expectedIds,
+      )
+      expect(testAttemptListResponseSchema.strict().safeParse(firstPage).error?.issues).toBeUndefined()
+    })
+
+    it('has no next page when the attempts fit exactly into one page', async () => {
+      insertCompletedAttempts(10)
+      const firstPage = await listPage()
+      expect(firstPage.items).toHaveLength(10)
+      expect(firstPage.nextCursor).toBeNull()
+    })
+
+    it('neither skips nor repeats attempts completed at the same moment', async () => {
+      const attempts = insertCompletedAttempts(12, minutesAgo(5))
+
+      const firstPage = await listPage()
+      const secondPage = await listPage(firstPage.nextCursor ?? undefined)
+
+      const listedIds = [...firstPage.items, ...secondPage.items].map((summary) => summary.id)
+      expect(listedIds.toSorted()).toEqual(attempts.map((attempt) => attempt._id.toString()).toSorted())
+    })
+
+    it('does not shift the next page when an earlier attempt is deleted meanwhile', async () => {
+      const attempts = insertCompletedAttempts(15)
+      const firstPage = await listPage()
+      resetFakeModels(QUESTIONS)
+      attempts.slice(1).forEach((attempt) => insertFakeAttempt(attempt))
+
+      const secondPage = await listPage(firstPage.nextCursor ?? undefined)
+
+      expect(secondPage.items.map((summary) => summary.id)).toEqual(
+        attempts.slice(10).map((attempt) => attempt._id.toString()),
+      )
+    })
+
+    it.each(['garbage', Buffer.from('123_not-an-id').toString('base64url'), ''])(
+      'rejects the cursor %j with 400',
+      async (invalidCursor: string) => {
+        await expect(listPage(invalidCursor)).rejects.toMatchObject({ statusCode: 400 })
+      },
+    )
   })
 })

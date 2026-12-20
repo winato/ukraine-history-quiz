@@ -21,17 +21,35 @@
         "tags": [
           "tests"
         ],
-        "summary": "List completed test attempts of the current user, newest first",
+        "summary": "List completed test attempts of the current user, newest first, 10 per page",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "`nextCursor` of the previous page; omit for the first page"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Test attempt summaries",
+            "description": "A page of test attempt summaries",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/TestAttemptSummary"
-                  }
+                  "$ref": "#/components/schemas/TestAttemptPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -498,6 +516,30 @@
           "email",
           "password"
         ]
+      },
+      "TestAttemptPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TestAttemptSummary"
+            }
+          },
+          "nextCursor": {
+            "description": "`null` on the last page",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
       },
       "TestAttemptSummary": {
         "type": "object",

@@ -50,6 +50,7 @@ const waitForQuery = async (queryResult: { readonly suspense: () => Promise<unkn
 }
 
 const ATTEMPT_ID = '665f1c2b9a1e4b0012a3b4c6'
+const HISTORY_QUERY_KEY = ['infinite', 'api', 'tests']
 
 const QUESTION: QuestionResponse = {
   id: '665f1c2b9a1e4b0012a3b4c5',
@@ -110,7 +111,7 @@ describe('useQuiz composables over the generated client', () => {
       }),
     )
     const { queryClient, runComposable } = createComposableRunner()
-    queryClient.setQueryData(['api', 'tests'], getListTestAttemptsResponseMock())
+    queryClient.setQueryData(HISTORY_QUERY_KEY, { pages: [getListTestAttemptsResponseMock()], pageParams: [undefined] })
     const submitMutation = runComposable(useSubmitTest)
     const answers = [{ questionId: QUESTION.id, selectedOptionIndex: 1 }]
 
@@ -118,14 +119,14 @@ describe('useQuiz composables over the generated client', () => {
 
     expect(submittedBodies).toEqual([{ answers }])
     expect(submitResult.percentage).toBe(100)
-    expect(queryClient.getQueryState(['api', 'tests'])?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryState(HISTORY_QUERY_KEY)?.isInvalidated).toBe(true)
   })
 
   it('removes a deleted attempt from the cached history', async () => {
-    const [keptAttempt, deletedAttempt] = getListTestAttemptsResponseMock()
+    const [keptAttempt, deletedAttempt] = getListTestAttemptsResponseMock().items
     if (!keptAttempt || !deletedAttempt) throw new Error('Mock history is too short')
     mockApiServer.use(
-      getListTestAttemptsMockHandler([keptAttempt, deletedAttempt]),
+      getListTestAttemptsMockHandler({ items: [keptAttempt, deletedAttempt], nextCursor: null }),
       getDeleteTestAttemptMockHandler(),
     )
     const { queryClient, runComposable } = createComposableRunner()
@@ -133,13 +134,38 @@ describe('useQuiz composables over the generated client', () => {
     await waitForQuery(historyQuery)
     expect(historyQuery.data.value).toHaveLength(2)
 
-    mockApiServer.use(getListTestAttemptsMockHandler([keptAttempt]))
+    mockApiServer.use(getListTestAttemptsMockHandler({ items: [keptAttempt], nextCursor: null }))
     const deleteMutation = runComposable(useDeleteTestAttempt)
     await deleteMutation.mutateAsync({ id: deletedAttempt.id })
 
     // Updated from the cache right away, without waiting for the invalidated history to refetch
     expect(historyQuery.data.value).toEqual([keptAttempt])
-    await vi.waitFor(() => expect(queryClient.isFetching({ queryKey: ['api', 'tests'] })).toBe(0))
+    await vi.waitFor(() => expect(queryClient.isFetching({ queryKey: HISTORY_QUERY_KEY })).toBe(0))
     expect(historyQuery.data.value).toEqual([keptAttempt])
+  })
+
+  it('loads history page by page, following nextCursor, as one flat list', async () => {
+    const [firstAttempt, secondAttempt] = getListTestAttemptsResponseMock().items
+    if (!firstAttempt || !secondAttempt) throw new Error('Mock history is too short')
+    const requestedCursors: Array<string | null> = []
+    mockApiServer.use(
+      getListTestAttemptsMockHandler(({ request }) => {
+        const cursor = new URL(request.url).searchParams.get('cursor')
+        requestedCursors.push(cursor)
+        return cursor === null
+          ? { items: [firstAttempt], nextCursor: 'page-2' }
+          : { items: [secondAttempt], nextCursor: null }
+      }),
+    )
+    const { runComposable } = createComposableRunner()
+    const historyQuery = runComposable(useTestHistory)
+    await waitForQuery(historyQuery)
+    expect(historyQuery.hasNextPage.value).toBe(true)
+
+    await historyQuery.fetchNextPage()
+
+    expect(requestedCursors).toEqual([null, 'page-2'])
+    expect(historyQuery.data.value).toEqual([firstAttempt, secondAttempt])
+    expect(historyQuery.hasNextPage.value).toBe(false)
   })
 })

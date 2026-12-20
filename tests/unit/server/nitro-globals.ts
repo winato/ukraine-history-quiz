@@ -7,6 +7,7 @@ interface HttpErrorInput {
 
 /** Nitro auto-imports the handlers use, as spies; import this module before the handler. */
 export const nitroGlobals = {
+  getQuery: vi.fn(() => ({})),
   getRouterParams: vi.fn(),
   readBody: vi.fn(),
   setResponseStatus: vi.fn(),
@@ -17,6 +18,7 @@ vi.stubGlobal('defineEventHandler', <Handler>(handler: Handler): Handler => hand
 vi.stubGlobal('createError', (errorInput: HttpErrorInput) =>
   Object.assign(new Error(errorInput.statusMessage), errorInput),
 )
+vi.stubGlobal('getQuery', nitroGlobals.getQuery)
 vi.stubGlobal('getRouterParams', nitroGlobals.getRouterParams)
 vi.stubGlobal('readBody', nitroGlobals.readBody)
 vi.stubGlobal('setResponseStatus', nitroGlobals.setResponseStatus)
