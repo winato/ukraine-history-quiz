@@ -1,11 +1,175 @@
-# Project notes
+# Ukraine History Quiz — project guide
+
+Quiz app for Ukrainian history (НМТ 2026 questions): users register, take a 10-question quiz,
+see graded results and their history, and can delete attempts. One Nuxt 4 app: Vue frontend
+and Nitro API in the same repo and TypeScript program.
+
+Code style (const-only, arrow functions, no loops, `Array<T>`, naming, Vue SFC rules) lives in the
+user's global rules, so it isn't repeated here. `app/api/generated/` is exempt from it.
+
+## Stack
+
+| Layer | Tech |
+| --- | --- |
+| App | Nuxt 4 (`app/` srcDir), Vue 3.5, vue-router 5, TypeScript 6 |
+| Server data | `@tanstack/vue-query` (only through generated hooks) |
+| API contract | Zod 4 → zod-openapi → `openapi/openapi.json` → orval |
+| Backend | Nitro routes in `server/api/`, MongoDB via Mongoose 8 |
+| Auth | `@sidebase/nuxt-auth` (authjs provider) + next-auth credentials, JWT sessions |
+| Styles | Scoped SCSS per component; globals in `app/assets/scss/_variables.scss` (auto-injected) |
+| Tests | Vitest 5 + Vue Test Utils + happy-dom, MSW 3; Playwright for e2e |
+
+`@nuxtjs/tailwindcss` is installed but not registered in `nuxt.config.ts` modules: styles are plain SCSS.
+
+## Commands
+
+```bash
+docker compose up -d     # MongoDB 7 on :27017 (container ukraine-quiz-mongo)
+npm run dev              # app on :3000, needs Mongo
+npm run dev:mocks        # app with MSW mocks in the browser, no Mongo, SSR off
+npm run seed             # scrape НМТ questions from zno.osvita.ua into Mongo
+npm run questions        # list questions in the DB
+npm run api:generate     # contract → openapi.json → app/api/generated (run after any contract change)
+npm run typecheck        # nuxi typecheck (app, server, shared; NOT tests/unit)
+npm test                 # Vitest unit tests
+npm run test:e2e         # Playwright, starts its own dev server on :3001 with DB ukraine-quiz-e2e
+```
+
+## Layout
+
+```
+shared/contract/        Zod schemas + OpenAPI document: the API's single source of truth
+openapi/openapi.json    generated spec (committed)
+orval.config.ts         client/hooks/mocks generation, incl. mock data rules
+app/
+  api/fetcher.ts        orval mutator: runs requests through Nuxt $fetch, defines ErrorType
+  api/generated/        GENERATED: model/ types, endpoints/<tag>/ request fns + hooks + *.msw.ts
+  api/mocks/            MSW handler sets (contract + hand-written next-auth) and browser worker
+  composables/useQuiz.ts  the only place FE touches API hooks: caching policy + cache updates
+  pages/                file routes: / (landing), /login, /register, /quiz (history),
+                        /quiz/take, /quiz/results/[id]
+  components/<Name>/    <Name>.vue + <Name>.types.ts + <Name>.spec.ts (fe-architect skill)
+  middleware/auth.ts    named route middleware: unauthenticated → /login
+  plugins/              vue-query client; api-mocks (only in mock preview)
+server/
+  api/                  route handlers (method suffix in filename, e.g. index.post.ts)
+  routes/               non-/api routes: /docs (Scalar UI), /_openapi.json
+  models/               Mongoose models: Question, TestAttempt, User
+  utils/                db connection cache, contract validation, api-docs guard
+  scripts/              tsx CLI scripts: seed, list-questions
+tests/
+  unit/                 Vitest setup (MSW server, $fetch), contract spec, stubs for Nuxt virtual modules
+  e2e/                  Playwright specs, global setup (drops + seeds e2e DB), fixtures, auth helpers
+docs/plans/             gitignored: working plans. Real docs go in README / docs/
+```
+
+## How a request flows
+
+1. A page calls a composable from `useQuiz.ts` (e.g. `useTestHistory()`).
+2. It wraps an orval hook (`useListTestAttempts`), which calls the generated request function.
+3. The request goes through `apiFetcher` → Nuxt `$fetch` (ofetch). Non-2xx throws `FetchError`; the
+   error body (`ErrorResponse`) is in `error.data`. During SSR it uses `useRequestFetch` to forward cookies.
+4. Nitro route: `getServerSession(event)` from `#auth` → 401 if missing; input validated with
+   `parseRequestBody` / `parseRouterParams` (`server/utils/contract.ts`, 400 with
+   `message` = first Zod issue, `data` = flattened errors); `connectToDatabase()`; Mongoose query.
+5. The handler maps documents to contract types (`toXxx` mappers: `_id` → `id`, `Date` → ISO
+   string, strip `isCorrect` from question options) and returns them.
+
+Query keys come from orval: `['api','tests']` for the list, `['api','tests', id]` for one attempt.
+They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
 
 ## API contract
 
-- `shared/contract/` is the single source of truth for API request/response shapes. Change shapes there, never in `app/api/generated/` (generated, overwritten) or with ad-hoc interfaces in routes or components.
-- After any change in `shared/contract/`, run `npm run api:generate` and commit the regenerated `openapi/` and `app/api/generated/` with it. CI fails otherwise.
-- `app/api/generated/` doesn't follow the project's code style rules; don't lint or refactor it.
-- Frontend data access goes through `app/composables/useQuiz.ts` over the generated hooks; server routes validate input with `server/utils/contract.ts`.
-- Models in `server/models/` import the contract with relative paths: tsx scripts (seed, e2e setup) don't resolve Nuxt aliases like `#shared`.
+- Change request/response shapes only in `shared/contract/` (`common.ts`, `questions.ts`, `tests.ts`,
+  `auth.ts`); add/modify endpoints in `shared/contract/openapi.ts` with an explicit `operationId`
+  (becomes the hook name: `listQuestions` → `useListQuestions`) and a `tags` entry (becomes the folder).
+- Then `npm run api:generate` and commit contract + `openapi/` + `app/api/generated/` together.
+  CI job `contract` (required on `main`) fails if they differ.
+- Never edit `app/api/generated/`. Never add ad-hoc API interfaces in routes or components.
+- FE imports types from `~/api/generated/model`; server imports them from `#shared/contract/*`.
+- Generated mutations take `{ data }` (body) or `{ id }` (path param) as variables.
+- Mongoose models are the DB shape, not derived from the contract: a new persisted field must be
+  added to both.
+- New tag → add its `get<Tag>Mock()` to `app/api/mocks/handlers.ts` and its response mocks to
+  `tests/unit/contract.spec.ts`.
+- `override.mock.properties` in `orval.config.ts` matches by property name across all schemas.
+- Full walkthrough with examples: README, section "API contract".
 
-Details: README, section "API contract".
+## Auth
+
+- `server/api/auth/[...].ts` is the next-auth handler: credentials provider (bcrypt check against
+  `User.passwordHash`), JWT session strategy, `user.id` copied into token and session. Custom `redirect`
+  callback guards against sidebase sending the literal string `"undefined"` as callbackUrl.
+- `/api/auth/register` is ours (in the contract); everything else under `/api/auth/*` is next-auth
+  and is not in the contract.
+- In handlers, user id: `(session.user as { id: string }).id`. Always scope attempt queries by
+  `userId`, so another user's attempt returns 404 (not 403) and existence isn't leaked.
+- Pages: `definePageMeta({ middleware: 'auth' })` for protected pages, `definePageMeta({ auth: false })`
+  for public ones (nuxt-auth `globalAppMiddleware` is off).
+- A production server needs `AUTH_ORIGIN` (or it throws `AUTH_NO_ORIGIN` on start) plus
+  `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `MONGODB_URI`.
+
+## Data
+
+- `Question`: text, options `{ text, isCorrect }` (≥2, exactly one correct, validated in the schema),
+  category, difficulty (from `DIFFICULTIES` in the contract).
+- `TestAttempt`: userId, score, totalQuestions, answers `{ questionId, selectedOptionIndex, isCorrect }`,
+  completedAt. Percentage isn't stored; it's computed in mappers.
+- `User`: email (unique, lowercased), passwordHash.
+- Grading is server-side only in `POST /api/tests`; the client never receives `isCorrect` before submitting.
+- `connectToDatabase()` caches the connection at module level (survives HMR). Call it in every handler.
+- Models use the `mongoose.models.X ?? mongoose.model(...)` guard against re-registration in dev.
+- Models import the contract with **relative paths**: tsx scripts (seed, e2e global setup) don't
+  resolve Nuxt aliases like `#shared` or `~~`.
+
+## Testing
+
+**Unit (Vitest)**, `app/**`, `server/**`, `tests/unit/**` `*.spec.ts`:
+- `tests/unit/setup.ts` sets `globalThis.$fetch` to a real ofetch instance and starts an MSW server
+  with all generated handlers; `onUnhandledFrame: 'error'` means an unmocked request fails the test.
+  Override per test: `mockApiServer.use(getListQuestionsMockHandler(data))`. faker is seeded per test.
+- happy-dom's `Request` can't be cloned with a body, so MSW breaks on POST/DELETE there. Specs that make
+  real requests through the client run with `// @vitest-environment node` and call composables via
+  `app.runWithContext` + `effectScope` (see `app/composables/useQuiz.spec.ts`).
+- Page specs mock `~/composables/useQuiz` and stub Nuxt globals with `vi.stubGlobal`
+  (`definePageMeta`, `navigateTo`, `$fetch`), and stub `NuxtLink`/components in `mount`.
+- Server handler specs stub Nitro globals (`defineEventHandler`, `createError`, `getRouterParams`,
+  `readBody`, ...), mock `#auth`, `~~/server/utils/db` and models, then `await import()` the handler.
+  `#auth` resolves to `tests/unit/stubs/nuxt-auth.ts`, which throws if a spec forgets to mock it.
+- Contract tests: generated mocks must parse with the Zod schemas; handler output is checked with
+  `.strict()` schemas to catch leaked fields.
+- Aliases in `vitest.config.ts` (`#shared`, `#auth`, `~~`, `~`, `@`) mirror Nuxt's; add new ones there too.
+
+**E2E (Playwright)**, `tests/e2e/`:
+- Own dev server on :3001 (`NUXT_IGNORE_LOCK=1`, so it runs next to `npm run dev`), DB `ukraine-quiz-e2e`.
+- `global-setup.ts` drops the e2e DB and inserts `fixtures/questions.ts`.
+- Use `gotoHydrated` before interacting with forms (pre-hydration submits are native).
+  Use `registerViaApi` for setup, `createTestCredentials` for unique emails.
+- Locally slowed down (`slowMo: 500`); run with `CI=1` for full speed.
+
+## Mock preview and API docs
+
+- `npm run dev:mocks` sets `NUXT_API_MOCKS=true`, read **at build time** in `nuxt.config.ts`: it
+  defines `__API_MOCKS_PREVIEW__` (so normal builds tree-shake MSW and faker out) and turns SSR off.
+  `app/plugins/api-mocks.client.ts` (`enforce: 'pre'`, before nuxt-auth fetches the session) starts the
+  worker from `public/mockServiceWorker.js`. Auth is faked in `app/api/mocks/auth-session.ts`
+  (signed-out state in `sessionStorage`, because nuxt-auth reloads the page on sign-in/out).
+- `/docs` (Scalar from CDN) and `/_openapi.json`: always on in dev, 404 in builds unless `NUXT_API_DOCS=true`.
+
+## Workflow
+
+- New work: `branch-creator` skill (branch from fresh `origin/main`). PRs: `create-pr` skill.
+  PRs get the `automerge` label by default and squash-merge once required checks pass:
+  `typecheck`, `unit`, `e2e`, `contract`.
+- Vue components: `fe-architect` skill. Any SCSS: `scss-order` skill.
+- Commands `/seed-db` and `/list-questions` in `.claude/commands/`.
+
+## Gotchas
+
+- `ReturnType<typeof useGeneratedHook>` loses the data type (generic → `unknown`); use an instantiation
+  expression and pass the same generic explicitly: `useListQuestions<ListQuestionsQueryResult>(...)`.
+- Don't pass a response generic to `$fetch` for API calls; use the generated functions.
+- MSW 3 renamed `onUnhandledRequest` to `onUnhandledFrame`; the old name is silently ignored.
+- `nuxi typecheck` doesn't cover `tests/unit/`, so type errors there only surface at runtime.
+- `server/api/auth/[...].ts` still has its own Zod credentials schema (`z.string().email()`); it's not
+  part of the contract because next-auth owns that endpoint.
