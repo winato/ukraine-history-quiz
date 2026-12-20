@@ -13,11 +13,14 @@ vi.stubGlobal('useAuth', () => ({
   signIn: mockSignIn,
 }))
 
+import AuthCard from '~/components/AuthCard/AuthCard.vue'
+import FormField from '~/components/FormField/FormField.vue'
 import LoginPage from './index.vue'
 
 const mountPage = () =>
   mount(LoginPage, {
     global: {
+      components: { AuthCard, FormField },
       stubs: { NuxtLink: { template: '<a><slot /></a>' }, AppLogo: true },
     },
   })

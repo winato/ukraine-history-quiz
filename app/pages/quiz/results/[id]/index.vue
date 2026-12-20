@@ -115,7 +115,6 @@ const scoreColorClass = (percentage: number): string => {
 
 <style lang="scss" scoped>
 .results {
-
   @include page-shell;
 
   &__bg {

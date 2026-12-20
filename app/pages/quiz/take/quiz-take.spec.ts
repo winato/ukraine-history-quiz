@@ -2,6 +2,9 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ref } from 'vue'
 import type { QuestionResponse, SavedAnswer, TestAttemptSession } from '~/api/generated/model'
+import QuizNav from '~/components/QuizNav/QuizNav.vue'
+import QuizQuestionCard from '~/components/QuizQuestionCard/QuizQuestionCard.vue'
+import QuizTimeUpNotice from '~/components/QuizTimeUpNotice/QuizTimeUpNotice.vue'
 import QuizTimer from '~/components/QuizTimer/QuizTimer.vue'
 import QuizTrack from '~/components/QuizTrack/QuizTrack.vue'
 import QuizTakePage from './index.vue'
@@ -81,7 +84,7 @@ enableAutoUnmount(afterEach)
 const mountPage = () =>
   mount(QuizTakePage, {
     global: {
-      components: { QuizTimer, QuizTrack },
+      components: { QuizNav, QuizQuestionCard, QuizTimeUpNotice, QuizTimer, QuizTrack },
       stubs: {
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
         AppHeader: { template: '<header><slot name="left" /><slot name="right" /></header>' },
@@ -94,8 +97,8 @@ const clickTrackSegment = async (wrapper: ReturnType<typeof mountPage>, question
 }
 
 const selectOptionAndAdvance = async (wrapper: ReturnType<typeof mountPage>, optionIndex: number): Promise<void> => {
-  await wrapper.findAll('.quiz__option')[optionIndex]?.trigger('click')
-  await wrapper.find('.quiz__btn-primary').trigger('click')
+  await wrapper.findAll('.quiz-question-card__option')[optionIndex]?.trigger('click')
+  await wrapper.find('.quiz-nav__next').trigger('click')
 }
 
 describe('QuizTakePage', () => {
@@ -126,7 +129,7 @@ describe('QuizTakePage', () => {
     ])
     const wrapper = mountPage()
 
-    expect(wrapper.findAll('.quiz__option')[2]?.classes()).toContain('quiz__option--selected')
+    expect(wrapper.findAll('.quiz-question-card__option')[2]?.classes()).toContain('quiz-question-card__option--selected')
     const trackSegments = wrapper.findAll('.quiz-track__segment')
     expect(trackSegments[0]?.classes()).toContain('quiz-track__segment--answered')
     expect(trackSegments[1]?.classes()).toContain('quiz-track__segment--unanswered')
@@ -134,8 +137,8 @@ describe('QuizTakePage', () => {
 
   it('saves each selection to the attempt', async () => {
     const wrapper = mountPage()
-    await wrapper.findAll('.quiz__option')[1]?.trigger('click')
-    await wrapper.findAll('.quiz__option')[3]?.trigger('click')
+    await wrapper.findAll('.quiz-question-card__option')[1]?.trigger('click')
+    await wrapper.findAll('.quiz-question-card__option')[3]?.trigger('click')
 
     expect(mockSaveTestAnswer.mock.calls).toEqual([
       [{ id: ATTEMPT_ID, data: { questionId: 'q1', selectedOptionIndex: 1 } }],
@@ -147,7 +150,7 @@ describe('QuizTakePage', () => {
     setQuestions(undefined)
     const wrapper = mountPage()
     expect(wrapper.findAll('.quiz__skeleton--option')).toHaveLength(4)
-    expect(wrapper.find('.quiz__card').exists()).toBe(false)
+    expect(wrapper.find('.quiz-question-card').exists()).toBe(false)
   })
 
   it('renders an error block when questions fail to load', () => {
@@ -169,14 +172,14 @@ describe('QuizTakePage', () => {
 
   it('renders the first question with its meta', () => {
     const wrapper = mountPage()
-    expect(wrapper.find('.quiz__question').text()).toBe('Коли Україна проголосила незалежність?')
-    expect(wrapper.find('.quiz__category').text()).toBe('НМТ 2026 Варіант 1')
-    expect(wrapper.find('.quiz__difficulty').classes()).toContain('quiz__difficulty--easy')
+    expect(wrapper.find('.quiz-question-card__question').text()).toBe('Коли Україна проголосила незалежність?')
+    expect(wrapper.find('.quiz-question-card__category').text()).toBe('НМТ 2026 Варіант 1')
+    expect(wrapper.find('.quiz-question-card__difficulty').classes()).toContain('quiz-question-card__difficulty--easy')
   })
 
   it('renders four answer options with Ukrainian letters', () => {
     const wrapper = mountPage()
-    const optionLetters = wrapper.findAll('.quiz__option-letter').map((letter) => letter.text())
+    const optionLetters = wrapper.findAll('.quiz-question-card__option-letter').map((letter) => letter.text())
     expect(optionLetters).toEqual(['А', 'Б', 'В', 'Г'])
   })
 
@@ -192,7 +195,7 @@ describe('QuizTakePage', () => {
 
   it('marks a segment as answered once its question has a selection', async () => {
     const wrapper = mountPage()
-    await wrapper.find('.quiz__option').trigger('click')
+    await wrapper.find('.quiz-question-card__option').trigger('click')
 
     expect(wrapper.findAll('.quiz-track__segment')[0]?.classes()).toContain('quiz-track__segment--answered')
   })
@@ -201,7 +204,7 @@ describe('QuizTakePage', () => {
     const wrapper = mountPage()
     await clickTrackSegment(wrapper, 1)
 
-    expect(wrapper.find('.quiz__question').text()).toBe('Яка столиця України?')
+    expect(wrapper.find('.quiz-question-card__question').text()).toBe('Яка столиця України?')
     expect(wrapper.find('.quiz__progress-label').text()).toBe('Питання 2 із 2')
     expect(wrapper.findAll('.quiz-track__segment')[1]?.classes()).toContain('quiz-track__segment--active')
   })
@@ -211,18 +214,18 @@ describe('QuizTakePage', () => {
     await selectOptionAndAdvance(wrapper, 3)
     await clickTrackSegment(wrapper, 0)
 
-    expect(wrapper.find('.quiz__question').text()).toBe('Коли Україна проголосила незалежність?')
-    expect(wrapper.findAll('.quiz__option')[3]?.classes()).toContain('quiz__option--selected')
+    expect(wrapper.find('.quiz-question-card__question').text()).toBe('Коли Україна проголосила незалежність?')
+    expect(wrapper.findAll('.quiz-question-card__option')[3]?.classes()).toContain('quiz-question-card__option--selected')
   })
 
   it('keeps submit disabled on the last question while an earlier one is unanswered', async () => {
     setQuestions(THREE_QUESTIONS)
     const wrapper = mountPage()
     await clickTrackSegment(wrapper, 2)
-    await wrapper.findAll('.quiz__option')[0]?.trigger('click')
+    await wrapper.findAll('.quiz-question-card__option')[0]?.trigger('click')
 
-    expect(wrapper.find('.quiz__btn-submit').attributes('disabled')).toBeDefined()
-    expect(wrapper.find('.quiz__unanswered-hint').text()).toBe('Без відповіді: 2')
+    expect(wrapper.find('.quiz-nav__submit').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.quiz-nav__unanswered-hint').text()).toBe('Без відповіді: 2')
   })
 
   it('jumps to the first unanswered question from the hint', async () => {
@@ -230,30 +233,30 @@ describe('QuizTakePage', () => {
     const wrapper = mountPage()
     await selectOptionAndAdvance(wrapper, 0)
     await clickTrackSegment(wrapper, 2)
-    await wrapper.find('.quiz__unanswered-hint').trigger('click')
+    await wrapper.find('.quiz-nav__unanswered-hint').trigger('click')
 
-    expect(wrapper.find('.quiz__question').text()).toBe('Яка столиця України?')
+    expect(wrapper.find('.quiz-question-card__question').text()).toBe('Яка столиця України?')
   })
 
   it('hides the hint and enables submit once every question is answered', async () => {
     const wrapper = mountPage()
     await clickTrackSegment(wrapper, 1)
-    await wrapper.findAll('.quiz__option')[2]?.trigger('click')
-    expect(wrapper.find('.quiz__btn-submit').attributes('disabled')).toBeDefined()
+    await wrapper.findAll('.quiz-question-card__option')[2]?.trigger('click')
+    expect(wrapper.find('.quiz-nav__submit').attributes('disabled')).toBeDefined()
 
     await clickTrackSegment(wrapper, 0)
-    await wrapper.findAll('.quiz__option')[1]?.trigger('click')
+    await wrapper.findAll('.quiz-question-card__option')[1]?.trigger('click')
     await clickTrackSegment(wrapper, 1)
 
-    expect(wrapper.find('.quiz__unanswered-hint').exists()).toBe(false)
-    expect(wrapper.find('.quiz__btn-submit').attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('.quiz-nav__unanswered-hint').exists()).toBe(false)
+    expect(wrapper.find('.quiz-nav__submit').attributes('disabled')).toBeUndefined()
   })
 
   it('never submits while a question is unanswered', async () => {
     const wrapper = mountPage()
     await clickTrackSegment(wrapper, 1)
-    await wrapper.findAll('.quiz__option')[2]?.trigger('click')
-    await wrapper.find('.quiz__btn-submit').trigger('click')
+    await wrapper.findAll('.quiz-question-card__option')[2]?.trigger('click')
+    await wrapper.find('.quiz-nav__submit').trigger('click')
     await flushPromises()
 
     expect(mockSubmitTest).not.toHaveBeenCalled()
@@ -262,11 +265,11 @@ describe('QuizTakePage', () => {
   it('submits the changed selection after revisiting a question via the track', async () => {
     const wrapper = mountPage()
     await selectOptionAndAdvance(wrapper, 0)
-    await wrapper.findAll('.quiz__option')[2]?.trigger('click')
+    await wrapper.findAll('.quiz-question-card__option')[2]?.trigger('click')
     await clickTrackSegment(wrapper, 0)
-    await wrapper.findAll('.quiz__option')[3]?.trigger('click')
+    await wrapper.findAll('.quiz-question-card__option')[3]?.trigger('click')
     await clickTrackSegment(wrapper, 1)
-    await wrapper.find('.quiz__btn-submit').trigger('click')
+    await wrapper.find('.quiz-nav__submit').trigger('click')
     await flushPromises()
 
     expect(mockSubmitTest).toHaveBeenCalledWith({
@@ -282,34 +285,34 @@ describe('QuizTakePage', () => {
 
   it('does not render the back button on the first question', () => {
     const wrapper = mountPage()
-    expect(wrapper.find('.quiz__btn-secondary').exists()).toBe(false)
+    expect(wrapper.find('.quiz-nav__previous').exists()).toBe(false)
   })
 
   it('disables next button until an answer is selected', () => {
     const wrapper = mountPage()
-    expect(wrapper.find('.quiz__btn-primary').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.quiz-nav__next').attributes('disabled')).toBeDefined()
   })
 
   it('marks selected option with --selected modifier', async () => {
     const wrapper = mountPage()
-    const firstOption = wrapper.find('.quiz__option')
+    const firstOption = wrapper.find('.quiz-question-card__option')
     await firstOption.trigger('click')
 
-    expect(firstOption.classes()).toContain('quiz__option--selected')
+    expect(firstOption.classes()).toContain('quiz-question-card__option--selected')
   })
 
   it('enables next button after selecting an answer', async () => {
     const wrapper = mountPage()
-    await wrapper.find('.quiz__option').trigger('click')
+    await wrapper.find('.quiz-question-card__option').trigger('click')
 
-    expect(wrapper.find('.quiz__btn-primary').attributes('disabled')).toBeUndefined()
+    expect(wrapper.find('.quiz-nav__next').attributes('disabled')).toBeUndefined()
   })
 
   it('advances to the next question and updates progress', async () => {
     const wrapper = mountPage()
     await selectOptionAndAdvance(wrapper, 1)
 
-    expect(wrapper.find('.quiz__question').text()).toBe('Яка столиця України?')
+    expect(wrapper.find('.quiz-question-card__question').text()).toBe('Яка столиця України?')
     expect(wrapper.find('.quiz__progress-label').text()).toBe('Питання 2 із 2')
     expect(wrapper.findAll('.quiz-track__segment')[0]?.classes()).toContain('quiz-track__segment--answered')
   })
@@ -318,25 +321,25 @@ describe('QuizTakePage', () => {
     const wrapper = mountPage()
     await selectOptionAndAdvance(wrapper, 1)
 
-    expect(wrapper.find('.quiz__btn-primary').exists()).toBe(false)
-    expect(wrapper.find('.quiz__btn-submit').text()).toBe('Завершити тест')
-    expect(wrapper.find('.quiz__btn-submit').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.quiz-nav__next').exists()).toBe(false)
+    expect(wrapper.find('.quiz-nav__submit').text()).toBe('Завершити тест')
+    expect(wrapper.find('.quiz-nav__submit').attributes('disabled')).toBeDefined()
   })
 
   it('goes back to the previous question and keeps its answer selected', async () => {
     const wrapper = mountPage()
     await selectOptionAndAdvance(wrapper, 1)
-    await wrapper.find('.quiz__btn-secondary').trigger('click')
+    await wrapper.find('.quiz-nav__previous').trigger('click')
 
-    expect(wrapper.find('.quiz__question').text()).toBe('Коли Україна проголосила незалежність?')
-    expect(wrapper.findAll('.quiz__option')[1]?.classes()).toContain('quiz__option--selected')
+    expect(wrapper.find('.quiz-question-card__question').text()).toBe('Коли Україна проголосила незалежність?')
+    expect(wrapper.findAll('.quiz-question-card__option')[1]?.classes()).toContain('quiz-question-card__option--selected')
   })
 
   it('submits all answers and navigates to the results page', async () => {
     const wrapper = mountPage()
     await selectOptionAndAdvance(wrapper, 1)
-    await wrapper.findAll('.quiz__option')[2]?.trigger('click')
-    await wrapper.find('.quiz__btn-submit').trigger('click')
+    await wrapper.findAll('.quiz-question-card__option')[2]?.trigger('click')
+    await wrapper.find('.quiz-nav__submit').trigger('click')
     await flushPromises()
 
     expect(mockSubmitTest).toHaveBeenCalledWith({
@@ -354,11 +357,11 @@ describe('QuizTakePage', () => {
   it('shows a pending label and disables submit while submitting', async () => {
     const wrapper = mountPage()
     await selectOptionAndAdvance(wrapper, 1)
-    await wrapper.findAll('.quiz__option')[2]?.trigger('click')
+    await wrapper.findAll('.quiz-question-card__option')[2]?.trigger('click')
     isSubmitting.value = true
     await wrapper.vm.$nextTick()
 
-    const submitButton = wrapper.find('.quiz__btn-submit')
+    const submitButton = wrapper.find('.quiz-nav__submit')
     expect(submitButton.text()).toBe('Відправляємо…')
     expect(submitButton.attributes('disabled')).toBeDefined()
   })
@@ -367,12 +370,12 @@ describe('QuizTakePage', () => {
     const timerText = (wrapper: ReturnType<typeof mountPage>): string => wrapper.find('.quiz-timer__time').text()
 
     const answerFirstQuestion = async (wrapper: ReturnType<typeof mountPage>): Promise<void> => {
-      await wrapper.findAll('.quiz__option')[1]?.trigger('click')
+      await wrapper.findAll('.quiz-question-card__option')[1]?.trigger('click')
     }
 
     const answerBothQuestions = async (wrapper: ReturnType<typeof mountPage>): Promise<void> => {
       await selectOptionAndAdvance(wrapper, 1)
-      await wrapper.findAll('.quiz__option')[2]?.trigger('click')
+      await wrapper.findAll('.quiz-question-card__option')[2]?.trigger('click')
     }
 
     const runOutOfTime = async (wrapper: ReturnType<typeof mountPage>): Promise<void> => {
@@ -460,12 +463,12 @@ describe('QuizTakePage', () => {
       await runOutOfTime(wrapper)
 
       expect(timerText(wrapper)).toBe('00:00')
-      expect(wrapper.find('.quiz__time-up-title').text()).toBe('Час вийшов')
-      expect(wrapper.findAll('.quiz__option').every((option) => option.attributes('disabled') !== undefined)).toBe(true)
-      expect(wrapper.find('.quiz__btn-primary').attributes('disabled')).toBeDefined()
+      expect(wrapper.find('.quiz-time-up-notice__title').text()).toBe('Час вийшов')
+      expect(wrapper.findAll('.quiz-question-card__option').every((option) => option.attributes('disabled') !== undefined)).toBe(true)
+      expect(wrapper.find('.quiz-nav__next').attributes('disabled')).toBeDefined()
       expect(wrapper.find('.quiz-track__segment').attributes('disabled')).toBeDefined()
 
-      await wrapper.findAll('.quiz__option')[3]?.trigger('click')
+      await wrapper.findAll('.quiz-question-card__option')[3]?.trigger('click')
       expect(mockSaveTestAnswer).toHaveBeenCalledOnce()
     })
 
@@ -473,7 +476,7 @@ describe('QuizTakePage', () => {
       const deferredSubmit = buildDeferredSubmit()
       const wrapper = mountPage()
       await answerBothQuestions(wrapper)
-      await wrapper.find('.quiz__btn-submit').trigger('click')
+      await wrapper.find('.quiz-nav__submit').trigger('click')
 
       await runOutOfTime(wrapper)
       deferredSubmit.resolve({ id: ATTEMPT_ID })
@@ -487,7 +490,7 @@ describe('QuizTakePage', () => {
       const wrapper = mountPage()
       await answerBothQuestions(wrapper)
       vi.advanceTimersByTime(30_000)
-      await wrapper.find('.quiz__btn-submit').trigger('click')
+      await wrapper.find('.quiz-nav__submit').trigger('click')
       await flushPromises()
 
       await runOutOfTime(wrapper)
@@ -504,10 +507,10 @@ describe('QuizTakePage', () => {
       await runOutOfTime(wrapper)
 
       expect(mockRouterPush).not.toHaveBeenCalled()
-      expect(wrapper.find('.quiz__time-up-text').text()).toContain('Не вдалося відправити відповіді')
-      expect(wrapper.findAll('.quiz__option')[1]?.classes()).toContain('quiz__option--selected')
+      expect(wrapper.find('.quiz-time-up-notice__text').text()).toContain('Не вдалося відправити відповіді')
+      expect(wrapper.findAll('.quiz-question-card__option')[1]?.classes()).toContain('quiz-question-card__option--selected')
 
-      await wrapper.find('.quiz__btn-retry').trigger('click')
+      await wrapper.find('.quiz-time-up-notice__retry').trigger('click')
       await flushPromises()
 
       expect(mockSubmitTest).toHaveBeenCalledTimes(2)
@@ -520,13 +523,13 @@ describe('QuizTakePage', () => {
       mockSubmitTest.mockRejectedValueOnce(new Error('Network error'))
       const wrapper = mountPage()
       await answerBothQuestions(wrapper)
-      await wrapper.find('.quiz__btn-submit').trigger('click')
+      await wrapper.find('.quiz-nav__submit').trigger('click')
       await flushPromises()
 
-      expect(wrapper.find('.quiz__submit-error').text()).toContain('Не вдалося завершити тест')
-      expect(wrapper.find('.quiz__option').attributes('disabled')).toBeUndefined()
+      expect(wrapper.find('.quiz-nav__submit-error').text()).toContain('Не вдалося завершити тест')
+      expect(wrapper.find('.quiz-question-card__option').attributes('disabled')).toBeUndefined()
 
-      await wrapper.find('.quiz__btn-retry').trigger('click')
+      await wrapper.find('.quiz-nav__retry').trigger('click')
       await flushPromises()
 
       expect(mockSubmitTest).toHaveBeenCalledTimes(2)
