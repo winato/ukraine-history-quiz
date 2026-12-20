@@ -10,7 +10,7 @@ globalThis.$fetch = ofetch.create({ baseURL: 'http://localhost' }) as typeof glo
 
 beforeAll(() => {
   // A request without a mock is a bug in the spec, not something to let through to a real server
-  mockApiServer.listen({ onUnhandledRequest: 'error' })
+  mockApiServer.listen({ onUnhandledFrame: 'error' })
 })
 
 beforeEach(() => {
