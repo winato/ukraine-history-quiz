@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{t as e}from"./xrvrZUQ7.js";var t=e({toLoginErrorMessage:()=>i,toSafeCallbackPath:()=>s,withCallbackUrl:()=>c}),n=`Невірний email або пароль`,r=`Не вдалося увійти. Спробуйте ще раз.`,i=e=>e===`CredentialsSignin`?n:r,a=`/quiz`,o=e=>typeof e==`string`&&e.startsWith(`/`)&&!/^\/[/\\]/.test(e),s=e=>o(e)?e:a,c=(e,t)=>o(t)?`${e}?callbackUrl=${encodeURIComponent(t)}`:e;export{c as i,i as n,s as r,t};
