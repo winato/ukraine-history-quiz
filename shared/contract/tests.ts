@@ -4,6 +4,8 @@ import { questionResponseSchema } from './questions'
 
 export const FINISH_REASONS = ['submitted', 'timeout'] as const
 
+export const ATTEMPT_MODES = ['random', 'mistakes'] as const
+
 /** Attempts per page of `GET /api/tests`; the client cannot ask for more. */
 export const TEST_HISTORY_PAGE_SIZE = 10
 
@@ -15,6 +17,10 @@ export const finishReasonSchema = z
   .enum(FINISH_REASONS)
   .meta({ id: 'FinishReason', description: '`timeout`: graded from saved answers after the deadline' })
 
+export const attemptModeSchema = z
+  .enum(ATTEMPT_MODES)
+  .meta({ id: 'AttemptMode', description: '`mistakes`: only questions whose latest answer was incorrect' })
+
 // `null` means the question has no answer; it is graded incorrect
 const selectedOptionIndexSchema = z.number().int().min(0).nullable()
 
@@ -25,6 +31,8 @@ export const testAttemptSummarySchema = z
     totalQuestions: z.number().int().min(1),
     percentage: z.number().int().min(0).max(100),
     finishReason: finishReasonSchema,
+    // Attempts saved before modes existed are reported as `random`
+    mode: attemptModeSchema,
     // Absent on attempts saved before the server started tracking attempt time
     startedAt: isoDateTimeSchema.optional(),
     completedAt: isoDateTimeSchema,
@@ -78,12 +86,37 @@ export const testAttemptSessionSchema = z
     // Questions never include `isCorrect`: the client must not see the answer
     questions: z.array(questionResponseSchema),
     savedAnswers: z.array(savedAnswerSchema),
+    // The resumed attempt's mode, which may differ from the one requested
+    mode: attemptModeSchema,
     startedAt: isoDateTimeSchema,
     expiresAt: isoDateTimeSchema,
     // Lets the client correct for clock skew: remaining time = expiresAt - serverNow, counted from receipt
     serverNow: isoDateTimeSchema,
   })
   .meta({ id: 'TestAttemptSession' })
+
+// An object with optional fields, so filters (e.g. a topic) can be added without breaking clients
+export const startTestAttemptPayloadSchema = z
+  .object({
+    mode: attemptModeSchema
+      .optional()
+      .meta({
+        description:
+          'Defaults to `random`. Omitted, the active attempt is resumed whatever its mode; given, an active ' +
+          'attempt in another mode is a 409',
+      }),
+    finishActiveAttempt: z
+      .boolean()
+      .optional()
+      .meta({ description: 'Grade an active attempt in another mode from its saved answers, then start' }),
+  })
+  .meta({ id: 'StartTestAttemptPayload' })
+
+export const mistakesSummarySchema = z
+  .object({
+    count: z.number().int().min(0).meta({ description: 'Questions whose latest answer was incorrect' }),
+  })
+  .meta({ id: 'MistakesSummary' })
 
 export const saveTestAnswerPayloadSchema = attemptAnswerSchema
 
@@ -99,6 +132,9 @@ export const submitTestResultSchema = testAttemptSummarySchema
   .meta({ id: 'SubmitTestResult' })
 
 export type FinishReason = z.infer<typeof finishReasonSchema>
+export type AttemptMode = z.infer<typeof attemptModeSchema>
+export type StartTestAttemptPayload = z.infer<typeof startTestAttemptPayloadSchema>
+export type MistakesSummary = z.infer<typeof mistakesSummarySchema>
 export type TestAttemptSummary = z.infer<typeof testAttemptSummarySchema>
 export type TestAttemptListQuery = z.infer<typeof testAttemptListQuerySchema>
 export type TestAttemptPage = z.infer<typeof testAttemptListResponseSchema>

@@ -29,6 +29,7 @@ const { default: saveAnswerHandler } = await import('./[id]/answers.put')
 const { default: submitHandler } = await import('./[id]/submit.post')
 const { default: deleteHandler } = await import('./[id].delete')
 const { default: listHandler } = await import('./index.get')
+const { default: mistakesSummaryHandler } = await import('./mistakes/summary.get')
 
 const strictSessionSchema = testAttemptSessionSchema
   .extend({
@@ -121,6 +122,11 @@ describe('attempt endpoints as a guest', () => {
 
       expect(nitroGlobals.setResponseStatus).toHaveBeenCalledWith(FAKE_EVENT, 201)
     })
+
+    it('answers 422 to mistakes mode: a guest has no mistakes to practice', async () => {
+      nitroGlobals.readBody.mockResolvedValueOnce({ mode: 'mistakes' })
+      await expect(startHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 422 })
+    })
   })
 
   describe('GET /api/tests/:id', () => {
@@ -196,6 +202,10 @@ describe('attempt endpoints as a guest', () => {
   describe('user-only endpoints', () => {
     it('answers 401 to the history list', async () => {
       await expect(listHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 401 })
+    })
+
+    it('answers 401 to the mistakes summary', async () => {
+      await expect(mistakesSummaryHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 401 })
     })
 
     it('answers 401 to a delete and keeps the guest\'s attempt', async () => {

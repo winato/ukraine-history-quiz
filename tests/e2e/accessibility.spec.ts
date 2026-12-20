@@ -2,7 +2,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
-import { submitAttemptViaApi } from './helpers/attempts'
+import { startAttemptViaApi, submitAttemptViaApi, submitAttemptWithMistakesViaApi } from './helpers/attempts'
 import { createGuestSessionViaApi, GUEST_BANNER_TITLE, test } from './helpers/guest'
 
 // WCAG 2.1 A/AA rules only: best-practice rules are advisory and would make the suite noisy
@@ -41,6 +41,27 @@ test.describe('accessibility', () => {
     await page.reload()
     await expect(page.getByRole('heading', { name: 'Ваша історія тестів' })).toBeVisible()
     await expect(page.getByText('100%').first()).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Робота над помилками (0)' })).toBeDisabled()
+    await expectNoAxeViolations(page)
+  })
+
+  test('quiz history with mistakes to practice has no WCAG violations', async ({ page }) => {
+    const credentials = await registerViaApi(page.request)
+    await loginViaUi(page, credentials)
+    // The 100% attempt above covers the disabled mistakes button and its hint; this one the enabled link
+    await submitAttemptWithMistakesViaApi(page.request, 2)
+    await page.reload()
+    await expect(page.getByRole('link', { name: 'Робота над помилками (2)' })).toBeVisible()
+    await expectNoAxeViolations(page)
+  })
+
+  test('choice about an unfinished attempt of the other kind has no WCAG violations', async ({ page }) => {
+    const credentials = await registerViaApi(page.request)
+    await loginViaUi(page, credentials)
+    await submitAttemptWithMistakesViaApi(page.request, 1)
+    await startAttemptViaApi(page.request)
+    await gotoHydrated(page, '/quiz/take?mode=mistakes')
+    await expect(page.getByRole('heading', { name: 'У вас є незавершений тест' })).toBeVisible()
     await expectNoAxeViolations(page)
   })
 

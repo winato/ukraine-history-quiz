@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { registeredUserSchema } from '#shared/contract/auth'
 import { guestSessionSchema } from '#shared/contract/guest'
 import {
+  mistakesSummarySchema,
   submitTestResultSchema,
   testAttemptDetailSchema,
   testAttemptListResponseSchema,
@@ -10,6 +11,7 @@ import {
 import { getRegisterUserResponseMock } from '~/api/generated/endpoints/auth/auth.msw'
 import { getCreateGuestSessionResponseMock } from '~/api/generated/endpoints/guest/guest.msw'
 import {
+  getGetMistakesSummaryResponseMock,
   getGetTestAttemptResponseMock,
   getListTestAttemptsResponseMock,
   getStartTestAttemptResponseMock,
@@ -24,6 +26,7 @@ describe('generated mocks satisfy the Zod contract', () => {
     ['listTestAttempts', testAttemptListResponseSchema, getListTestAttemptsResponseMock],
     ['submitTest', submitTestResultSchema, getSubmitTestResponseMock],
     ['getTestAttempt', testAttemptDetailSchema, getGetTestAttemptResponseMock],
+    ['getMistakesSummary', mistakesSummarySchema, getGetMistakesSummaryResponseMock],
     ['registerUser', registeredUserSchema, getRegisterUserResponseMock],
     ['createGuestSession', guestSessionSchema, getCreateGuestSessionResponseMock],
   ] as const)('%s', (_operationId, contractSchema, buildMockResponse) => {

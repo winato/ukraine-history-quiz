@@ -47,14 +47,21 @@
           </p>
           <p class="results__summary-detail">
             {{ attemptDetail.score }} із {{ attemptDetail.totalQuestions }} правильно
+            <AttemptModeBadge :mode="attemptDetail.mode" />
           </p>
+          <p v-if="mistakesProgressText" class="results__mistakes-progress">{{ mistakesProgressText }}</p>
           <p v-if="isTimedOut" class="results__timeout-note">
             Час вийшов: зараховано лише відповіді, збережені до завершення часу
           </p>
           <p class="results__summary-date">{{ formatDate(attemptDetail.completedAt) }}</p>
 
           <div v-if="!isGuest" class="results__summary-actions">
-            <NuxtLink to="/quiz/take" class="results__btn-primary">Пройти знову</NuxtLink>
+            <NuxtLink v-if="hasMistakesLeft" to="/quiz/take?mode=mistakes" class="results__btn-primary">
+              Ще раз помилки
+            </NuxtLink>
+            <NuxtLink to="/quiz/take" :class="hasMistakesLeft ? 'results__btn-secondary' : 'results__btn-primary'">
+              Пройти знову
+            </NuxtLink>
             <NuxtLink to="/quiz" class="results__btn-secondary">Всі тести</NuxtLink>
           </div>
         </div>
@@ -68,7 +75,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { useTestAttemptDetail } from '~/composables/useQuiz'
+import { useMistakesSummary, useTestAttemptDetail } from '~/composables/useQuiz'
 import { formatDate, toScoreLevel } from '~/utils/quiz'
 
 definePageMeta({ middleware: 'auth-or-guest', title: 'Результат тесту' })
@@ -80,11 +87,23 @@ const { status } = useAuth()
 const { data: attemptDetail, isLoading, isError, error } = useTestAttemptDetail(attemptId)
 
 const isGuest = computed((): boolean => status.value === 'unauthenticated')
+// User-only endpoint; a guest has no mistakes mode anyway
+const { data: mistakesSummary } = useMistakesSummary(() => !isGuest.value)
 const resultPath = `/quiz/results/${attemptId}`
 // Guest results are deleted after 7 days; the server answers 404 for those (and for foreign attempts)
 const isResultExpired = computed((): boolean => isGuest.value && isError.value && error.value?.status === 404)
 
 const isTimedOut = computed((): boolean => attemptDetail.value?.finishReason === 'timeout')
+
+const remainingMistakeCount = computed((): number | undefined => mistakesSummary.value?.count)
+const hasMistakesLeft = computed((): boolean => (remainingMistakeCount.value ?? 0) > 0)
+
+// Every question in a mistakes attempt was a mistake, so each correct answer took one off the list. The
+// remaining count is today's, so for an older attempt it also reflects what happened since
+const mistakesProgressText = computed((): string | null => {
+  if (attemptDetail.value?.mode !== 'mistakes' || remainingMistakeCount.value === undefined) return null
+  return `Виправлено ${attemptDetail.value.score}, залишилось ${remainingMistakeCount.value}`
+})
 
 const scoreColorClass = computed((): string =>
   attemptDetail.value ? `results__score--${toScoreLevel(attemptDetail.value.percentage)}` : '',
@@ -178,6 +197,13 @@ const scoreColorClass = computed((): string =>
     margin: 0 0 0.25rem;
     font-size: 0.95rem;
     color: $color-text-secondary;
+  }
+
+  &__mistakes-progress {
+    margin: 0 0 0.25rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: $color-text-body;
   }
 
   &__timeout-note {

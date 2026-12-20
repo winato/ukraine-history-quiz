@@ -4,6 +4,7 @@
  * Ukraine History Quiz API
  * OpenAPI spec version: 1.0.0
  */
+import type { AttemptMode } from './attemptMode';
 import type { FinishReason } from './finishReason';
 
 export interface SubmitTestResult {
@@ -28,5 +29,6 @@ export interface SubmitTestResult {
      */
   percentage: number;
   finishReason: FinishReason;
+  mode: AttemptMode;
   startedAt?: string;
 }

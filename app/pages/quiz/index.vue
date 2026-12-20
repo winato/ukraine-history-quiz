@@ -17,9 +17,15 @@
     <main class="dashboard__main">
       <div class="dashboard__toolbar">
         <h2 class="dashboard__section-title">Ваша історія тестів</h2>
-        <NuxtLink to="/quiz/take" class="dashboard__btn-primary">
-          Почати новий тест
-        </NuxtLink>
+        <div class="dashboard__actions">
+          <MistakesPracticeButton
+            :mistake-count="mistakesSummary?.count"
+            :has-load-failed="hasMistakesSummaryFailed"
+          />
+          <NuxtLink to="/quiz/take" class="dashboard__btn-primary">
+            Почати новий тест
+          </NuxtLink>
+        </div>
       </div>
 
       <div v-if="isLoading" class="dashboard__skeletons">
@@ -44,6 +50,7 @@
               </p>
               <p class="dashboard__attempt-meta">
                 <span class="dashboard__attempt-date">{{ formatDate(attempt.completedAt) }}</span>
+                <AttemptModeBadge :mode="attempt.mode" />
                 <AttemptFinishInfo
                   :finish-reason="attempt.finishReason"
                   :started-at="attempt.startedAt"
@@ -88,7 +95,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useDeleteTestAttempt, useTestHistory } from '~/composables/useQuiz'
+import { useDeleteTestAttempt, useMistakesSummary, useTestHistory } from '~/composables/useQuiz'
 import type { TestAttemptSummary } from '~/api/generated/model'
 import { formatDate, toScoreLevel } from '~/utils/quiz'
 
@@ -103,6 +110,7 @@ const {
   isFetchNextPageError,
   fetchNextPage,
 } = useTestHistory()
+const { data: mistakesSummary, isError: hasMistakesSummaryFailed } = useMistakesSummary()
 const { signOut, data: session } = useAuth()
 const { mutateAsync: deleteAttempt, isPending: isDeleting } = useDeleteTestAttempt()
 
@@ -197,9 +205,19 @@ const scoreColorClass = (percentage: number): string => `score--${toScoreLevel(p
 
   &__toolbar {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
+    gap: 1rem;
     margin-bottom: 1.5rem;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 0.75rem;
   }
 
   &__section-title {

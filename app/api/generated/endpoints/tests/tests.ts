@@ -37,6 +37,8 @@ import type {
   AttemptAnswer,
   ErrorResponse,
   ListTestAttemptsParams,
+  MistakesSummary,
+  StartTestAttemptPayload,
   SubmitTestPayload,
   SubmitTestResult,
   TestAttemptDetail,
@@ -164,17 +166,17 @@ export const getStartTestAttemptUrl = () => {
 }
 
 /**
- * A user or guest has at most one active attempt. The deadline is set once, at creation, and is never extended. A guest (cookie from `POST /api/guest/session`) gets one attempt: once it is completed, further starts answer 403.
- * @summary Start a test attempt with 10 random questions, or resume the active one
+ * A user or guest has at most one active attempt. It is resumed when `mode` is omitted or matches; an active attempt in another mode answers 409 unless `finishActiveAttempt` is set, which grades it from its saved answers first. `random` issues 10 random questions; `mistakes` issues up to 10 of the questions whose latest answer was incorrect. The time limit is the full duration for 10 questions and proportionally less for fewer. The deadline is set once, at creation, and is never extended. A guest (cookie from `POST /api/guest/session`) gets one attempt: once it is completed, further starts answer 403.
+ * @summary Start a test attempt with 10 questions, or resume the active one
  */
-export const startTestAttempt = async ( options?: Parameters<typeof apiFetcher>[1]): Promise<TestAttemptSession> => {
+export const startTestAttempt = async (startTestAttemptPayload?: StartTestAttemptPayload, options?: Parameters<typeof apiFetcher>[1]): Promise<TestAttemptSession> => {
 
   return apiFetcher<TestAttemptSession>(getStartTestAttemptUrl(),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(startTestAttemptPayload)
   }
 );}
 
@@ -185,8 +187,8 @@ export const startTestAttempt = async ( options?: Parameters<typeof apiFetcher>[
 export const getStartTestAttemptMutationKey = () => ['startTestAttempt'] as const;
 
 export const getStartTestAttemptMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startTestAttempt>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetcher>}
-): UseMutationOptions<Awaited<ReturnType<typeof startTestAttempt>>, TError,void, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startTestAttempt>>, TError,StartTestAttemptMutationVariables, TContext>, request?: SecondParameter<typeof apiFetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof startTestAttempt>>, TError,StartTestAttemptMutationVariables, TContext> => {
 
 const mutationKey = getStartTestAttemptMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -198,10 +200,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startTestAttempt>>, void> = () => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startTestAttempt>>, StartTestAttemptMutationVariables> = (props) => {
+          const {data} = props ?? {};
 
-
-          return  startTestAttempt(requestOptions)
+          return  startTestAttempt(data,requestOptions)
         }
 
 
@@ -212,25 +214,101 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type StartTestAttemptMutationResult = NonNullable<Awaited<ReturnType<typeof startTestAttempt>>>
-
+    export type StartTestAttemptMutationBody = StartTestAttemptPayload | undefined
     export type StartTestAttemptMutationError = ErrorType<ErrorResponse>
-
+    export type StartTestAttemptMutationVariables = {data?: StartTestAttemptPayload}
 
     /**
- * A user or guest has at most one active attempt. The deadline is set once, at creation, and is never extended. A guest (cookie from `POST /api/guest/session`) gets one attempt: once it is completed, further starts answer 403.
- * @summary Start a test attempt with 10 random questions, or resume the active one
+ * A user or guest has at most one active attempt. It is resumed when `mode` is omitted or matches; an active attempt in another mode answers 409 unless `finishActiveAttempt` is set, which grades it from its saved answers first. `random` issues 10 random questions; `mistakes` issues up to 10 of the questions whose latest answer was incorrect. The time limit is the full duration for 10 questions and proportionally less for fewer. The deadline is set once, at creation, and is never extended. A guest (cookie from `POST /api/guest/session`) gets one attempt: once it is completed, further starts answer 403.
+ * @summary Start a test attempt with 10 questions, or resume the active one
  */
 export const useStartTestAttempt = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startTestAttempt>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetcher>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startTestAttempt>>, TError,StartTestAttemptMutationVariables, TContext>, request?: SecondParameter<typeof apiFetcher>}
  , queryClient?: QueryClient): UseMutationReturnType<
         Awaited<ReturnType<typeof startTestAttempt>>,
         TError,
-        void,
+        StartTestAttemptMutationVariables,
         TContext
       > => {
       return useMutation(getStartTestAttemptMutationOptions(options), queryClient);
     }
-    export const getGetTestAttemptUrl = (id: string,) => {
+    export const getGetMistakesSummaryUrl = () => {
+
+
+
+
+  return `/api/tests/mistakes/summary`
+}
+
+/**
+ * @summary Count the questions whose latest answer in a completed attempt was incorrect
+ */
+export const getMistakesSummary = async ( options?: Parameters<typeof apiFetcher>[1]): Promise<MistakesSummary> => {
+
+  return apiFetcher<MistakesSummary>(getGetMistakesSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMistakesSummaryQueryKey = () => {
+    const queryKey = [
+    'api','tests','mistakes','summary'
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getMistakesSummary>>, ErrorType<ErrorResponse>>;
+    }
+
+
+export const getGetMistakesSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getMistakesSummary>>, TError = ErrorType<ErrorResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMistakesSummary>>, TError, TData>>, request?: SecondParameter<typeof apiFetcher>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  getGetMistakesSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMistakesSummary>>> = ({ signal }) => getMistakesSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMistakesSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMistakesSummary>>, TError> }
+}
+
+export type GetMistakesSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getMistakesSummary>>>
+export type GetMistakesSummaryQueryError = ErrorType<ErrorResponse>
+
+
+/** @summary Count the questions whose latest answer in a completed attempt was incorrect */
+export function useGetMistakesSummary<TData = Awaited<ReturnType<typeof getMistakesSummary>>, TError = ErrorType<ErrorResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMistakesSummary>>, TError, TData>>, request?: SecondParameter<typeof apiFetcher>}
+ , queryClient?: QueryClient
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMistakesSummary>>, TError> } {
+
+  const queryOptions = getGetMistakesSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<typeof getMistakesSummary>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getMistakesSummary>>, TError> };
+
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<typeof getMistakesSummary>>, TError>;
+
+  return query;
+}
+
+
+
+
+
+
+export const getGetTestAttemptUrl = (id: string,) => {
 
 
 

@@ -78,6 +78,58 @@ const projectDocument = (storedDocument: unknown, fields: ReadonlyArray<string>)
   )
 }
 
+// The aggregation stages the handlers use, and only in the forms they use them
+type PipelineStage =
+  | { readonly $match: Filter }
+  | { readonly $sort: Record<string, 1 | -1> }
+  | { readonly $unwind: string }
+  | { readonly $group: { readonly _id: string } & Record<string, unknown> }
+  | { readonly $sample: { readonly size: number } }
+
+const readFieldPath = (storedDocument: StoredDocument, fieldPath: string): unknown =>
+  fieldPath
+    .replace(/^\$/, '')
+    .split('.')
+    .reduce<unknown>((value, segment) => (value as StoredDocument | undefined)?.[segment], storedDocument)
+
+const unwindDocuments = (documents: Array<StoredDocument>, fieldPath: string): Array<StoredDocument> => {
+  const field = fieldPath.replace(/^\$/, '')
+  return documents.flatMap((storedDocument) =>
+    ((storedDocument[field] as Array<unknown> | undefined) ?? []).map((element) => ({ ...storedDocument, [field]: element })),
+  )
+}
+
+// `{ _id: '$path', name: { $first: '$path' } }` only; groups keep the order in which they first appear
+const groupDocuments = (
+  documents: Array<StoredDocument>,
+  { _id: groupKeyPath, ...accumulators }: { readonly _id: string } & Record<string, unknown>,
+): Array<StoredDocument> => {
+  const groupsByKey = documents.reduce((groups, storedDocument) => {
+    const groupKey = readFieldPath(storedDocument, groupKeyPath)
+    const comparableKey = String(toComparable(groupKey))
+    if (groups.has(comparableKey)) return groups
+    const accumulatedFields = Object.entries(accumulators).map(([outputField, accumulator]) => {
+      const { $first: firstPath } = accumulator as { $first?: string }
+      if (firstPath === undefined) throw new Error('Fake models support only $first in $group')
+      return [outputField, readFieldPath(storedDocument, firstPath)]
+    })
+    return new Map([...groups, [comparableKey, { _id: groupKey, ...Object.fromEntries(accumulatedFields) }]])
+  }, new Map<string, StoredDocument>())
+  return [...groupsByKey.values()]
+}
+
+const runPipelineStage = (documents: Array<StoredDocument>, stage: PipelineStage): Array<StoredDocument> => {
+  if ('$match' in stage) return documents.filter((storedDocument) => matchesFilter(storedDocument, stage.$match))
+  if ('$sort' in stage) return documents.toSorted((first, second) => compareBySortSpec(first, second, stage.$sort))
+  if ('$unwind' in stage) return unwindDocuments(documents, stage.$unwind)
+  if ('$group' in stage) return groupDocuments(documents, stage.$group)
+  // `$sample` is random in MongoDB; here it takes the first documents, so specs stay deterministic
+  return documents.slice(0, stage.$sample.size)
+}
+
+const runPipeline = (documents: ReadonlyArray<unknown>, pipeline: ReadonlyArray<PipelineStage>): Array<StoredDocument> =>
+  pipeline.reduce(runPipelineStage, documents as Array<StoredDocument>)
+
 const createLeanQuery = <Value>(resolveValue: () => Value): LeanQuery<Value> => ({
   // No cloning: ObjectId and Date lose their prototypes in structuredClone; the store is never mutated
   lean: async (): Promise<Value> => resolveValue(),
@@ -161,6 +213,7 @@ export const fakeTestAttemptModel = {
     )
     return { matchedCount: matchedAttempts.length, modifiedCount: matchedAttempts.length }
   }),
+  aggregate: vi.fn(async (pipeline: Array<PipelineStage>) => runPipeline(store.attempts, pipeline)),
   exists: vi.fn(async (filter: Filter) => findAttempts(filter)[0] ? { _id: findAttempts(filter)[0]!._id } : null),
   create: vi.fn(async (attemptInput: Omit<TestAttemptRecord, '_id'>) => {
     const createdAttempt: TestAttemptRecord = { _id: new mongoose.Types.ObjectId(), ...attemptInput }
@@ -185,10 +238,7 @@ export const fakeQuestionModel = {
   findById: vi.fn((questionId: mongoose.Types.ObjectId) =>
     createLeanQuery(() => findQuestions({ _id: questionId })[0] ?? null),
   ),
-  // `$sample` is random in MongoDB; here it takes the first questions, so specs stay deterministic
-  aggregate: vi.fn(async ([stage]: [{ $sample: { size: number } }]) =>
-    store.questions.slice(0, stage.$sample.size),
-  ),
+  aggregate: vi.fn(async (pipeline: Array<PipelineStage>) => runPipeline(store.questions, pipeline)),
 }
 
 export const resetFakeModels = (questions: Array<QuestionRecord> = []): void => {
@@ -225,3 +275,31 @@ export const buildFakeQuestions = (questionCount: number): Array<QuestionRecord>
     category: 'Козацька доба',
     difficulty: 'medium',
   }))
+
+export interface FakeGradedAnswer {
+  readonly question: QuestionRecord
+  readonly isCorrect: boolean | null
+}
+
+/** A completed attempt of `userId` with these graded answers; `isCorrect: null` is an unanswered question. */
+export const insertFakeCompletedAttempt = (
+  userId: mongoose.Types.ObjectId,
+  completedAt: Date,
+  gradedAnswers: ReadonlyArray<FakeGradedAnswer>,
+): TestAttemptRecord =>
+  insertFakeAttempt({
+    userId,
+    status: 'completed',
+    finishReason: 'submitted',
+    questionIds: gradedAnswers.map(({ question }) => question._id),
+    startedAt: new Date(completedAt.getTime() - 60_000),
+    expiresAt: completedAt,
+    completedAt,
+    answers: gradedAnswers.map(({ question, isCorrect }) => ({
+      questionId: question._id,
+      selectedOptionIndex: isCorrect === null ? null : 0,
+      isCorrect: isCorrect ?? false,
+    })),
+    score: gradedAnswers.filter(({ isCorrect }) => isCorrect === true).length,
+    totalQuestions: gradedAnswers.length,
+  })

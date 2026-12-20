@@ -1,7 +1,8 @@
 import { mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
-import type { TestAttemptDetail } from '~/api/generated/model'
+import type { MistakesSummary, TestAttemptDetail } from '~/api/generated/model'
+import AttemptModeBadge from '~/components/AttemptModeBadge/AttemptModeBadge.vue'
 import AttemptAnswerReview from '~/components/AttemptAnswerReview/AttemptAnswerReview.vue'
 import GuestRegisterPrompt from '~/components/GuestRegisterPrompt/GuestRegisterPrompt.vue'
 import QuizResultsPage from './index.vue'
@@ -12,6 +13,8 @@ const isError = ref(false)
 const requestError = ref<unknown>(null)
 const authStatus = ref<'authenticated' | 'unauthenticated'>('authenticated')
 const mockUseTestAttemptDetail = vi.fn()
+const mistakesSummary = ref<MistakesSummary | undefined>(undefined)
+const mockUseMistakesSummary = vi.fn()
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { id: 'attempt-123' } }),
@@ -21,6 +24,10 @@ vi.mock('~/composables/useQuiz', () => ({
   useTestAttemptDetail: (attemptId: string) => {
     mockUseTestAttemptDetail(attemptId)
     return { data: attemptDetail, isLoading, isError, error: requestError }
+  },
+  useMistakesSummary: (isEnabled: () => boolean) => {
+    mockUseMistakesSummary(isEnabled())
+    return { data: mistakesSummary }
   },
 }))
 
@@ -33,6 +40,7 @@ const buildAttemptDetail = (overrides: Partial<TestAttemptDetail> = {}): TestAtt
   score: 17,
   totalQuestions: 20,
   finishReason: 'submitted',
+  mode: 'random',
   completedAt: '2026-01-15T10:30:00.000Z',
   answers: [
     {
@@ -56,7 +64,7 @@ const buildAttemptDetail = (overrides: Partial<TestAttemptDetail> = {}): TestAtt
 const mountPage = () =>
   mount(QuizResultsPage, {
     global: {
-      components: { AttemptAnswerReview, GuestRegisterPrompt },
+      components: { AttemptAnswerReview, AttemptModeBadge, GuestRegisterPrompt },
       stubs: {
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
         AppHeader: { template: '<header><slot name="left" /><slot name="right" /></header>' },
@@ -72,6 +80,44 @@ describe('QuizResultsPage', () => {
     isError.value = false
     requestError.value = null
     authStatus.value = 'authenticated'
+    mistakesSummary.value = undefined
+  })
+
+  describe('mistakes mode', () => {
+    it('shows how many mistakes were fixed and remain, with a CTA to practice again', () => {
+      attemptDetail.value = buildAttemptDetail({ mode: 'mistakes', score: 3, totalQuestions: 8 })
+      mistakesSummary.value = { count: 5 }
+      const wrapper = mountPage()
+
+      expect(wrapper.find('.results__mistakes-progress').text()).toBe('Виправлено 3, залишилось 5')
+      expect(wrapper.find('.attempt-mode-badge').text()).toBe('Помилки')
+      expect(wrapper.find('[href="/quiz/take?mode=mistakes"]').text()).toBe('Ще раз помилки')
+    })
+
+    it('drops the CTA once no mistakes remain', () => {
+      attemptDetail.value = buildAttemptDetail({ mode: 'mistakes', score: 2, totalQuestions: 2 })
+      mistakesSummary.value = { count: 0 }
+      const wrapper = mountPage()
+
+      expect(wrapper.find('.results__mistakes-progress').text()).toBe('Виправлено 2, залишилось 0')
+      expect(wrapper.find('[href="/quiz/take?mode=mistakes"]').exists()).toBe(false)
+      expect(wrapper.find('[href="/quiz/take"]').classes()).toContain('results__btn-primary')
+    })
+
+    it('offers mistakes practice after a random attempt too, without the progress line', () => {
+      mistakesSummary.value = { count: 2 }
+      const wrapper = mountPage()
+
+      expect(wrapper.find('.results__mistakes-progress').exists()).toBe(false)
+      expect(wrapper.find('.attempt-mode-badge').exists()).toBe(false)
+      expect(wrapper.find('[href="/quiz/take?mode=mistakes"]').exists()).toBe(true)
+    })
+
+    it('does not query mistakes for a guest', () => {
+      authStatus.value = 'unauthenticated'
+      mountPage()
+      expect(mockUseMistakesSummary).toHaveBeenCalledWith(false)
+    })
   })
 
   it('queries the attempt by route id', () => {

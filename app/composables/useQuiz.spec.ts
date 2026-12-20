@@ -11,6 +11,7 @@ import {
 } from '~/api/generated/endpoints/guest/guest.msw'
 import {
   getDeleteTestAttemptMockHandler,
+  getGetMistakesSummaryMockHandler,
   getListTestAttemptsMockHandler,
   getListTestAttemptsResponseMock,
   getSaveTestAnswerMockHandler,
@@ -23,6 +24,7 @@ import { mockApiServer } from '~~/tests/unit/msw/server'
 import {
   useCreateGuestSession,
   useDeleteTestAttempt,
+  useMistakesSummary,
   useSaveTestAnswer,
   useStartTestAttempt,
   useSubmitTest,
@@ -56,6 +58,7 @@ const waitForQuery = async (queryResult: { readonly suspense: () => Promise<unkn
 
 const ATTEMPT_ID = '665f1c2b9a1e4b0012a3b4c6'
 const HISTORY_QUERY_KEY = ['infinite', 'api', 'tests']
+const MISTAKES_SUMMARY_QUERY_KEY = ['api', 'tests', 'mistakes', 'summary']
 
 const QUESTION: QuestionResponse = {
   id: '665f1c2b9a1e4b0012a3b4c5',
@@ -66,14 +69,39 @@ const QUESTION: QuestionResponse = {
 }
 
 describe('useQuiz composables over the generated client', () => {
-  it('starts an attempt through the contract endpoint', async () => {
+  it('starts an attempt in the requested mode through the contract endpoint', async () => {
     const attemptSession = getStartTestAttemptResponseMock({ id: ATTEMPT_ID, questions: [QUESTION], savedAnswers: [] })
-    mockApiServer.use(getStartTestAttemptMockHandler(attemptSession))
+    const startBodies: Array<unknown> = []
+    mockApiServer.use(
+      getStartTestAttemptMockHandler(async ({ request }) => {
+        startBodies.push(await request.json())
+        return attemptSession
+      }),
+    )
     const startMutation = createComposableRunner().runComposable(useStartTestAttempt)
 
-    await startMutation.mutateAsync()
+    await startMutation.mutateAsync({ data: { mode: 'mistakes' } })
 
+    expect(startBodies).toEqual([{ mode: 'mistakes' }])
     expect(startMutation.data.value).toEqual(attemptSession)
+  })
+
+  it('loads the mistakes summary, and not while disabled', async () => {
+    const summaryRequests: Array<string> = []
+    mockApiServer.use(
+      getGetMistakesSummaryMockHandler(({ request }) => {
+        summaryRequests.push(request.url)
+        return { count: 4 }
+      }),
+    )
+    const { runComposable } = createComposableRunner()
+
+    runComposable(() => useMistakesSummary(false))
+    const summaryQuery = runComposable(useMistakesSummary)
+    await waitForQuery(summaryQuery)
+
+    expect(summaryQuery.data.value).toEqual({ count: 4 })
+    expect(summaryRequests).toHaveLength(1)
   })
 
   it('exposes the contract error body on a failed request', async () => {
@@ -84,7 +112,7 @@ describe('useQuiz composables over the generated client', () => {
     )
     const startMutation = createComposableRunner().runComposable(useStartTestAttempt)
 
-    await expect(startMutation.mutateAsync()).rejects.toBeDefined()
+    await expect(startMutation.mutateAsync({})).rejects.toBeDefined()
 
     expect(startMutation.error.value?.statusCode).toBe(401)
     expect(startMutation.error.value?.data).toEqual({ statusCode: 401, message: 'Unauthorized' })
@@ -129,16 +157,17 @@ describe('useQuiz composables over the generated client', () => {
     ])
   })
 
-  it('submits answers of the attempt and invalidates the cached history', async () => {
+  it('submits answers of the attempt and invalidates the cached history and mistakes summary', async () => {
     const submittedBodies: Array<unknown> = []
     mockApiServer.use(
       getSubmitTestMockHandler(async ({ request }) => {
         submittedBodies.push(await request.json())
-        return { id: ATTEMPT_ID, score: 1, totalQuestions: 1, percentage: 100, finishReason: 'submitted' }
+        return { id: ATTEMPT_ID, score: 1, totalQuestions: 1, percentage: 100, finishReason: 'submitted', mode: 'random' }
       }),
     )
     const { queryClient, runComposable } = createComposableRunner()
     queryClient.setQueryData(HISTORY_QUERY_KEY, { pages: [getListTestAttemptsResponseMock()], pageParams: [undefined] })
+    queryClient.setQueryData(MISTAKES_SUMMARY_QUERY_KEY, { count: 1 })
     const submitMutation = runComposable(useSubmitTest)
     const answers = [{ questionId: QUESTION.id, selectedOptionIndex: 1 }]
 
@@ -147,9 +176,10 @@ describe('useQuiz composables over the generated client', () => {
     expect(submittedBodies).toEqual([{ answers }])
     expect(submitResult.percentage).toBe(100)
     expect(queryClient.getQueryState(HISTORY_QUERY_KEY)?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryState(MISTAKES_SUMMARY_QUERY_KEY)?.isInvalidated).toBe(true)
   })
 
-  it('removes a deleted attempt from the cached history', async () => {
+  it('removes a deleted attempt from the cached history and invalidates the mistakes summary', async () => {
     const [keptAttempt, deletedAttempt] = getListTestAttemptsResponseMock().items
     if (!keptAttempt || !deletedAttempt) throw new Error('Mock history is too short')
     mockApiServer.use(
@@ -160,6 +190,7 @@ describe('useQuiz composables over the generated client', () => {
     const historyQuery = runComposable(useTestHistory)
     await waitForQuery(historyQuery)
     expect(historyQuery.data.value).toHaveLength(2)
+    queryClient.setQueryData(MISTAKES_SUMMARY_QUERY_KEY, { count: 1 })
 
     mockApiServer.use(getListTestAttemptsMockHandler({ items: [keptAttempt], nextCursor: null }))
     const deleteMutation = runComposable(useDeleteTestAttempt)
@@ -167,6 +198,7 @@ describe('useQuiz composables over the generated client', () => {
 
     // Updated from the cache right away, without waiting for the invalidated history to refetch
     expect(historyQuery.data.value).toEqual([keptAttempt])
+    expect(queryClient.getQueryState(MISTAKES_SUMMARY_QUERY_KEY)?.isInvalidated).toBe(true)
     await vi.waitFor(() => expect(queryClient.isFetching({ queryKey: HISTORY_QUERY_KEY })).toBe(0))
     expect(historyQuery.data.value).toEqual([keptAttempt])
   })

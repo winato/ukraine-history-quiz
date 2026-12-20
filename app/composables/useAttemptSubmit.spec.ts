@@ -14,6 +14,7 @@ const ATTEMPT_SESSION: TestAttemptSession = {
   id: 'attempt-1',
   questions: [],
   savedAnswers: [],
+  mode: 'random',
   startedAt: '2026-03-01T10:00:00.000Z',
   expiresAt: '2026-03-01T10:10:00.000Z',
   serverNow: '2026-03-01T10:00:00.000Z',
