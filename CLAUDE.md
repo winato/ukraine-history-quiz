@@ -202,8 +202,33 @@ They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
 - New work: `branch-creator` skill (branch from fresh `origin/main`). PRs: `create-pr` skill.
   PRs get the `automerge` label by default and squash-merge once required checks pass:
   `typecheck`, `unit`, `e2e`, `contract`.
-- Vue components: `fe-architect` skill. Any SCSS: `scss-order` skill.
 - Commands `/seed-db` and `/list-questions` in `.claude/commands/`.
+
+## Skills
+
+Project skills live in `.claude/skills/`. Our own: `start-ticket`, `branch-creator`, `create-pr`,
+`fe-architect`, `scss-order`. Vendored (pinned in `skills-lock.json`, don't edit; override here
+instead): `vue`, `vite`, `pinia`, `antfu-simplify`, `antfu-review`, `antfu-repo-security`
+(antfu/skills). Also vendored, outside the lock: `playwright-cli`.
+
+**Precedence when skills disagree:** this file → user's global rules (code style) → our skills →
+vendored skills. Vendored examples are generic: use them for API knowledge, never for style or layout.
+
+| Task | Skill | Project overrides |
+| --- | --- | --- |
+| Start a GitHub issue | `start-ticket` | — |
+| New branch | `branch-creator` | — |
+| Open a PR | `create-pr` | Attach `playwright-cli` screenshots (`gh pr create --attach`) only for visible UI changes |
+| Vue component | `fe-architect` (structure) + `vue` (API reference) | `vue` examples put `<script>` first and use `console.log`: follow `fe-architect` order (template → script → style) and global rules. `shallowRef` advice is fine |
+| Any SCSS | `scss-order` | — |
+| Unit tests | Testing section below | — |
+| E2E tests, browser checks | `playwright-cli` | Run suites with `PLAYWRIGHT_HTML_OPEN=never npm run test:e2e` (not bare `npx playwright test`: the npm script/config sets the :3001 server and e2e DB). For manual checks open `http://localhost:3000` (`npm run dev`, needs Mongo) or use `npm run dev:mocks` (no Mongo). Generated test code must use `gotoHydrated`, `registerViaApi`, `helpers/attempts.ts` |
+| Build config | `vite` | No `vite.config.ts`: Vite options go under `vite:` in `nuxt.config.ts`; test config is `vitest.config.ts`. Nuxt ships Vite 8 (Rolldown), so its Vite 8 notes apply |
+| Shared state | `pinia` | Not installed yet. Server data stays in vue-query via `useQuiz.ts`; only add `@pinia/nuxt` + a store for real cross-route client state |
+| Simplify a diff | `antfu-simplify` (preferred over built-in `/simplify`) | Its "run checks" = `npm run typecheck` + `npm test` (no lint script). Keeps global style rules |
+| Review own branch | built-in `/code-review` | — |
+| Review someone else's PR / PR queue | `antfu-review`, only when asked by name | It assumes a human merges after `bot:reviewed`, but our PRs automerge: remove the `automerge` label before pushing fixes, unless the user says otherwise. `antfu-query`/`simple-english` it mentions aren't installed: ask via the question tool |
+| Repo/Actions security audit | `antfu-repo-security` | Read-only until confirmed. Workflows: `ci.yml`, `automerge.yml`, `pr-preview.yml` (writes to `gh-pages`) |
 
 ## Gotchas
 
