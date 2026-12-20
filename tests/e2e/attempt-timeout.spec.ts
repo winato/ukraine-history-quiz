@@ -104,6 +104,13 @@ test('at 0:00 the quiz locks, submits the answers given so far and opens the res
     await expect(page.getByText(/Час вийшов/)).toBeVisible()
     await expect(page.getByText('Без відповіді', { exact: true })).toHaveCount(QUESTIONS_PER_TEST - ANSWERED_IN_TIME)
   })
+
+  await test.step('the history marks the attempt as timed out, without a duration', async () => {
+    await page.goto('/quiz')
+    await expect(page.getByText(`${ANSWERED_IN_TIME} / ${QUESTIONS_PER_TEST} правильно`)).toBeVisible()
+    await expect(page.getByText('Час вийшов', { exact: true })).toBeVisible()
+    await expect(page.getByText(/^за \d+:\d{2}$/)).toHaveCount(0)
+  })
 })
 
 test('after the deadline plus grace, saves are refused and a submit grades only the saved answers', async ({
