@@ -7,7 +7,7 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     globals: true,
-    include: ['tests/unit/**/*.test.ts', 'app/**/*.spec.ts'],
+    include: ['app/**/*.spec.ts', 'server/**/*.spec.ts'],
     coverage: {
       reporter: ['text', 'lcov'],
       include: ['app/**', 'server/**'],
