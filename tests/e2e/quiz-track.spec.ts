@@ -74,7 +74,7 @@ test('navigates via the progress track, changes an answer and submits', async ({
   await test.step('go back to question 1 via the track and fix the answer', async () => {
     await trackSegment(page, 1).click()
     await expectQuestion(page, 1)
-    await expect(optionButton(page, 'Б')).toHaveClass(/quiz__option--selected/)
+    await expect(optionButton(page, 'Б')).toHaveClass(/quiz-question-card__option--selected/)
     await optionButton(page, 'А').click()
   })
 

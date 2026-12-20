@@ -39,6 +39,22 @@
   }
 }
 
+// Solid red action, e.g. retrying a failed submit; size stays with each button
+@mixin button-danger {
+  font-family: $font-primary;
+  font-weight: 500;
+  color: $color-surface;
+  background: $color-error-text;
+  border: none;
+  border-radius: $radius-md;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover {
+    background: $color-error-dark;
+  }
+}
+
 @mixin alert-error {
   color: $color-error;
   background: $color-error-bg;

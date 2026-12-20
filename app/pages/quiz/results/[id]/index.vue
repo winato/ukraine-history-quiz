@@ -113,7 +113,6 @@ const scoreColorClass = computed((): string =>
 
 <style lang="scss" scoped>
 .results {
-
   @include page-shell;
 
   &__bg {

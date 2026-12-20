@@ -1,5 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import AuthCard from '~/components/AuthCard/AuthCard.vue'
+import FormField from '~/components/FormField/FormField.vue'
 import RegisterPage from './index.vue'
 
 vi.stubGlobal('definePageMeta', vi.fn())
@@ -9,6 +11,7 @@ vi.stubGlobal('navigateTo', vi.fn())
 const mountPage = () =>
   mount(RegisterPage, {
     global: {
+      components: { AuthCard, FormField },
       stubs: { NuxtLink: { template: '<a><slot /></a>' }, AppLogo: true },
     },
   })
