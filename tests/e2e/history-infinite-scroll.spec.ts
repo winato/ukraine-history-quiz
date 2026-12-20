@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { APIRequestContext } from '@playwright/test'
 import { submitAttemptViaApi } from './helpers/attempts'
-import { loginViaUi, registerViaApi } from './helpers/auth'
+import { gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
 
 const HISTORY_PAGE_SIZE = 10
 const SUBMITTED_ATTEMPT_COUNT = 12
@@ -24,9 +24,9 @@ test('loads 10 results first and the rest on scroll', async ({ page, request }) 
 
   // Short viewport, so the first page fills it and the sentinel starts out of view
   await page.setViewportSize({ width: 1280, height: 500 })
-  await page.reload()
+  await gotoHydrated(page, '/quiz')
 
-  const attemptRows = page.locator('.dashboard__attempt-item')
+  const attemptRows = page.locator('.quiz-page__attempt-item')
   await expect(attemptRows).toHaveCount(HISTORY_PAGE_SIZE)
 
   await attemptRows.last().scrollIntoViewIfNeeded()

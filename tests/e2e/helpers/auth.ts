@@ -37,5 +37,5 @@ export const loginViaUi = async (page: Page, credentials: TestCredentials): Prom
   await page.getByLabel('Email').fill(credentials.email)
   await page.getByLabel('Пароль').fill(credentials.password)
   await page.getByRole('button', { name: 'Увійти' }).click()
-  await expect(page).toHaveURL('/quiz')
+  await expect(page).toHaveURL('/dashboard')
 }

@@ -39,9 +39,9 @@ describe('AppLogo', () => {
     expect(wrapper.find('a').attributes('href')).toBe('/')
   })
 
-  it('links to /quiz when authenticated', () => {
+  it('links to /dashboard when authenticated', () => {
     authStatus.value = 'authenticated'
     const wrapper = mountLogo()
-    expect(wrapper.find('a').attributes('href')).toBe('/quiz')
+    expect(wrapper.find('a').attributes('href')).toBe('/dashboard')
   })
 })

@@ -1,1 +1,1 @@
-export type AppLogoTarget = '/' | '/quiz'
+export type AppLogoTarget = '/' | '/dashboard'

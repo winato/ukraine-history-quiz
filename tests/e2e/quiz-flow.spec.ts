@@ -34,13 +34,15 @@ const answerQuestion = async (page: Page, questionNumber: number): Promise<void>
 test('completes a full quiz, sees results and logs out', async ({ page, request }) => {
   const credentials = await registerViaApi(request)
 
-  await test.step('log in and see an empty history', async () => {
+  await test.step('log in, pick the quick quiz card and see an empty history', async () => {
     await loginViaUi(page, credentials)
+    await page.getByRole('link', { name: 'Швидкий квіз' }).click()
+    await expect(page).toHaveURL('/quiz')
     await expect(page.getByText('Ще немає тестів')).toBeVisible()
   })
 
   await test.step('start a new test', async () => {
-    await page.getByRole('link', { name: 'Швидкий квіз' }).click()
+    await page.getByRole('link', { name: 'Почати квіз' }).click()
     await expect(page).toHaveURL('/quiz/take')
   })
 
@@ -74,7 +76,9 @@ test('completes a full quiz, sees results and logs out', async ({ page, request 
     await expect(page.getByText(/^Час проходження: /)).toHaveCount(1)
   })
 
-  await test.step('log out', async () => {
+  await test.step('go back to the mode cards and log out', async () => {
+    await page.getByRole('link', { name: '← Режими' }).click()
+    await expect(page).toHaveURL('/dashboard')
     await page.getByRole('button', { name: 'Вийти' }).click()
     await expect(page).toHaveURL('/login')
 

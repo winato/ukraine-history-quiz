@@ -109,3 +109,20 @@ test('the guest banner links carry the result as callbackUrl', async ({ page }) 
   await expect(page.getByRole('link', { name: 'Зареєструватись' })).toHaveAttribute('href', new RegExp(expectedCallback))
   await expect(page.getByRole('link', { name: 'Увійти' }).last()).toHaveAttribute('href', new RegExp(expectedCallback))
 })
+
+test('on /dashboard a guest can start only the quick quiz; exam and mistakes ask to register', async ({ page }) => {
+  await gotoHydrated(page, '/dashboard')
+
+  await expect(page.getByRole('link', { name: 'Повний тест НМТ' })).toHaveAttribute(
+    'href',
+    `/register?callbackUrl=${encodeURIComponent('/exam')}`,
+  )
+  await expect(page.getByRole('link', { name: 'Робота над помилками' })).toHaveAttribute(
+    'href',
+    `/register?callbackUrl=${encodeURIComponent('/quiz/take?mode=mistakes')}`,
+  )
+
+  await page.getByRole('link', { name: 'Швидкий квіз' }).click()
+  await expect(page).toHaveURL('/quiz/take')
+  await expect(page.getByText(/^Питання 1 із/)).toBeVisible()
+})

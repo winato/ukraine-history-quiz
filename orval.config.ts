@@ -51,6 +51,8 @@ export default defineConfig({
             email: () => faker.internet.email(),
             score: () => faker.number.int({ min: 0, max: 10 }),
             totalQuestions: () => 10,
+            // Mistakes summary: a realistic count, so the mistakes card in the mock preview isn't a 16-digit number
+            count: () => faker.number.int({ min: 0, max: 12 }),
             selectedOptionIndex: () => faker.number.int({ min: 0, max: 3 }),
             correctOptionIndex: () => faker.number.int({ min: 0, max: 3 }),
             completedAt: () => faker.date.recent({ days: 30 }).toISOString(),

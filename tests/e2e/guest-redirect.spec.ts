@@ -33,32 +33,32 @@ test.describe('Guest-only pages for a signed-in user', () => {
     await trackGuestContent(page)
   })
 
-  test('clicking the logo on /quiz stays on /quiz without showing the landing page', async ({
+  test('clicking the logo on /dashboard stays on /dashboard without showing the landing page', async ({
     page,
   }) => {
-    await gotoHydrated(page, '/quiz')
+    await gotoHydrated(page, '/dashboard')
 
     await page.getByRole('link', { name: /Ukraine History Quiz/ }).click()
     await page.waitForLoadState('networkidle')
 
-    await expect(page).toHaveURL('/quiz')
+    await expect(page).toHaveURL('/dashboard')
     expect(await hasSeenGuestContent(page)).toBe(false)
   })
 
   GUEST_ONLY_PATHS.forEach((guestPath) => {
-    test(`opening ${guestPath} goes straight to /quiz`, async ({ page }) => {
+    test(`opening ${guestPath} goes straight to /dashboard`, async ({ page }) => {
       await gotoHydrated(page, guestPath)
 
-      await expect(page).toHaveURL('/quiz')
+      await expect(page).toHaveURL('/dashboard')
       expect(await hasSeenGuestContent(page)).toBe(false)
     })
 
-    test(`the server redirects ${guestPath} to /quiz before rendering`, async ({ page }) => {
+    test(`the server redirects ${guestPath} to /dashboard before rendering`, async ({ page }) => {
       // page.request shares the browser context's session cookie
       const guestPageResponse = await page.request.get(guestPath, { maxRedirects: 0 })
 
       expect(guestPageResponse.status()).toBe(302)
-      expect(guestPageResponse.headers().location).toBe('/quiz')
+      expect(guestPageResponse.headers().location).toBe('/dashboard')
     })
   })
 })

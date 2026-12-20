@@ -6,7 +6,7 @@ const GENERIC_LOGIN_ERROR_MESSAGE = 'Не вдалося увійти. Спро�
 export const toLoginErrorMessage = (signInErrorCode: string | null): string =>
   signInErrorCode === 'CredentialsSignin' ? INVALID_CREDENTIALS_MESSAGE : GENERIC_LOGIN_ERROR_MESSAGE
 
-const DEFAULT_AFTER_LOGIN_PATH = '/quiz'
+const DEFAULT_AFTER_LOGIN_PATH = '/dashboard'
 
 // callbackUrl comes from the query string, so only same-origin paths are followed: "//host" and "/\host"
 // are protocol-relative and would send the user to another site

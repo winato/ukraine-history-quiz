@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { startAttemptViaApi, type AttemptSession } from './helpers/attempts'
-import { loginViaUi, registerViaApi } from './helpers/auth'
+import { gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
 import { E2E_QUIZ_DURATION_SECONDS } from './e2e.config'
 
 interface SubmittedAnswer {
@@ -68,9 +68,10 @@ const skipOnLongAttempts = (attemptSession: AttemptSession): void => {
 test('at 0:00 the quiz locks, submits the answers given so far and opens the results', async ({ page, request }) => {
   test.setTimeout(60_000)
   await loginViaUi(page, await registerViaApi(request))
+  await gotoHydrated(page, '/quiz')
 
   const startResponsePromise = page.waitForResponse((response) => response.url().endsWith('/api/tests/start'))
-  await page.getByRole('link', { name: 'Швидкий квіз' }).click()
+  await page.getByRole('link', { name: 'Почати квіз' }).click()
   const attemptSession = (await (await startResponsePromise).json()) as AttemptSession
   skipOnLongAttempts(attemptSession)
 
