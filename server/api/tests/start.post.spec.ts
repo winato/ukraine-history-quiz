@@ -77,7 +77,7 @@ describe('POST /api/tests/start', () => {
   })
 
   it('takes the attempt length from the runtime config', async () => {
-    nitroGlobals.useRuntimeConfig.mockReturnValueOnce({ quizDurationSeconds: 15 })
+    nitroGlobals.useRuntimeConfig.mockReturnValueOnce({ quizDurationSeconds: 15, examDurationSeconds: 3600 })
     const session = await startTestAttemptHandler(FAKE_EVENT)
     expect(session.expiresAt).toBe(secondsFromNow(15).toISOString())
   })

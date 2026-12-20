@@ -16,6 +16,19 @@ import {
 } from './tests'
 import { registerPayloadSchema, registeredUserSchema } from './auth'
 import { guestSessionSchema } from './guest'
+import {
+  examAttemptDetailSchema,
+  examAttemptIdParamsSchema,
+  examAttemptListQuerySchema,
+  examAttemptListResponseSchema,
+  examAttemptSessionSchema,
+  examAttemptSummarySchema,
+  examSlugParamsSchema,
+  examVariantListSchema,
+  saveExamAnswerPayloadSchema,
+  startExamAttemptPayloadSchema,
+  submitExamAttemptPayloadSchema,
+} from './exams'
 
 const jsonResponse = (description: string, schema: ZodType): ZodOpenApiResponseObject => ({
   description,
@@ -29,6 +42,7 @@ const UNAUTHORIZED = errorResponse('No user session (a guest cookie is not enoug
 const UNAUTHORIZED_OR_GUEST = errorResponse('Neither a user session nor a guest cookie')
 const INVALID_ATTEMPT_ID = errorResponse('Invalid attempt ID')
 const ATTEMPT_NOT_FOUND = errorResponse('Attempt not found or owned by another user')
+const EXAM_ATTEMPT_NOT_FOUND = errorResponse('Exam attempt not found or owned by another user')
 
 /**
  * The API contract: the single source of truth for request and response shapes.
@@ -44,6 +58,7 @@ export const openApiDocument = createDocument({
     { name: 'tests', description: 'Test attempts of the current user or guest' },
     { name: 'auth', description: 'Registration' },
     { name: 'guest', description: 'Guest mode: one quiz without registration' },
+    { name: 'exams', description: 'Full НМТ exam: a 60-minute attempt on one demo variant, users only' },
   ],
   paths: {
     '/api/tests': {
@@ -163,6 +178,122 @@ export const openApiDocument = createDocument({
           400: errorResponse('Invalid body, or answers do not cover exactly the issued questions'),
           401: UNAUTHORIZED_OR_GUEST,
           404: ATTEMPT_NOT_FOUND,
+        },
+      },
+    },
+    '/api/exams': {
+      get: {
+        operationId: 'listExamVariants',
+        tags: ['exams'],
+        summary: 'List the exam variants, newest first, with the user\'s active attempt and best score on each',
+        responses: {
+          200: jsonResponse('Exam variants', examVariantListSchema),
+          401: UNAUTHORIZED,
+        },
+      },
+    },
+    '/api/exams/{slug}/start': {
+      post: {
+        operationId: 'startExamAttempt',
+        tags: ['exams'],
+        summary: 'Start an exam attempt on a variant, or resume the active one',
+        description:
+          'A user has at most one active exam attempt (independent of the quiz). An active attempt on the same ' +
+          'variant is resumed; one on another variant answers 409 unless `finishActiveAttempt` is set, which ' +
+          'grades it from its saved answers first. The deadline is set once, at creation, and is never extended.',
+        requestParams: { path: examSlugParamsSchema },
+        requestBody: {
+          required: false,
+          content: { 'application/json': { schema: startExamAttemptPayloadSchema } },
+        },
+        responses: {
+          200: jsonResponse('The active attempt, resumed with its saved answers', examAttemptSessionSchema),
+          201: jsonResponse('A new attempt', examAttemptSessionSchema),
+          400: errorResponse('Invalid slug or body'),
+          401: UNAUTHORIZED,
+          404: errorResponse('Unknown exam variant'),
+          409: errorResponse('An active attempt on another variant; resend with `finishActiveAttempt` to replace it'),
+        },
+      },
+    },
+    '/api/exam-attempts': {
+      get: {
+        operationId: 'listExamAttempts',
+        tags: ['exams'],
+        summary: 'List completed exam attempts of the current user, newest first, 10 per page',
+        requestParams: { query: examAttemptListQuerySchema },
+        responses: {
+          200: jsonResponse('A page of exam attempt summaries', examAttemptListResponseSchema),
+          400: errorResponse('Invalid cursor'),
+          401: UNAUTHORIZED,
+        },
+      },
+    },
+    '/api/exam-attempts/{id}': {
+      get: {
+        operationId: 'getExamAttempt',
+        tags: ['exams'],
+        summary: 'Get a completed exam attempt with section totals and a per-task review',
+        requestParams: { path: examAttemptIdParamsSchema },
+        responses: {
+          200: jsonResponse('Exam attempt details', examAttemptDetailSchema),
+          400: INVALID_ATTEMPT_ID,
+          401: UNAUTHORIZED,
+          404: EXAM_ATTEMPT_NOT_FOUND,
+          409: errorResponse('Attempt still in progress'),
+        },
+      },
+      delete: {
+        operationId: 'deleteExamAttempt',
+        tags: ['exams'],
+        summary: 'Permanently delete an exam attempt of the current user, or abandon the active one',
+        requestParams: { path: examAttemptIdParamsSchema },
+        responses: {
+          204: { description: 'Deleted' },
+          400: INVALID_ATTEMPT_ID,
+          401: UNAUTHORIZED,
+          404: EXAM_ATTEMPT_NOT_FOUND,
+        },
+      },
+    },
+    '/api/exam-attempts/{id}/answers': {
+      put: {
+        operationId: 'saveExamAnswer',
+        tags: ['exams'],
+        summary: 'Save the answer to one task of the active exam attempt (`null` slots clear it)',
+        requestParams: { path: examAttemptIdParamsSchema },
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: saveExamAnswerPayloadSchema } },
+        },
+        responses: {
+          204: { description: 'Saved' },
+          400: errorResponse('Invalid body, unknown task, answer type not matching the task, or index out of range'),
+          401: UNAUTHORIZED,
+          404: EXAM_ATTEMPT_NOT_FOUND,
+          409: errorResponse('Attempt expired or already completed'),
+        },
+      },
+    },
+    '/api/exam-attempts/{id}/submit': {
+      post: {
+        operationId: 'submitExamAttempt',
+        tags: ['exams'],
+        summary: 'Submit the final answers and grade the exam attempt',
+        description:
+          'Blanks are allowed: a task without an answer scores 0. In time: grades the body. After the deadline ' +
+          'plus a 5 s grace: ignores the body and grades the saved answers (`finishReason: timeout`). An already ' +
+          'completed attempt returns its existing result.',
+        requestParams: { path: examAttemptIdParamsSchema },
+        requestBody: {
+          required: true,
+          content: { 'application/json': { schema: submitExamAttemptPayloadSchema } },
+        },
+        responses: {
+          200: jsonResponse('Graded attempt', examAttemptSummarySchema),
+          400: errorResponse('Invalid body, duplicate or unknown task, or answer type not matching the task'),
+          401: UNAUTHORIZED,
+          404: EXAM_ATTEMPT_NOT_FOUND,
         },
       },
     },

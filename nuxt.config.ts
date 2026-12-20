@@ -64,6 +64,8 @@ export default defineNuxtConfig({
     apiDocs: false,
     // Length of a quiz attempt; override with NUXT_QUIZ_DURATION_SECONDS (e2e uses a short one)
     quizDurationSeconds: 600,
+    // Length of a full НМТ exam attempt; override with NUXT_EXAM_DURATION_SECONDS (e2e uses a short one)
+    examDurationSeconds: 3600,
     public: {},
   },
 })

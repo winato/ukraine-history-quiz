@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { registeredUserSchema } from '#shared/contract/auth'
 import { guestSessionSchema } from '#shared/contract/guest'
 import {
+  examAttemptDetailSchema,
+  examAttemptListResponseSchema,
+  examAttemptSessionSchema,
+  examAttemptSummarySchema,
+  examVariantListSchema,
+} from '#shared/contract/exams'
+import {
   mistakesSummarySchema,
   submitTestResultSchema,
   testAttemptDetailSchema,
@@ -10,6 +17,13 @@ import {
 } from '#shared/contract/tests'
 import { getRegisterUserResponseMock } from '~/api/generated/endpoints/auth/auth.msw'
 import { getCreateGuestSessionResponseMock } from '~/api/generated/endpoints/guest/guest.msw'
+import {
+  getGetExamAttemptResponseMock,
+  getListExamAttemptsResponseMock,
+  getListExamVariantsResponseMock,
+  getStartExamAttemptResponseMock,
+  getSubmitExamAttemptResponseMock,
+} from '~/api/generated/endpoints/exams/exams.msw'
 import {
   getGetMistakesSummaryResponseMock,
   getGetTestAttemptResponseMock,
@@ -29,6 +43,11 @@ describe('generated mocks satisfy the Zod contract', () => {
     ['getMistakesSummary', mistakesSummarySchema, getGetMistakesSummaryResponseMock],
     ['registerUser', registeredUserSchema, getRegisterUserResponseMock],
     ['createGuestSession', guestSessionSchema, getCreateGuestSessionResponseMock],
+    ['listExamVariants', examVariantListSchema, getListExamVariantsResponseMock],
+    ['startExamAttempt', examAttemptSessionSchema, getStartExamAttemptResponseMock],
+    ['listExamAttempts', examAttemptListResponseSchema, getListExamAttemptsResponseMock],
+    ['getExamAttempt', examAttemptDetailSchema, getGetExamAttemptResponseMock],
+    ['submitExamAttempt', examAttemptSummarySchema, getSubmitExamAttemptResponseMock],
   ] as const)('%s', (_operationId, contractSchema, buildMockResponse) => {
     const parsedMock = contractSchema.safeParse(buildMockResponse())
     expect(parsedMock.error?.issues).toBeUndefined()

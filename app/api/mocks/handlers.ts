@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'msw'
 import { getAuthMock } from '~/api/generated/endpoints/auth/auth.msw'
+import { getExamsMock, getStartExamAttemptMockHandler } from '~/api/generated/endpoints/exams/exams.msw'
 import { getGuestMock } from '~/api/generated/endpoints/guest/guest.msw'
 import {
   getListTestAttemptsMockHandler,
@@ -9,6 +10,7 @@ import {
   getTestsMock,
 } from '~/api/generated/endpoints/tests/tests.msw'
 import type { AttemptMode, StartTestAttemptPayload, TestAttemptPage, TestAttemptSession } from '~/api/generated/model'
+import { buildMockExamSession } from '~/api/mocks/exam-session'
 
 const MOCK_QUIZ_DURATION_MILLISECONDS = 600_000
 const MOCK_HISTORY_PAGE_COUNT = 3
@@ -51,7 +53,9 @@ export const createApiMockHandlers = (): Array<RequestHandler> => [
   // Before the generated handlers: MSW uses the first matching one
   getStartTestAttemptMockHandler(buildFreshAttemptSession),
   getListTestAttemptsMockHandler(buildHistoryPage),
+  getStartExamAttemptMockHandler(({ params }) => buildMockExamSession(params.slug)),
   ...getTestsMock(),
+  ...getExamsMock(),
   ...getAuthMock(),
   ...getGuestMock(),
 ]

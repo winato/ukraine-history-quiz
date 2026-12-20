@@ -48,7 +48,7 @@ orval.config.ts         client/hooks/mocks generation, incl. mock data rules
 app/
   api/fetcher.ts        orval mutator: runs requests through Nuxt $fetch, defines ErrorType
   api/generated/        GENERATED: model/ types, endpoints/<tag>/ request fns + hooks + *.msw.ts
-  api/mocks/            MSW handler sets (contract + hand-written next-auth) and browser worker
+  api/mocks/            MSW handler sets (contract + hand-written next-auth, quiz/exam start) and browser worker
   composables/useQuiz.ts  the only place FE touches API hooks: caching policy + cache updates
   composables/useCountdown.ts  deadline-based countdown (recomputed from Date.now(), not decremented)
   composables/useQuizProgress.ts  /quiz/take client state: current question, picked options, answers for submit
@@ -61,11 +61,14 @@ app/
 server/
   api/                  route handlers (method suffix in filename, e.g. index.post.ts)
   routes/               non-/api routes: /docs (Scalar UI), /_openapi.json, /health (Mongo ping, 503 when down)
-  models/               Mongoose models: Question, TestAttempt, User
+  models/               Mongoose models: Question, TestAttempt, ExamAttempt, User
+  data/exams/           full НМТ variants (УЦОЯО demos 2023–2026) with answer keys, served from code; server-only
   utils/                db connection cache + duplicate-key check, contract validation, session user id,
                         attempt-handler (auth + db + finalize wrapper), test-attempts
-                        (deadline, grading, lazy finalization, contract mappers), api-docs guard
+                        (deadline, grading, lazy finalization, contract mappers), exam-attempt-handler,
+                        exam-grading (pure НМТ scoring), exam-attempts (exam mappers, finalization), api-docs guard
   scripts/              tsx CLI scripts: seed, list-questions
+public/exams/<slug>/    images of the exam tasks (webp), referenced by relative `src` that the client prefixes with app.baseURL
 tests/
   unit/                 Vitest setup (MSW server, $fetch), contract spec, stubs for Nuxt virtual modules,
                         server/ (in-memory fake models + Nitro global stubs for handler specs)
@@ -159,6 +162,18 @@ via `select`; `HistoryLoadMore` triggers `fetchNextPage` from an IntersectionObs
   answers at the start of every attempt handler. Completion is one conditional `findOneAndUpdate` on
   `status: 'in_progress'`, so concurrent submits grade once; a late submit ignores its body.
 - `User`: email (unique, lowercased), passwordHash.
+- **Exam** (full НМТ, 30 tasks, 54 points; `exam` in code, never `tests`): variants live in `server/data/exams`
+  (not in Mongo; a key fix ships in a PR), only `server/` imports them. `ExamAttempt`: userId (users only),
+  `variantSlug`, status, finishReason, startedAt, expiresAt, answers `{ taskNumber, type, optionIndex |
+  optionIndexes | eventIndexes | markedOptionIndexes, points? }`, score, maxScore, completedAt. One active exam
+  per user (partial unique index), independent of the quiz. Same lifecycle as the quiz (deadline from
+  `runtimeConfig.examDurationSeconds`, `NUXT_EXAM_DURATION_SECONDS`, default 3600; 5 s grace; lazy
+  `finalizeExpiredExamAttempts` in `defineExamAttemptHandler`; one conditional completion), but blanks are allowed
+  on manual submit, and start on another variant is 409 unless `finishActiveAttempt`. Grading stores points per task
+  (every task gets a record, blanks without an answer field), so results survive key fixes. Scoring
+  (`exam-grading.ts`): single 1; matching 1 per pair; ordering 3 whole / 2 first+last / 1 first or last; multiple
+  1 per correct mark (max 3 marks). The answer union exists twice in the contract (`ExamAnswer`, `SavedExamAnswer`)
+  to avoid zod-openapi `*Output` duplicates.
 - Grading is server-side only (`gradeAnswers`, over the issued questions; missing/`null` = incorrect).
   `GET /api/tests/{id}` answers 409 for an in-progress attempt, since the detail has `correctOptionIndex`.
 - `connectToDatabase()` caches the connection at module level (survives HMR). Call it in every handler
@@ -182,6 +197,7 @@ via `select`; `HistoryLoadMore` triggers `fetchNextPage` from an IntersectionObs
   `getRouterParams`, `readBody`, `setResponseStatus`, `useRuntimeConfig`), mock `#auth` and `~~/server/utils/db`,
   point the models at the in-memory fakes in `tests/unit/server/fake-models.ts` (they understand only the
   filters/updates the handlers use: extend them with new queries), then `await import()` the handler.
+  Exam handler specs use `fakeExamAttemptModel` and the real 2026 variant via `tests/unit/server/exam-fixtures.ts`.
   Deadlines are tested with `vi.useFakeTimers({ toFake: ['Date'] })`.
   `#auth` resolves to `tests/unit/stubs/nuxt-auth.ts`, which throws if a spec forgets to mock it.
   The next-auth handler spec (`server/api/auth/[...].spec.ts`) mocks `NuxtAuthHandler` to capture the options
@@ -197,7 +213,8 @@ via `select`; `HistoryLoadMore` triggers `fetchNextPage` from an IntersectionObs
 - Attempts last `E2E_QUIZ_DURATION_SECONDS` = 15 s (`e2e.config.ts`, passed as `NUXT_QUIZ_DURATION_SECONDS`), so
   specs that answer all 10 questions set `test.use({ launchOptions: { slowMo: 0 } })`. A reused local server
   started without it has 600 s attempts; `attempt-timeout.spec.ts` then skips. Use `helpers/attempts.ts` to
-  start/submit attempts through the API.
+  start/submit attempts through the API. Exam attempts last `E2E_EXAM_DURATION_SECONDS` = 45 s
+  (`NUXT_EXAM_DURATION_SECONDS`).
 - Use `gotoHydrated` before interacting with forms (pre-hydration submits are native).
   Use `registerViaApi` for setup, `createTestCredentials` for unique emails.
 - Locally slowed down (`slowMo: 500`); run with `CI=1` for full speed.

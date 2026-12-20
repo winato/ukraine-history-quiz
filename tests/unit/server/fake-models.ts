@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 import { vi } from 'vitest'
 import type { QuestionRecord } from '~~/server/utils/test-attempts'
 import type { AnswerRecord, TestAttemptRecord } from '~~/server/models/TestAttempt'
+import type { ExamAnswerRecord, ExamAttemptRecord } from '~~/server/models/ExamAttempt'
 
 /**
  * In-memory stand-ins for the Mongoose models, so handler specs run the real attempt logic
@@ -22,10 +23,11 @@ interface LeanQuery<Value> {
 
 interface FakeStore {
   attempts: Array<TestAttemptRecord>
+  examAttempts: Array<ExamAttemptRecord>
   questions: Array<QuestionRecord>
 }
 
-const store: FakeStore = { attempts: [], questions: [] }
+const store: FakeStore = { attempts: [], examAttempts: [], questions: [] }
 
 const toComparable = (value: unknown): unknown =>
   value instanceof mongoose.Types.ObjectId ? value.toString() : value instanceof Date ? value.getTime() : value
@@ -157,36 +159,85 @@ const createLeanQuery = <Value>(resolveValue: () => Value): LeanQuery<Value> => 
     }),
 })
 
-const findAttempts = (filter: Filter): Array<TestAttemptRecord> =>
-  store.attempts.filter((attempt) => matchesFilter(attempt as unknown as StoredDocument, filter))
-
-const replaceAttempt = (updatedAttempt: TestAttemptRecord): void => {
-  store.attempts = store.attempts.map((attempt) =>
-    attempt._id.equals(updatedAttempt._id) ? updatedAttempt : attempt,
-  )
+interface StoredAttempt {
+  readonly _id: mongoose.Types.ObjectId
 }
 
-interface AnswerReplacePipelineStage {
-  readonly $set: { readonly answers: { readonly $concatArrays: [unknown, Array<AnswerRecord>] } }
+/** Read and write access to one store collection, so both attempt models share the query fakes. */
+interface FakeCollection<Attempt extends StoredAttempt> {
+  readonly read: () => Array<Attempt>
+  readonly write: (attempts: Array<Attempt>) => void
 }
 
-export const fakeTestAttemptModel = {
-  find: vi.fn((filter: Filter) => createLeanQuery(() => findAttempts(filter))),
-  findOne: vi.fn((filter: Filter) => createLeanQuery(() => findAttempts(filter)[0] ?? null)),
+const testAttemptCollection: FakeCollection<TestAttemptRecord> = {
+  read: () => store.attempts,
+  write: (attempts) => {
+    store.attempts = attempts
+  },
+}
+
+const examAttemptCollection: FakeCollection<ExamAttemptRecord> = {
+  read: () => store.examAttempts,
+  write: (attempts) => {
+    store.examAttempts = attempts
+  },
+}
+
+const findInCollection = <Attempt extends StoredAttempt>(collection: FakeCollection<Attempt>, filter: Filter): Array<Attempt> =>
+  collection.read().filter((attempt) => matchesFilter(attempt as unknown as StoredDocument, filter))
+
+const replaceInCollection = <Attempt extends StoredAttempt>(collection: FakeCollection<Attempt>, updatedAttempt: Attempt): void => {
+  collection.write(collection.read().map((attempt) => (attempt._id.equals(updatedAttempt._id) ? updatedAttempt : attempt)))
+}
+
+const findAttempts = (filter: Filter): Array<TestAttemptRecord> => findInCollection(testAttemptCollection, filter)
+
+const replaceAttempt = (updatedAttempt: TestAttemptRecord): void => replaceInCollection(testAttemptCollection, updatedAttempt)
+
+// The queries both attempt models answer the same way
+const createAttemptQueries = <Attempt extends StoredAttempt>(collection: FakeCollection<Attempt>) => ({
+  find: vi.fn((filter: Filter) => createLeanQuery(() => findInCollection(collection, filter))),
+  findOne: vi.fn((filter: Filter) => createLeanQuery(() => findInCollection(collection, filter)[0] ?? null)),
   findById: vi.fn((attemptId: mongoose.Types.ObjectId) =>
-    createLeanQuery(() => findAttempts({ _id: attemptId })[0] ?? null),
+    createLeanQuery(() => findInCollection(collection, { _id: attemptId })[0] ?? null),
   ),
-  findOneAndUpdate: vi.fn((filter: Filter, update: { $set: Partial<TestAttemptRecord> }) =>
+  findOneAndUpdate: vi.fn((filter: Filter, update: { $set: Partial<Attempt> }) =>
     createLeanQuery(() => {
-      const [matchedAttempt] = findAttempts(filter)
+      const [matchedAttempt] = findInCollection(collection, filter)
       if (!matchedAttempt) return null
       const updatedAttempt = { ...matchedAttempt, ...update.$set }
-      replaceAttempt(updatedAttempt)
+      replaceInCollection(collection, updatedAttempt)
       return updatedAttempt
     }),
   ),
+  aggregate: vi.fn(async (pipeline: Array<PipelineStage>) => runPipeline(collection.read(), pipeline)),
+  exists: vi.fn(async (filter: Filter) => {
+    const [matchedAttempt] = findInCollection(collection, filter)
+    return matchedAttempt ? { _id: matchedAttempt._id } : null
+  }),
+  create: vi.fn(async (attemptInput: Omit<Attempt, '_id'>) => {
+    const createdAttempt = { _id: new mongoose.Types.ObjectId(), ...attemptInput } as Attempt
+    collection.write([...collection.read(), createdAttempt])
+    return { toObject: (): Attempt => createdAttempt }
+  }),
+  deleteOne: vi.fn(async (filter: Filter) => {
+    const remainingAttempts = collection
+      .read()
+      .filter((attempt) => !matchesFilter(attempt as unknown as StoredDocument, filter))
+    const deletedCount = collection.read().length - remainingAttempts.length
+    collection.write(remainingAttempts)
+    return { deletedCount }
+  }),
+})
+
+interface AnswerReplacePipelineStage<Answer> {
+  readonly $set: { readonly answers: { readonly $concatArrays: [unknown, Array<Answer>] } }
+}
+
+export const fakeTestAttemptModel = {
+  ...createAttemptQueries(testAttemptCollection),
   // Only the pipeline that replaces one question's answer, as `answers.put.ts` sends it
-  updateOne: vi.fn(async (filter: Filter, [stage]: [AnswerReplacePipelineStage]) => {
+  updateOne: vi.fn(async (filter: Filter, [stage]: [AnswerReplacePipelineStage<AnswerRecord>]) => {
     const [matchedAttempt] = findAttempts(filter)
     if (!matchedAttempt) return { matchedCount: 0 }
     const [newAnswer] = stage.$set.answers.$concatArrays[1]
@@ -213,20 +264,21 @@ export const fakeTestAttemptModel = {
     )
     return { matchedCount: matchedAttempts.length, modifiedCount: matchedAttempts.length }
   }),
-  aggregate: vi.fn(async (pipeline: Array<PipelineStage>) => runPipeline(store.attempts, pipeline)),
-  exists: vi.fn(async (filter: Filter) => findAttempts(filter)[0] ? { _id: findAttempts(filter)[0]!._id } : null),
-  create: vi.fn(async (attemptInput: Omit<TestAttemptRecord, '_id'>) => {
-    const createdAttempt: TestAttemptRecord = { _id: new mongoose.Types.ObjectId(), ...attemptInput }
-    store.attempts = [...store.attempts, createdAttempt]
-    return { toObject: (): TestAttemptRecord => createdAttempt }
-  }),
-  deleteOne: vi.fn(async (filter: Filter) => {
-    const remainingAttempts = store.attempts.filter(
-      (attempt) => !matchesFilter(attempt as unknown as StoredDocument, filter),
-    )
-    const deletedCount = store.attempts.length - remainingAttempts.length
-    store.attempts = remainingAttempts
-    return { deletedCount }
+}
+
+export const fakeExamAttemptModel = {
+  ...createAttemptQueries(examAttemptCollection),
+  // Only the pipeline that replaces one task's answer, as the exam `answers.put.ts` sends it
+  updateOne: vi.fn(async (filter: Filter, [stage]: [AnswerReplacePipelineStage<ExamAnswerRecord>]) => {
+    const [matchedAttempt] = findInCollection(examAttemptCollection, filter)
+    if (!matchedAttempt) return { matchedCount: 0 }
+    const [newAnswer] = stage.$set.answers.$concatArrays[1]
+    if (!newAnswer) throw new Error('Pipeline has no answer')
+    replaceInCollection(examAttemptCollection, {
+      ...matchedAttempt,
+      answers: [...matchedAttempt.answers.filter((answer) => answer.taskNumber !== newAnswer.taskNumber), newAnswer],
+    })
+    return { matchedCount: 1 }
   }),
 }
 
@@ -243,6 +295,7 @@ export const fakeQuestionModel = {
 
 export const resetFakeModels = (questions: Array<QuestionRecord> = []): void => {
   store.attempts = []
+  store.examAttempts = []
   store.questions = [...questions]
 }
 
@@ -303,3 +356,22 @@ export const insertFakeCompletedAttempt = (
     score: gradedAnswers.filter(({ isCorrect }) => isCorrect === true).length,
     totalQuestions: gradedAnswers.length,
   })
+
+/** An exam attempt owned by a random user unless `attempt` sets `userId`; in progress on the 2026 demo by default. */
+export const insertFakeExamAttempt = (attempt: Partial<ExamAttemptRecord>): ExamAttemptRecord => {
+  const startedAt = attempt.startedAt ?? new Date()
+  const storedAttempt: ExamAttemptRecord = {
+    _id: new mongoose.Types.ObjectId(),
+    userId: new mongoose.Types.ObjectId(),
+    variantSlug: 'nmt-2026-demo',
+    status: 'in_progress',
+    startedAt,
+    expiresAt: new Date(startedAt.getTime() + 3_600_000),
+    answers: [],
+    ...attempt,
+  }
+  store.examAttempts = [...store.examAttempts, storedAttempt]
+  return storedAttempt
+}
+
+export const getFakeExamAttempts = (): Array<ExamAttemptRecord> => [...store.examAttempts]
