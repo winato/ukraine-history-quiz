@@ -23,7 +23,7 @@ describe('contract validation', () => {
       expect(nitroGlobals.readBody).toHaveBeenCalledWith(FAKE_EVENT)
     })
 
-    it('responds 400 with the first issue as message and all issues in data', async () => {
+    it('responds 400 with the first issue as message and all issues in data.issues', async () => {
       nitroGlobals.readBody.mockResolvedValue({ email: 'nope', age: -1 })
 
       await expect(parseRequestBody(FAKE_EVENT, payloadSchema)).rejects.toMatchObject({
@@ -31,7 +31,8 @@ describe('contract validation', () => {
         statusMessage: 'Invalid request body',
         message: 'Enter a valid email',
         data: {
-          fieldErrors: { email: ['Enter a valid email'], age: ['Age must not be negative'] },
+          code: 'VALIDATION_FAILED',
+          issues: { fieldErrors: { email: ['Enter a valid email'], age: ['Age must not be negative'] } },
         },
       })
     })

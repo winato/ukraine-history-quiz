@@ -7,7 +7,7 @@ import type {
   OrderingTask,
   SingleChoiceTask,
 } from '~~/server/data/exams/exam-data.types'
-import { getTaskMaxPoints } from '~~/server/data/exams'
+import { getVariantMaxPoints } from '~~/server/data/exams'
 import type { ExamAnswerRecord } from '~~/server/models/ExamAttempt'
 
 type AnswerOfType<Type extends ExamAnswer['type']> = Extract<ExamAnswer, { type: Type }>
@@ -73,6 +73,6 @@ export const gradeExam = (variant: ExamVariantData, answers: ReadonlyArray<ExamA
   return {
     gradedAnswers,
     score: gradedAnswers.reduce((total, gradedAnswer) => total + (gradedAnswer.points ?? 0), 0),
-    maxScore: variant.tasks.reduce((total, task) => total + getTaskMaxPoints(task), 0),
+    maxScore: getVariantMaxPoints(variant),
   }
 }

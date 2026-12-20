@@ -16,3 +16,15 @@ export const EXAM_TASK_MAX_POINTS: Readonly<Record<ExamTaskType, number>> = {
 }
 
 export const getTaskMaxPoints = (task: ExamTask): number => EXAM_TASK_MAX_POINTS[task.type]
+
+const sumTaskMaxPoints = (variant: ExamVariantData): number =>
+  variant.tasks.reduce((total, task) => total + getTaskMaxPoints(task), 0)
+
+// Variants are static data: the total is computed once per variant, not on every request
+const MAX_POINTS_BY_SLUG: ReadonlyMap<string, number> = new Map(
+  EXAM_VARIANTS.map((variant) => [variant.slug, sumTaskMaxPoints(variant)]),
+)
+
+/** The variant's full score (54 for every НМТ variant so far). */
+export const getVariantMaxPoints = (variant: ExamVariantData): number =>
+  MAX_POINTS_BY_SLUG.get(variant.slug) ?? sumTaskMaxPoints(variant)

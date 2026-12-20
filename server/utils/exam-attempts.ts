@@ -13,9 +13,16 @@ import {
 import type { FinishReason } from '#shared/contract/tests'
 import type { ExamTask, ExamVariantData } from '~~/server/data/exams/exam-data.types'
 import { EXAM_VARIANTS, getTaskMaxPoints } from '~~/server/data/exams'
+import { apiError } from '~~/server/utils/api-errors'
+import { completeOnce, findExpiredAttempts } from '~~/server/utils/attempt-lifecycle'
+import type { UserAttemptOwner } from '~~/server/utils/attempt-owner'
 import { gradeExam } from '~~/server/utils/exam-grading'
-import { getExpiryCutoff } from '~~/server/utils/test-attempts'
-import { ExamAttempt, type ExamAnswerRecord, type ExamAttemptRecord } from '~~/server/models/ExamAttempt'
+import {
+  ExamAttempt,
+  type ExamAnswerRecord,
+  type ExamAttemptDocument,
+  type ExamAttemptRecord,
+} from '~~/server/models/ExamAttempt'
 
 type GradedExamFields = 'score' | 'maxScore' | 'completedAt' | 'finishReason'
 
@@ -31,18 +38,18 @@ interface CompleteExamAttemptInput {
 
 export const getExamDurationSeconds = (): number => Number(useRuntimeConfig().examDurationSeconds)
 
-export const examAttemptNotFound = (): Error =>
-  createError({ statusCode: 404, statusMessage: 'Exam attempt not found' })
+const EXAM_ATTEMPT_NOT_FOUND = { statusMessage: 'Exam attempt not found' } as const
 
-const examAttemptDataMissing = (): Error =>
-  createError({ statusCode: 500, statusMessage: 'Exam attempt data missing' })
+export const examAttemptNotFound = (): Error => apiError('ATTEMPT_NOT_FOUND', EXAM_ATTEMPT_NOT_FOUND)
 
-const badExamAnswer = (statusMessage: string): Error => createError({ statusCode: 400, statusMessage })
+const examAttemptDataMissing = (): Error => apiError('DATA_MISSING', { statusMessage: 'Exam attempt data missing' })
+
+const badExamAnswer = (statusMessage: string): Error => apiError('INVALID_SUBMISSION', { statusMessage })
 
 /** The variant for a `slug` from the URL: 404 when there is none. */
 export const findExamVariant = (slug: string): ExamVariantData => {
   const variant = EXAM_VARIANTS.find((examVariant) => examVariant.slug === slug)
-  if (!variant) throw createError({ statusCode: 404, statusMessage: 'Exam variant not found' })
+  if (!variant) throw apiError('EXAM_VARIANT_NOT_FOUND')
   return variant
 }
 
@@ -54,9 +61,6 @@ export const getAttemptVariant = (attempt: Pick<ExamAttemptRecord, 'variantSlug'
 }
 
 export const isExamAttemptInProgress = (attempt: ExamAttemptRecord): boolean => attempt.status === 'in_progress'
-
-export const isPastExamSubmitDeadline = (attempt: ExamAttemptRecord, now: Date): boolean =>
-  attempt.expiresAt < getExpiryCutoff(now)
 
 export const toCompletedExamAttempt = <Attempt extends Pick<ExamAttemptRecord, GradedExamFields>>(
   attempt: Attempt,
@@ -220,10 +224,7 @@ export const toExamAttemptDetail = (attempt: CompletedExamAttempt): ExamAttemptD
   }
 }
 
-/**
- * Grades and completes an in-progress attempt in one conditional update, so concurrent submits grade it
- * once: whoever loses the race gets the stored result instead.
- */
+/** Grades and completes an in-progress attempt; concurrent submits grade it once (`completeOnce`). */
 export const completeExamAttempt = async ({
   attempt,
   variant,
@@ -232,17 +233,13 @@ export const completeExamAttempt = async ({
   now,
 }: CompleteExamAttemptInput): Promise<CompletedExamAttempt> => {
   const { gradedAnswers, score, maxScore } = gradeExam(variant, answers)
-  // A timed-out attempt ends at its deadline, however late it is finalized
-  const completedAt = finishReason === 'timeout' ? attempt.expiresAt : now
 
-  const completedAttempt = await ExamAttempt.findOneAndUpdate(
-    { _id: attempt._id, status: 'in_progress' },
-    { $set: { status: 'completed', finishReason, answers: gradedAnswers, score, maxScore, completedAt } },
-    { new: true },
-  ).lean<ExamAttemptRecord>()
-
-  const storedAttempt = completedAttempt ?? (await ExamAttempt.findById(attempt._id).lean<ExamAttemptRecord>())
-  if (!storedAttempt) throw examAttemptNotFound()
+  const storedAttempt = await completeOnce<ExamAttemptDocument, ExamAttemptRecord>(ExamAttempt, attempt, {
+    finishReason,
+    now,
+    gradedFields: { answers: gradedAnswers, score, maxScore },
+    notFound: EXAM_ATTEMPT_NOT_FOUND,
+  })
 
   return toCompletedExamAttempt(storedAttempt)
 }
@@ -261,13 +258,13 @@ export const completeExamAttemptFromSaved = (
     now,
   })
 
-/** Grades the user's exam attempts past their deadline; `defineExamAttemptHandler` runs it before every handler. */
-export const finalizeExpiredExamAttempts = async (userId: mongoose.Types.ObjectId, now: Date): Promise<void> => {
-  const expiredAttempts = await ExamAttempt.find({
-    userId,
-    status: 'in_progress',
-    expiresAt: { $lt: getExpiryCutoff(now) },
-  }).lean<Array<ExamAttemptRecord>>()
+/** Grades the user's exam attempts past their deadline; exam routes pass it to `defineAttemptHandler` as `finalize`. */
+export const finalizeExpiredExamAttempts = async (owner: UserAttemptOwner, now: Date): Promise<void> => {
+  const expiredAttempts = await findExpiredAttempts<ExamAttemptDocument, ExamAttemptRecord>(
+    ExamAttempt,
+    { userId: owner.userId },
+    now,
+  )
 
   await Promise.all(
     expiredAttempts.map((expiredAttempt) => completeExamAttemptFromSaved(expiredAttempt, 'timeout', now)),

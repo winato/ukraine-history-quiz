@@ -1,13 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import mongoose from 'mongoose'
-import '~~/tests/unit/server/nitro-globals'
-import {
-  buildFakeQuestions,
-  getFakeAttempts,
-  insertFakeAttempt,
-  resetFakeModels,
-} from '~~/tests/unit/server/fake-models'
+import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
 import type { AttemptRequestContext } from '~~/server/utils/attempt-handler'
+import type { AttemptOwner } from '~~/server/utils/attempt-owner'
 
 const mockGetServerSession = vi.fn()
 const mockConnectToDatabase = vi.fn()
@@ -17,34 +12,39 @@ vi.mock('~~/server/utils/db', () => ({ connectToDatabase: mockConnectToDatabase 
 vi.mock('~~/server/models/TestAttempt', async () => ({
   TestAttempt: (await import('~~/tests/unit/server/fake-models')).fakeTestAttemptModel,
 }))
-vi.mock('~~/server/models/Question', async () => ({
-  Question: (await import('~~/tests/unit/server/fake-models')).fakeQuestionModel,
-}))
 
 const { defineAttemptHandler } = await import('./attempt-handler')
 
 const NOW = new Date('2026-03-01T10:00:00.000Z')
 const USER_ID = new mongoose.Types.ObjectId()
-const QUESTIONS = buildFakeQuestions(2)
+const GUEST_ID = 'guest-1'
 
+const mockFinalize = vi.fn(async (_owner: AttemptOwner, _now: Date): Promise<void> => undefined)
 const mockInnerHandler = vi.fn(async (_event: unknown, _context: AttemptRequestContext): Promise<string> => 'handled')
-const attemptHandler = defineAttemptHandler(mockInnerHandler)
+const attemptHandler = defineAttemptHandler(mockInnerHandler, { finalize: mockFinalize })
+const guestAttemptHandler = defineAttemptHandler(mockInnerHandler, { finalize: mockFinalize, allowGuest: true })
 const FAKE_EVENT = {} as Parameters<typeof attemptHandler>[0]
+
+const signInAsGuest = (): void => {
+  nitroGlobals.getCookie.mockReturnValue('sealed-guest')
+  nitroGlobals.unsealSession.mockResolvedValue({ data: { guestId: GUEST_ID, expiresAt: '2026-03-08T10:00:00.000Z' } })
+}
 
 describe('defineAttemptHandler', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(NOW)
-    resetFakeModels(QUESTIONS)
     mockGetServerSession.mockResolvedValue({ user: { id: USER_ID.toString() } })
+    nitroGlobals.getCookie.mockReturnValue(undefined)
   })
 
-  it('rejects unauthenticated requests with 401 without touching the database or the handler', async () => {
+  it('rejects unauthenticated requests with 401 without touching the database, finalize or the handler', async () => {
     mockGetServerSession.mockResolvedValue(null)
 
-    await expect(attemptHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 401 })
+    await expect(attemptHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 401, data: { code: 'UNAUTHORIZED' } })
     expect(mockConnectToDatabase).not.toHaveBeenCalled()
+    expect(mockFinalize).not.toHaveBeenCalled()
     expect(mockInnerHandler).not.toHaveBeenCalled()
   })
 
@@ -58,42 +58,38 @@ describe('defineAttemptHandler', () => {
     expect(context?.now).toEqual(NOW)
   })
 
-  it('times out the user\'s expired attempt before the handler runs', async () => {
-    const expiredAttempt = insertFakeAttempt({
-      userId: USER_ID,
-      status: 'in_progress',
-      questionIds: QUESTIONS.map((question) => question._id),
-      startedAt: new Date(NOW.getTime() - 700_000),
-      expiresAt: new Date(NOW.getTime() - 100_000),
+  it('runs finalize for the owner with the same request time, before the handler', async () => {
+    const callOrder: Array<string> = []
+    mockFinalize.mockImplementationOnce(async () => {
+      callOrder.push('finalize')
     })
     mockInnerHandler.mockImplementationOnce(async () => {
-      expect(getFakeAttempts()[0]).toMatchObject({ status: 'completed', finishReason: 'timeout' })
+      callOrder.push('handler')
       return 'handled'
     })
 
     await attemptHandler(FAKE_EVENT)
 
-    expect(mockInnerHandler).toHaveBeenCalledOnce()
-    expect(getFakeAttempts()[0]?._id.equals(expiredAttempt._id)).toBe(true)
+    expect(callOrder).toEqual(['finalize', 'handler'])
+    expect(mockFinalize).toHaveBeenCalledWith({ kind: 'user', userId: USER_ID }, NOW)
   })
 
-  it('leaves other users\' expired attempts alone', async () => {
-    insertFakeAttempt({
-      status: 'in_progress',
-      questionIds: QUESTIONS.map((question) => question._id),
-      startedAt: new Date(NOW.getTime() - 700_000),
-      expiresAt: new Date(NOW.getTime() - 100_000),
-    })
+  it('rejects a guest with 401 unless allowGuest is on', async () => {
+    mockGetServerSession.mockResolvedValue(null)
+    signInAsGuest()
 
-    await attemptHandler(FAKE_EVENT)
-
-    expect(getFakeAttempts()[0]?.status).toBe('in_progress')
+    await expect(attemptHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 401 })
+    expect(await guestAttemptHandler(FAKE_EVENT)).toBe('handled')
+    expect(mockFinalize).toHaveBeenCalledWith({ kind: 'guest', guestId: GUEST_ID }, NOW)
   })
 
-  it('propagates errors thrown by the handler', async () => {
+  it('propagates errors thrown by finalize and by the handler', async () => {
+    const finalizeError = new Error('finalize failed')
+    mockFinalize.mockRejectedValueOnce(finalizeError)
+    await expect(attemptHandler(FAKE_EVENT)).rejects.toBe(finalizeError)
+
     const handlerError = new Error('boom')
     mockInnerHandler.mockRejectedValueOnce(handlerError)
-
     await expect(attemptHandler(FAKE_EVENT)).rejects.toBe(handlerError)
   })
 })

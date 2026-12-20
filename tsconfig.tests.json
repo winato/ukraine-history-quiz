@@ -13,6 +13,8 @@
     // Nitro auto-import globals (createError, useRuntimeConfig, …) used by the server code the specs import
     ".nuxt/types/nitro-nuxt.d.ts",
     ".nuxt/types/nitro.d.ts",
+    // Module augmentations (next-auth Session) the server code relies on
+    "shared/types/**/*.d.ts",
     "tests/**/*.ts",
     "playwright.config.ts"
   ]

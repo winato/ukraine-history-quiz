@@ -3,21 +3,23 @@ import {
   type AttemptMode,
   type TestAttemptSession,
 } from '#shared/contract/tests'
+import { apiError } from '~~/server/utils/api-errors'
 import { defineAttemptHandler } from '~~/server/utils/attempt-handler'
+import { addSeconds } from '~~/server/utils/attempt-lifecycle'
 import { ownerFilter, type AttemptOwner } from '~~/server/utils/attempt-owner'
 import { parseRequestBody } from '~~/server/utils/contract'
 import { isDuplicateKeyError } from '~~/server/utils/db-errors'
 import { findMistakeQuestionIds } from '~~/server/utils/mistakes'
 import {
   QUIZ_QUESTION_COUNT,
-  addSeconds,
-  completeAttempt,
+  completeAttemptFromSaved,
+  finalizeExpiredAttempts,
   getAttemptDurationSeconds,
   loadIssuedQuestions,
   toActiveAttempt,
-  toTestAttemptSession,
-  type QuestionRecord,
-} from '~~/server/utils/test-attempts'
+} from '~~/server/utils/quiz-attempts'
+import type { QuestionRecord } from '~~/server/utils/quiz-grading'
+import { toTestAttemptSession } from '~~/server/utils/quiz-mappers'
 import { Question } from '~~/server/models/Question'
 import { TestAttempt, type TestAttemptRecord } from '~~/server/models/TestAttempt'
 
@@ -27,39 +29,13 @@ const findActiveAttempt = (owner: AttemptOwner): Promise<TestAttemptRecord | nul
 const hasCompletedAttempt = async (owner: AttemptOwner): Promise<boolean> =>
   (await TestAttempt.exists({ ...ownerFilter(owner), status: { $ne: 'in_progress' } })) !== null
 
-// `message`, not only `statusMessage`: the quiz page shows it next to the registration prompt
-const guestLimitReached = (): Error =>
-  createError({
-    statusCode: 403,
-    statusMessage: 'Guest attempt limit reached',
-    message: 'Зареєструйтесь, щоб продовжити',
-  })
-
-const noMistakes = (): Error =>
-  createError({ statusCode: 422, statusMessage: 'No mistakes to practice', message: 'Помилок немає' })
-
-const activeAttemptInOtherMode = (): Error =>
-  createError({ statusCode: 409, statusMessage: 'Another attempt in progress', message: 'Є незавершений тест' })
-
-// The user chose to end it: graded like a submit, with unanswered questions counted incorrect
-const finishActiveAttempt = async (activeAttemptRecord: TestAttemptRecord, now: Date): Promise<void> => {
-  const activeAttempt = toActiveAttempt(activeAttemptRecord)
-  await completeAttempt({
-    attempt: activeAttempt,
-    questions: await loadIssuedQuestions(activeAttempt.questionIds),
-    answers: activeAttempt.answers,
-    finishReason: 'submitted',
-    now,
-  })
-}
-
 const sampleRandomQuestions = (): Promise<Array<QuestionRecord>> =>
   Question.aggregate<QuestionRecord>([{ $sample: { size: QUIZ_QUESTION_COUNT } }])
 
 // A guest has no mistakes: either no completed attempt (409 here) or one, which the guest limit rejects first
 const sampleMistakeQuestions = async (owner: AttemptOwner): Promise<Array<QuestionRecord>> => {
   const mistakeQuestionIds = owner.kind === 'user' ? await findMistakeQuestionIds(owner.userId) : []
-  if (mistakeQuestionIds.length === 0) throw noMistakes()
+  if (mistakeQuestionIds.length === 0) throw apiError('NO_MISTAKES')
 
   return Question.aggregate<QuestionRecord>([
     { $match: { _id: { $in: mistakeQuestionIds } } },
@@ -89,18 +65,17 @@ export default defineAttemptHandler(async (event, { owner, now }): Promise<TestA
     const isRequestedMode = requestedMode === undefined || (activeAttemptRecord.mode ?? 'random') === requestedMode
     if (isRequestedMode) return resumeAttempt(activeAttemptRecord)
     // Silently resuming would hand the user a different kind of test than the one they picked
-    if (!shouldFinishActive) throw activeAttemptInOtherMode()
-    await finishActiveAttempt(activeAttemptRecord, now)
+    if (!shouldFinishActive) throw apiError('ACTIVE_ATTEMPT_CONFLICT')
+    // The user chose to end it: graded like a submit, with unanswered questions counted incorrect
+    await completeAttemptFromSaved(toActiveAttempt(activeAttemptRecord), 'submitted', now)
   }
 
   // A guest gets one quiz: after it, registering is the way to take more
-  if (owner.kind === 'guest' && (await hasCompletedAttempt(owner))) throw guestLimitReached()
+  if (owner.kind === 'guest' && (await hasCompletedAttempt(owner))) throw apiError('GUEST_LIMIT_REACHED')
 
   const sampledQuestions = await sampleQuestions(mode, owner)
 
-  if (sampledQuestions.length === 0) {
-    throw createError({ statusCode: 503, statusMessage: 'No questions available' })
-  }
+  if (sampledQuestions.length === 0) throw apiError('NO_QUESTIONS')
 
   try {
     const createdAttempt = await TestAttempt.create({
@@ -126,4 +101,4 @@ export default defineAttemptHandler(async (event, { owner, now }): Promise<TestA
     if (!racedAttemptRecord) throw error
     return resumeAttempt(racedAttemptRecord)
   }
-}, { allowGuest: true })
+}, { finalize: finalizeExpiredAttempts, allowGuest: true })
