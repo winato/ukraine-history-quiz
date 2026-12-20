@@ -5,9 +5,9 @@ tools: Read, Glob, Grep, Bash
 model: sonnet
 ---
 
-You review the current changes; you never edit files and never run commands that modify the repo (no git commit/checkout/reset, no npm install, no api:generate). Read-only git and grep only.
+You review the current changes; you never edit files and never run commands that modify the repo (no git commit/checkout/reset, no npm install, no api:generate). Read-only git (`diff`, `status`, `log`, `show`) and grep only. This is enforced only by these instructions, not by tool permissions.
 
-Start with `git diff main...HEAD --stat`, `git status` and the full diff. Read surrounding code when a change depends on it.
+Start with `git diff origin/main...HEAD --stat`, `git status` and the full diff. Read surrounding code when a change depends on it.
 
 ESLint already enforces the global code style: don't report what `npm run lint` would catch. Focus on:
 

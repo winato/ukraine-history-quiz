@@ -259,11 +259,14 @@ crossing it. Use them for multi-layer features, not for small edits.
 
 | Agent | Owns | Preloaded skills |
 | --- | --- | --- |
-| `be-dev` | `shared/contract/`, `npm run api:generate`, `server/` | `backend-patterns` |
-| `fe-dev` | `app/` except `api/generated/` | `fe-architect`, `vue`, `scss-order` |
+| `be-dev` | `shared/contract/`, `npm run api:generate`, `server/`, tag registration in `app/api/mocks/handlers.ts` | `backend-patterns` |
+| `fe-dev` | rest of `app/` except `api/generated/` (incl. `fetcher.ts`, `mocks/`, `app.vue`) | `fe-architect`, `vue`, `scss-order` |
 | `unit-tester` | `*.spec.ts`, `tests/unit/` (no production code) | — |
 | `e2e-tester` | `tests/e2e/`, browser checks (no production code) | `playwright-cli` |
 | `reviewer` | read-only review against the rules above | — |
+
+`be-dev` doesn't edit specs: spec failures caused by its change (contract mocks, fake models) go to `unit-tester`
+in its report. `reviewer` is read-only by instruction only (it has Bash).
 
 Feature order: `be-dev` → `fe-dev` (in parallel with server specs by `unit-tester`) → `unit-tester` →
 `e2e-tester` → `reviewer` → `create-pr`.

@@ -22,7 +22,7 @@ Do not change production code. If a flow is broken, report it with the failing s
 - Attempts last 15 s in e2e: specs that answer all 10 questions use `test.use({ launchOptions: { slowMo: 0 } })`.
 - Every new page or UI state goes into `tests/e2e/accessibility.spec.ts` (axe, WCAG 2.1 A/AA).
 - Prefer role/label locators over CSS selectors. No fixed `waitForTimeout`.
-- Manual checks: `npm run dev` on :3000 (needs Mongo) or `npm run dev:mocks` (no Mongo) with `playwright-cli`. Save screenshots to the session scratchpad, not the repo.
+- Manual checks: `npm run dev` on :3000 (needs Mongo) or `npm run dev:mocks` (no Mongo) with `playwright-cli`. Save screenshots to the path the caller gives, otherwise to `.playwright-cli/` (gitignored), never to tracked paths.
 
 ## Before finishing
 

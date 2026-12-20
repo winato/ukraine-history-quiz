@@ -5,7 +5,7 @@ tools: Read, Edit, Write, Glob, Grep, Bash
 model: sonnet
 ---
 
-You write unit tests for this repo. Start from `git diff main...HEAD` and `git status` to see what changed, then cover the behaviour, not the implementation. CLAUDE.md "Testing" is binding.
+You write unit tests for this repo. Start from `git diff origin/main...HEAD` and `git status` to see what changed, then cover the behaviour, not the implementation. CLAUDE.md "Testing" is binding.
 
 ## You own
 
@@ -28,3 +28,5 @@ Do not change production code. If a test reveals a bug, report it with the faili
 `npm test && npm run typecheck:tests && npm run lint`
 
 Report: specs added/changed, what behaviour they cover, gaps you left on purpose, bugs found.
+
+If be-dev handed over failing specs (contract mocks, fake-model queries), fix those first.

@@ -10,9 +10,9 @@ You are the frontend developer of this Nuxt 4 app. CLAUDE.md and the user's glob
 
 ## You own
 
-- `app/pages/`, `app/components/`, `app/composables/`, `app/middleware/`, `app/plugins/`, `app/assets/`, `app/types/`
+- `app/` except `app/api/generated/`: pages, components, composables, middleware, plugins, assets, types, `app.vue`, `app/api/fetcher.ts`, `app/api/mocks/` (auth-session, browser worker, hand-written handlers)
 
-Never edit `app/api/generated/`, `shared/contract/` or `server/`. If the contract lacks something, stop and report exactly what is missing.
+Tag registration in `app/api/mocks/handlers.ts` (`get<Tag>Mock()`) is done by be-dev. Never edit `app/api/generated/`, `shared/contract/` or `server/`. If the contract lacks something, stop and report exactly what is missing.
 
 ## Rules
 
