@@ -24,20 +24,12 @@
       </div>
 
       <div v-else-if="currentQuestion">
-        <div class="quiz__track">
-          <div
-            v-for="(question, questionIndex) in questions"
-            :key="question.id"
-            :class="[
-              'quiz__track-segment',
-              questionIndex < currentQuestionIndex
-                ? 'quiz__track-segment--done'
-                : questionIndex === currentQuestionIndex
-                  ? 'quiz__track-segment--active'
-                  : 'quiz__track-segment--pending',
-            ]"
-          />
-        </div>
+        <QuizTrack
+          :question-ids="questionIds"
+          :answered-question-ids="answeredQuestionIds"
+          :current-index="currentQuestionIndex"
+          @select="handleQuestionSelect"
+        />
 
         <div class="quiz__card">
           <div class="quiz__meta">
@@ -80,15 +72,25 @@
               Далі
             </button>
 
-            <button
-              v-else
-              :disabled="!hasAnsweredCurrentQuestion || isSubmitting"
-              class="quiz__btn-submit"
-              @click="handleSubmit"
-            >
-              <span v-if="isSubmitting">Відправляємо…</span>
-              <span v-else>Завершити тест</span>
-            </button>
+            <div v-else class="quiz__finish">
+              <button
+                v-if="unansweredQuestionCount > 0"
+                type="button"
+                class="quiz__unanswered-hint"
+                @click="handleUnansweredHintClick"
+              >
+                Без відповіді: {{ unansweredQuestionCount }}
+              </button>
+
+              <button
+                :disabled="!hasAnsweredAllQuestions || isSubmitting"
+                class="quiz__btn-submit"
+                @click="handleSubmit"
+              >
+                <span v-if="isSubmitting">Відправляємо…</span>
+                <span v-else>Завершити тест</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -122,8 +124,36 @@ const hasAnsweredCurrentQuestion = computed(
   () => currentQuestion.value !== undefined && selectedAnswers.value[currentQuestion.value.id] !== undefined,
 )
 
+const questionIds = computed((): Array<string> => questions.value?.map((question) => question.id) ?? [])
+
+const answeredQuestionIds = computed(
+  (): ReadonlySet<string> =>
+    new Set(questionIds.value.filter((questionId) => selectedAnswers.value[questionId] !== undefined)),
+)
+
+const unansweredQuestionCount = computed(
+  (): number => questionIds.value.length - answeredQuestionIds.value.size,
+)
+
+const hasAnsweredAllQuestions = computed(
+  (): boolean => questionIds.value.length > 0 && unansweredQuestionCount.value === 0,
+)
+
 const handleOptionSelect = (questionId: string, optionIndex: number): void => {
   selectedAnswers.value = { ...selectedAnswers.value, [questionId]: optionIndex }
+}
+
+const handleQuestionSelect = (questionIndex: number): void => {
+  currentQuestionIndex.value = questionIndex
+}
+
+const handleUnansweredHintClick = (): void => {
+  const firstUnansweredQuestionIndex = questionIds.value.findIndex(
+    (questionId) => !answeredQuestionIds.value.has(questionId),
+  )
+  if (firstUnansweredQuestionIndex !== -1) {
+    currentQuestionIndex.value = firstUnansweredQuestionIndex
+  }
 }
 
 const handleNext = (): void => {
@@ -132,13 +162,17 @@ const handleNext = (): void => {
   }
 }
 
-const handleSubmit = async (): Promise<void> => {
-  if (!questions.value) return
+const toSubmitAnswer = (questionId: string): SubmitAnswer | undefined => {
+  const selectedOptionIndex = selectedAnswers.value[questionId]
+  return selectedOptionIndex === undefined ? undefined : { questionId, selectedOptionIndex }
+}
 
-  const answers: Array<SubmitAnswer> = questions.value.map((question) => ({
-    questionId: question.id,
-    selectedOptionIndex: selectedAnswers.value[question.id] ?? 0,
-  }))
+const isSubmitAnswer = (answer: SubmitAnswer | undefined): answer is SubmitAnswer => answer !== undefined
+
+const handleSubmit = async (): Promise<void> => {
+  const answers = questionIds.value.map(toSubmitAnswer).filter(isSubmitAnswer)
+  // Free navigation lets questions be skipped; never fill a gap with a default option
+  if (answers.length === 0 || answers.length !== questionIds.value.length) return
 
   const submitResult = await submitTest({ data: { answers } })
   router.push(`/quiz/results/${submitResult.id}`)
@@ -214,23 +248,6 @@ const handleSubmit = async (): Promise<void> => {
     background: #fef2f2;
     border: 1px solid #fecaca;
     border-radius: 0.875rem;
-  }
-
-  &__track {
-    display: flex;
-    gap: 0.25rem;
-    margin-bottom: 1.5rem;
-  }
-
-  &__track-segment {
-    flex: 1;
-    height: 0.35rem;
-    border-radius: 999px;
-    transition: background 0.2s;
-
-    &--done    { background: #1d4ed8; }
-    &--active  { background: #93c5fd; }
-    &--pending { background: #e5e7eb; }
   }
 
   &__card {
@@ -336,6 +353,28 @@ const handleSubmit = async (): Promise<void> => {
     align-items: center;
     justify-content: space-between;
     margin-top: 1.75rem;
+  }
+
+  &__finish {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  &__unanswered-hint {
+    padding: 0;
+    font-family: 'Ubuntu', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    text-decoration: underline;
+    color: #b45309;
+    background: none;
+    border: none;
+    cursor: pointer;
+
+    &:hover {
+      opacity: 0.75;
+    }
   }
 
   &__btn-secondary {
