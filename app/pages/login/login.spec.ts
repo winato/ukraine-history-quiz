@@ -1,6 +1,6 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 
 const mockPush = vi.fn()
 const mockReplace = vi.fn()
@@ -11,9 +11,11 @@ vi.mock('vue-router', () => ({
 }))
 
 vi.stubGlobal('definePageMeta', vi.fn())
+const authStatus = ref('unauthenticated')
+
 vi.stubGlobal('useAuth', () => ({
   signIn: mockSignIn,
-  status: ref('unauthenticated'),
+  status: authStatus,
 }))
 
 import LoginPage from './index.vue'
@@ -28,8 +30,15 @@ const mountPage = () =>
 describe('LoginPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    authStatus.value = 'unauthenticated'
     mockSignIn.mockResolvedValue({ error: null })
   })
+
+  const fillAndSubmit = async (wrapper: ReturnType<typeof mountPage>): Promise<void> => {
+    await wrapper.find('input[type="email"]').setValue('test@example.com')
+    await wrapper.find('input[type="password"]').setValue('password123')
+    await wrapper.find('form').trigger('submit')
+  }
 
   it('renders email and password inputs', () => {
     const wrapper = mountPage()
@@ -71,5 +80,70 @@ describe('LoginPage', () => {
     await wrapper.vm.$nextTick()
 
     expect(mockPush).toHaveBeenCalledWith('/quiz')
+  })
+
+  it('calls signIn with credentials and redirect disabled', async () => {
+    const wrapper = mountPage()
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+
+    expect(mockSignIn).toHaveBeenCalledWith('credentials', {
+      email: 'test@example.com',
+      password: 'password123',
+      redirect: false,
+    })
+  })
+
+  it('renders the returned error message text', async () => {
+    mockSignIn.mockResolvedValue({ error: 'CredentialsSignin' })
+    const wrapper = mountPage()
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toBe('CredentialsSignin')
+    expect(mockPush).not.toHaveBeenCalled()
+  })
+
+  it('shows a generic error when signIn throws', async () => {
+    mockSignIn.mockRejectedValue(new Error('Network down'))
+    const wrapper = mountPage()
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toBe('An unexpected error occurred. Please try again.')
+  })
+
+  it('disables the submit button and shows pending label while signing in', async () => {
+    mockSignIn.mockReturnValue(new Promise(() => undefined))
+    const wrapper = mountPage()
+    await fillAndSubmit(wrapper)
+
+    const submitButton = wrapper.find('button[type="submit"]')
+    expect(submitButton.attributes('disabled')).toBeDefined()
+    expect(submitButton.text()).toBe('Входимо…')
+  })
+
+  it('re-enables the submit button after a failed attempt', async () => {
+    mockSignIn.mockResolvedValue({ error: 'CredentialsSignin' })
+    const wrapper = mountPage()
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+
+    expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined()
+  })
+
+  it('redirects an already authenticated user to /quiz', () => {
+    authStatus.value = 'authenticated'
+    mountPage()
+    expect(mockReplace).toHaveBeenCalledWith('/quiz')
+  })
+
+  it('redirects to /quiz when the user becomes authenticated', async () => {
+    mountPage()
+    expect(mockReplace).not.toHaveBeenCalled()
+
+    authStatus.value = 'authenticated'
+    await nextTick()
+    expect(mockReplace).toHaveBeenCalledWith('/quiz')
   })
 })

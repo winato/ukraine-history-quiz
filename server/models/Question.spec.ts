@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import mongoose from 'mongoose'
-import { Question } from '../../../server/models/Question'
+import { Question } from './Question'
 
 describe('Question model', () => {
   it('creates a valid question document', () => {

@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import RegisterPage from './index.vue'
 
@@ -16,7 +16,15 @@ const mountPage = () =>
 describe('RegisterPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked($fetch).mockResolvedValue({})
   })
+
+  const fillAndSubmit = async (wrapper: ReturnType<typeof mountPage>): Promise<void> => {
+    await wrapper.get('#email').setValue('test@example.com')
+    await wrapper.get('#password').setValue('password123')
+    await wrapper.get('#confirmPassword').setValue('password123')
+    await wrapper.find('form').trigger('submit')
+  }
 
   it('renders all three form fields', () => {
     const wrapper = mountPage()
@@ -58,5 +66,65 @@ describe('RegisterPage', () => {
       method: 'POST',
       body: { email: 'test@example.com', password: 'password123' },
     })
+  })
+
+  it('does not call $fetch when passwords do not match', async () => {
+    const wrapper = mountPage()
+
+    await wrapper.get('#password').setValue('password123')
+    await wrapper.get('#confirmPassword').setValue('different456')
+    await wrapper.find('form').trigger('submit')
+
+    expect(vi.mocked($fetch)).not.toHaveBeenCalled()
+  })
+
+  it('navigates to /login after successful registration', async () => {
+    const wrapper = mountPage()
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+
+    expect(vi.mocked(navigateTo)).toHaveBeenCalledWith('/login')
+  })
+
+  it('shows the error message when registration fails', async () => {
+    vi.mocked($fetch).mockRejectedValue(new Error('Користувач вже існує'))
+    const wrapper = mountPage()
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toBe('Користувач вже існує')
+    expect(vi.mocked(navigateTo)).not.toHaveBeenCalled()
+  })
+
+  it('shows a fallback error when a non-Error is thrown', async () => {
+    vi.mocked($fetch).mockRejectedValue('boom')
+    const wrapper = mountPage()
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toBe('Помилка реєстрації')
+  })
+
+  it('disables the submit button and shows pending label while registering', async () => {
+    vi.mocked($fetch).mockReturnValue(new Promise(() => undefined))
+    const wrapper = mountPage()
+    await fillAndSubmit(wrapper)
+
+    const submitButton = wrapper.find('button[type="submit"]')
+    expect(submitButton.attributes('disabled')).toBeDefined()
+    expect(submitButton.text()).toBe('Створюємо акаунт…')
+  })
+
+  it('clears a previous error on resubmit', async () => {
+    const wrapper = mountPage()
+
+    await wrapper.get('#password').setValue('password123')
+    await wrapper.get('#confirmPassword').setValue('different456')
+    await wrapper.find('form').trigger('submit')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 })
