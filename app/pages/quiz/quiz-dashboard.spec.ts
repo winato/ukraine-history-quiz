@@ -37,6 +37,7 @@ const mountPage = () =>
       stubs: {
         Teleport: true,
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
+        AppLogo: true,
         AppHeader: { template: '<header><slot name="left" /><slot name="right" /></header>' },
       },
     },

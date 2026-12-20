@@ -9,7 +9,7 @@ vi.stubGlobal('navigateTo', vi.fn())
 const mountPage = () =>
   mount(RegisterPage, {
     global: {
-      stubs: { NuxtLink: { template: '<a><slot /></a>' } },
+      stubs: { NuxtLink: { template: '<a><slot /></a>' }, AppLogo: true },
     },
   })
 

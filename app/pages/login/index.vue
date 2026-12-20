@@ -4,10 +4,9 @@
 
     <div class="auth-page__card">
       <div class="auth-page__header">
-        <NuxtLink to="/" class="auth-page__logo">
-          <span class="auth-page__flag">🇺🇦</span>
-          <span class="auth-page__brand">Ukraine History Quiz</span>
-        </NuxtLink>
+        <div class="auth-page__logo">
+          <AppLogo />
+        </div>
         <h1 class="auth-page__title">Вхід до акаунту</h1>
         <p class="auth-page__subtitle">Увійдіть, щоб продовжити тренування</p>
       </div>
@@ -58,24 +57,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watchEffect } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { LoginFormState, LoginError } from './login.types'
 
-definePageMeta({ auth: false })
+definePageMeta({ auth: false, middleware: 'guest' })
 
-const { signIn, status } = useAuth()
+const { signIn } = useAuth()
 const router = useRouter()
 
 const formState = ref<LoginFormState>({ email: '', password: '' })
 const loginError = ref<LoginError | null>(null)
 const isSubmitting = ref(false)
-
-watchEffect(() => {
-  if (status.value === 'authenticated') {
-    router.replace('/quiz')
-  }
-})
 
 const handleSubmit = async (): Promise<void> => {
   loginError.value = null
@@ -137,21 +130,7 @@ const handleSubmit = async (): Promise<void> => {
   }
 
   &__logo {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
     margin-bottom: 1.25rem;
-    text-decoration: none;
-  }
-
-  &__flag {
-    font-size: 1.5rem;
-  }
-
-  &__brand {
-    font-size: 1rem;
-    font-weight: 700;
-    color: #1e40af;
   }
 
   &__title {
