@@ -1,14 +1,7 @@
 import { mount } from '@vue/test-utils'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { nextTick, ref, watchEffect } from 'vue'
-
-const authStatus = ref('unauthenticated')
-const mockNavigateTo = vi.fn()
+import { describe, it, expect, vi } from 'vitest'
 
 vi.stubGlobal('definePageMeta', vi.fn())
-vi.stubGlobal('watchEffect', watchEffect)
-vi.stubGlobal('navigateTo', mockNavigateTo)
-vi.stubGlobal('useAuth', () => ({ status: authStatus }))
 
 import LandingPage from './index.vue'
 
@@ -17,16 +10,12 @@ const mountPage = () =>
     global: {
       stubs: {
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
+        AppLogo: true,
       },
     },
   })
 
 describe('LandingPage', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    authStatus.value = 'unauthenticated'
-  })
-
   it('renders the hero title', () => {
     const wrapper = mountPage()
     expect(wrapper.find('.landing__title').text()).toContain('Перевір свої знання')
@@ -60,23 +49,5 @@ describe('LandingPage', () => {
     const wrapper = mountPage()
     expect(wrapper.findAll('.landing__preview-option')).toHaveLength(4)
     expect(wrapper.findAll('.landing__preview-option--correct')).toHaveLength(1)
-  })
-
-  it('does not redirect an unauthenticated user', () => {
-    mountPage()
-    expect(mockNavigateTo).not.toHaveBeenCalled()
-  })
-
-  it('redirects an authenticated user to /quiz', () => {
-    authStatus.value = 'authenticated'
-    mountPage()
-    expect(mockNavigateTo).toHaveBeenCalledWith('/quiz')
-  })
-
-  it('redirects to /quiz when the user becomes authenticated', async () => {
-    mountPage()
-    authStatus.value = 'authenticated'
-    await nextTick()
-    expect(mockNavigateTo).toHaveBeenCalledWith('/quiz')
   })
 })

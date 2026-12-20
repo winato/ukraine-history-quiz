@@ -4,10 +4,7 @@
 
     <AppHeader>
       <template #left>
-        <NuxtLink to="/" class="dashboard__logo">
-          <span class="dashboard__flag">🇺🇦</span>
-          <span class="dashboard__brand">Ukraine History Quiz</span>
-        </NuxtLink>
+        <AppLogo />
       </template>
       <template #right>
         <div class="dashboard__user">
@@ -142,23 +139,6 @@ const scoreColorClass = (percentage: number): string => {
       radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.07) 0%, transparent 60%),
       radial-gradient(ellipse at 80% 20%, rgba(234, 179, 8, 0.08) 0%, transparent 50%);
     pointer-events: none;
-  }
-
-  &__logo {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    text-decoration: none;
-  }
-
-  &__flag {
-    font-size: 1.4rem;
-  }
-
-  &__brand {
-    font-size: 1rem;
-    font-weight: 700;
-    color: #1e40af;
   }
 
   &__user {

@@ -1,0 +1,63 @@
+import { test, expect } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
+
+const GUEST_CONTENT_SELECTOR = '.landing, .auth-page'
+const GUEST_ONLY_PATHS: ReadonlyArray<string> = ['/', '/login', '/register']
+
+/**
+ * A flash lasts a few frames, too short for a visibility assertion to catch reliably,
+ * so each document records whether guest-page markup was ever inserted into it.
+ */
+const trackGuestContent = async (page: Page): Promise<void> => {
+  await page.addInitScript((guestContentSelector: string) => {
+    const trackedWindow = window as Window & { hasSeenGuestContent?: boolean }
+    trackedWindow.hasSeenGuestContent = false
+    const guestContentObserver = new MutationObserver(() => {
+      if (document.querySelector(guestContentSelector)) {
+        trackedWindow.hasSeenGuestContent = true
+      }
+    })
+    guestContentObserver.observe(document, { childList: true, subtree: true })
+  }, GUEST_CONTENT_SELECTOR)
+}
+
+const hasSeenGuestContent = async (page: Page): Promise<boolean> =>
+  page.evaluate(() => (window as Window & { hasSeenGuestContent?: boolean }).hasSeenGuestContent ?? false)
+
+test.describe('Guest-only pages for a signed-in user', () => {
+  test.beforeEach(async ({ page, request }) => {
+    const credentials = await registerViaApi(request)
+    await loginViaUi(page, credentials)
+    await trackGuestContent(page)
+  })
+
+  test('clicking the logo on /quiz stays on /quiz without showing the landing page', async ({
+    page,
+  }) => {
+    await gotoHydrated(page, '/quiz')
+
+    await page.getByRole('link', { name: /Ukraine History Quiz/ }).click()
+    await page.waitForLoadState('networkidle')
+
+    await expect(page).toHaveURL('/quiz')
+    expect(await hasSeenGuestContent(page)).toBe(false)
+  })
+
+  GUEST_ONLY_PATHS.forEach((guestPath) => {
+    test(`opening ${guestPath} goes straight to /quiz`, async ({ page }) => {
+      await gotoHydrated(page, guestPath)
+
+      await expect(page).toHaveURL('/quiz')
+      expect(await hasSeenGuestContent(page)).toBe(false)
+    })
+
+    test(`the server redirects ${guestPath} to /quiz before rendering`, async ({ page }) => {
+      // page.request shares the browser context's session cookie
+      const guestPageResponse = await page.request.get(guestPath, { maxRedirects: 0 })
+
+      expect(guestPageResponse.status()).toBe(302)
+      expect(guestPageResponse.headers().location).toBe('/quiz')
+    })
+  })
+})

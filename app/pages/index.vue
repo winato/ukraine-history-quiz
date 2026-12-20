@@ -3,10 +3,7 @@
     <div class="landing__bg" />
 
     <header class="landing__header">
-      <div class="landing__logo">
-        <span class="landing__flag">🇺🇦</span>
-        <span class="landing__brand">Ukraine History Quiz</span>
-      </div>
+      <AppLogo />
     </header>
 
     <main class="landing__main">
@@ -81,15 +78,7 @@
 </template>
 
 <script setup lang="ts">
-definePageMeta({ auth: false })
-
-const { status } = useAuth()
-
-watchEffect(() => {
-  if (status.value === 'authenticated') {
-    navigateTo('/quiz')
-  }
-})
+definePageMeta({ auth: false, middleware: 'guest' })
 </script>
 
 <style lang="scss" scoped>
@@ -116,23 +105,6 @@ watchEffect(() => {
     max-width: 1200px;
     margin: 0 auto;
     padding: 1.5rem 2rem;
-  }
-
-  &__logo {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-  }
-
-  &__flag {
-    font-size: 1.5rem;
-  }
-
-  &__brand {
-    font-size: 1.1rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: #1e40af;
   }
 
   &__main {

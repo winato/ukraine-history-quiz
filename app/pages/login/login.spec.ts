@@ -1,21 +1,16 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { nextTick, ref } from 'vue'
 
 const mockPush = vi.fn()
-const mockReplace = vi.fn()
 const mockSignIn = vi.fn()
 
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: mockPush, replace: mockReplace }),
+  useRouter: () => ({ push: mockPush }),
 }))
 
 vi.stubGlobal('definePageMeta', vi.fn())
-const authStatus = ref('unauthenticated')
-
 vi.stubGlobal('useAuth', () => ({
   signIn: mockSignIn,
-  status: authStatus,
 }))
 
 import LoginPage from './index.vue'
@@ -23,14 +18,13 @@ import LoginPage from './index.vue'
 const mountPage = () =>
   mount(LoginPage, {
     global: {
-      stubs: { NuxtLink: { template: '<a><slot /></a>' } },
+      stubs: { NuxtLink: { template: '<a><slot /></a>' }, AppLogo: true },
     },
   })
 
 describe('LoginPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    authStatus.value = 'unauthenticated'
     mockSignIn.mockResolvedValue({ error: null })
   })
 
@@ -130,20 +124,5 @@ describe('LoginPage', () => {
     await flushPromises()
 
     expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined()
-  })
-
-  it('redirects an already authenticated user to /quiz', () => {
-    authStatus.value = 'authenticated'
-    mountPage()
-    expect(mockReplace).toHaveBeenCalledWith('/quiz')
-  })
-
-  it('redirects to /quiz when the user becomes authenticated', async () => {
-    mountPage()
-    expect(mockReplace).not.toHaveBeenCalled()
-
-    authStatus.value = 'authenticated'
-    await nextTick()
-    expect(mockReplace).toHaveBeenCalledWith('/quiz')
   })
 })

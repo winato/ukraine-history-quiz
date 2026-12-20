@@ -4,10 +4,9 @@
 
     <div class="auth-page__card">
       <div class="auth-page__header">
-        <NuxtLink to="/" class="auth-page__logo">
-          <span class="auth-page__flag">🇺🇦</span>
-          <span class="auth-page__brand">Ukraine History Quiz</span>
-        </NuxtLink>
+        <div class="auth-page__logo">
+          <AppLogo />
+        </div>
         <h1 class="auth-page__title">Створити акаунт</h1>
         <p class="auth-page__subtitle">Почніть готуватись до НМТ вже сьогодні</p>
       </div>
@@ -74,7 +73,7 @@ import { registerUser } from '~/api/generated/endpoints'
 import type { RegisterForm } from './register.types'
 import { extractRegisterErrorMessage } from './register.utils'
 
-definePageMeta({ auth: false })
+definePageMeta({ auth: false, middleware: 'guest' })
 
 const form = reactive<RegisterForm>({ email: '', password: '', confirmPassword: '' })
 const errorMessage = ref('')
@@ -136,21 +135,7 @@ const handleRegister = async (): Promise<void> => {
   }
 
   &__logo {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
     margin-bottom: 1.25rem;
-    text-decoration: none;
-  }
-
-  &__flag {
-    font-size: 1.5rem;
-  }
-
-  &__brand {
-    font-size: 1rem;
-    font-weight: 700;
-    color: #1e40af;
   }
 
   &__title {
