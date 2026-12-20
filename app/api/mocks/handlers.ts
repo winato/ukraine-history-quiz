@@ -8,17 +8,26 @@ import {
   getStartTestAttemptResponseMock,
   getTestsMock,
 } from '~/api/generated/endpoints/tests/tests.msw'
-import type { TestAttemptPage, TestAttemptSession } from '~/api/generated/model'
+import type { AttemptMode, StartTestAttemptPayload, TestAttemptPage, TestAttemptSession } from '~/api/generated/model'
 
 const MOCK_QUIZ_DURATION_MILLISECONDS = 600_000
 const MOCK_HISTORY_PAGE_COUNT = 3
 const MOCK_HISTORY_PAGE_SIZE = 10
 
+const readRequestedMode = async (request: Request): Promise<AttemptMode> => {
+  // The client sends no body for a default attempt
+  const bodyText = await request.text()
+  if (bodyText === '') return 'random'
+  const startPayload = JSON.parse(bodyText) as StartTestAttemptPayload
+  return startPayload.mode ?? 'random'
+}
+
 // Generated random dates would give the attempt a deadline in the past or days ahead, and generated saved
 // answers point at question ids that aren't in the attempt: a fresh, coherent attempt instead
-const buildFreshAttemptSession = (): TestAttemptSession => {
+const buildFreshAttemptSession = async ({ request }: { readonly request: Request }): Promise<TestAttemptSession> => {
   const now = new Date()
   return getStartTestAttemptResponseMock({
+    mode: await readRequestedMode(request),
     savedAnswers: [],
     startedAt: now.toISOString(),
     expiresAt: new Date(now.getTime() + MOCK_QUIZ_DURATION_MILLISECONDS).toISOString(),

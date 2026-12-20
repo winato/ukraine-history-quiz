@@ -1,10 +1,12 @@
 import { useQueryClient } from '@tanstack/vue-query'
-import type { MaybeRefOrGetter } from 'vue'
+import { toValue, type MaybeRefOrGetter } from 'vue'
 import {
+  getGetMistakesSummaryQueryKey,
   getGetTestAttemptQueryKey,
   getListTestAttemptsInfiniteQueryKey,
   useCreateGuestSession as useCreateGuestSessionMutation,
   useDeleteTestAttempt as useDeleteTestAttemptMutation,
+  useGetMistakesSummary,
   useGetTestAttempt,
   useListTestAttemptsInfinite,
   useSaveTestAnswer as useSaveTestAnswerMutation,
@@ -13,7 +15,7 @@ import {
 } from '~/api/generated/endpoints'
 import type { ErrorType } from '~/api/fetcher'
 import type { ErrorResponse, TestAttemptPage, TestAttemptSummary } from '~/api/generated/model'
-import type { GetTestAttemptQueryResult } from '~/api/generated/endpoints'
+import type { GetMistakesSummaryQueryResult, GetTestAttemptQueryResult } from '~/api/generated/endpoints'
 
 // Thin layer over the orval-generated hooks: it only adds caching policy and cache updates,
 // while request/response types come from the API contract
@@ -54,6 +56,17 @@ export const useTestAttemptDetail = (
 ): ReturnType<typeof useGetTestAttempt<GetTestAttemptQueryResult>> =>
   useGetTestAttempt<GetTestAttemptQueryResult>(attemptId)
 
+/**
+ * How many questions the user currently gets wrong. User-only on the server: pass `isEnabled` false for a guest.
+ * Refetched after a submit or delete, which are the only changes to it.
+ */
+export const useMistakesSummary = (
+  isEnabled: MaybeRefOrGetter<boolean> = true,
+): ReturnType<typeof useGetMistakesSummary<GetMistakesSummaryQueryResult, ApiError>> =>
+  useGetMistakesSummary<GetMistakesSummaryQueryResult, ApiError>({
+    query: { staleTime: 30_000, enabled: (): boolean => toValue(isEnabled) },
+  })
+
 export const useSubmitTest = (): ReturnType<typeof useSubmitTestMutation<ApiError>> => {
   const queryClient = useQueryClient()
 
@@ -63,6 +76,7 @@ export const useSubmitTest = (): ReturnType<typeof useSubmitTestMutation<ApiErro
         // Invalidate history so it re-fetches (every loaded page) after a new attempt is saved; not awaited
         // so the mutation resolves right away
         void queryClient.invalidateQueries({ queryKey: getListTestAttemptsInfiniteQueryKey(), exact: true })
+        void queryClient.invalidateQueries({ queryKey: getGetMistakesSummaryQueryKey(), exact: true })
       },
     },
   })
@@ -85,6 +99,8 @@ export const useDeleteTestAttempt = (): ReturnType<typeof useDeleteTestAttemptMu
         )
         queryClient.removeQueries({ queryKey: getGetTestAttemptQueryKey(attemptId), exact: true })
         void queryClient.invalidateQueries({ queryKey: getListTestAttemptsInfiniteQueryKey(), exact: true })
+        // Mistakes are recomputed from the attempts that remain
+        void queryClient.invalidateQueries({ queryKey: getGetMistakesSummaryQueryKey(), exact: true })
       },
     },
   })

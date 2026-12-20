@@ -1,8 +1,8 @@
 import mongoose, { type Document, type Model, Schema } from 'mongoose'
 // Relative import: models are also loaded by tsx scripts (seed, e2e setup) that don't know Nuxt aliases
-import { FINISH_REASONS, type FinishReason } from '../../shared/contract/tests'
+import { ATTEMPT_MODES, FINISH_REASONS, type AttemptMode, type FinishReason } from '../../shared/contract/tests'
 
-export type { FinishReason }
+export type { AttemptMode, FinishReason }
 
 export const ATTEMPT_STATUSES = ['in_progress', 'completed'] as const
 
@@ -26,6 +26,8 @@ export interface TestAttemptRecord {
   guestId?: string
   status?: AttemptStatus
   finishReason?: FinishReason
+  // Absent on attempts saved before modes existed: those are `random`
+  mode?: AttemptMode
   questionIds?: Array<mongoose.Types.ObjectId>
   startedAt?: Date
   expiresAt?: Date
@@ -52,6 +54,7 @@ const testAttemptSchema = new Schema<TestAttemptDocument>(
     guestId: { type: String },
     status: { type: String, enum: [...ATTEMPT_STATUSES], required: true },
     finishReason: { type: String, enum: [...FINISH_REASONS] },
+    mode: { type: String, enum: [...ATTEMPT_MODES] },
     questionIds: { type: [{ type: Schema.Types.ObjectId, ref: 'Question' }], required: true },
     startedAt: { type: Date, required: true },
     // Set once at creation and never extended: the deadline can't be moved by the client

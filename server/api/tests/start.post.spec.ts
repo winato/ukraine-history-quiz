@@ -9,6 +9,7 @@ import {
   fakeTestAttemptModel,
   getFakeAttempts,
   insertFakeAttempt,
+  insertFakeCompletedAttempt,
   resetFakeModels,
 } from '~~/tests/unit/server/fake-models'
 
@@ -70,7 +71,8 @@ describe('POST /api/tests/start', () => {
     })
 
     const [storedAttempt] = getFakeAttempts()
-    expect(storedAttempt).toMatchObject({ status: 'in_progress', userId: USER_ID })
+    expect(session.mode).toBe('random')
+    expect(storedAttempt).toMatchObject({ status: 'in_progress', userId: USER_ID, mode: 'random' })
     expect(storedAttempt?.questionIds?.map(String)).toEqual(session.questions.map((question) => question.id))
   })
 
@@ -150,5 +152,121 @@ describe('POST /api/tests/start', () => {
   it('rethrows other database errors', async () => {
     fakeTestAttemptModel.create.mockRejectedValueOnce(new Error('connection lost'))
     await expect(startTestAttemptHandler(FAKE_EVENT)).rejects.toThrow('connection lost')
+  })
+
+  describe('mistakes mode', () => {
+    const requestMistakesMode = (): void => {
+      nitroGlobals.readBody.mockResolvedValueOnce({ mode: 'mistakes' })
+    }
+
+    const insertMistakes = (mistakeCount: number): void => {
+      insertFakeCompletedAttempt(
+        USER_ID,
+        secondsFromNow(-3600),
+        QUESTIONS.map((question, questionIndex) => ({ question, isCorrect: questionIndex < mistakeCount ? false : true })),
+      )
+    }
+
+    const issuedIdsOf = (session: { readonly questions: ReadonlyArray<{ readonly id: string }> }): Array<string> =>
+      session.questions.map((question) => question.id)
+
+    it('issues only the mistakes, with a time limit scaled to their number', async () => {
+      insertMistakes(3)
+      requestMistakesMode()
+
+      const session = await startTestAttemptHandler(FAKE_EVENT)
+
+      expect(strictSessionSchema.safeParse(session).error?.issues).toBeUndefined()
+      expect(issuedIdsOf(session).toSorted()).toEqual(
+        QUESTIONS.slice(0, 3).map((question) => question._id.toString()).toSorted(),
+      )
+      expect(session.mode).toBe('mistakes')
+      expect(session.expiresAt).toBe(secondsFromNow(180).toISOString())
+      expect(getFakeAttempts().find((attempt) => attempt.status === 'in_progress')).toMatchObject({ mode: 'mistakes' })
+    })
+
+    it('caps the attempt at 10 questions', async () => {
+      insertMistakes(12)
+      requestMistakesMode()
+
+      const session = await startTestAttemptHandler(FAKE_EVENT)
+
+      expect(session.questions).toHaveLength(10)
+      expect(session.expiresAt).toBe(secondsFromNow(600).toISOString())
+    })
+
+    it('responds with 422 when there are no mistakes', async () => {
+      insertMistakes(0)
+      requestMistakesMode()
+
+      await expect(startTestAttemptHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 422 })
+      expect(getFakeAttempts().filter((attempt) => attempt.status === 'in_progress')).toHaveLength(0)
+    })
+
+    describe('with an active attempt', () => {
+      const insertActiveRandomAttempt = () =>
+        insertFakeAttempt({
+          userId: USER_ID,
+          status: 'in_progress',
+          questionIds: QUESTIONS.slice(0, 10).map((question) => question._id),
+          startedAt: secondsFromNow(-60),
+          expiresAt: secondsFromNow(540),
+          answers: [{ questionId: QUESTIONS[0]!._id, selectedOptionIndex: 0 }],
+        })
+
+      it.each([
+        ['omitted', undefined],
+        ['the same', { mode: 'random' }],
+      ])('resumes it when the mode is %s', async (_modeCase, requestBody) => {
+        const activeAttempt = insertActiveRandomAttempt()
+        nitroGlobals.readBody.mockResolvedValueOnce(requestBody)
+
+        const session = await startTestAttemptHandler(FAKE_EVENT)
+
+        expect(session).toMatchObject({ id: activeAttempt._id.toString(), mode: 'random' })
+      })
+
+      it('responds with 409 to another mode and keeps it in progress', async () => {
+        insertMistakes(3)
+        const activeAttempt = insertActiveRandomAttempt()
+        requestMistakesMode()
+
+        await expect(startTestAttemptHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 409 })
+        expect(getFakeAttempts().find((attempt) => attempt._id.equals(activeAttempt._id))?.status).toBe('in_progress')
+      })
+
+      it('grades it from its saved answers and starts the requested mode with finishActiveAttempt', async () => {
+        insertMistakes(3)
+        const activeAttempt = insertActiveRandomAttempt()
+        nitroGlobals.readBody.mockResolvedValueOnce({ mode: 'mistakes', finishActiveAttempt: true })
+
+        const session = await startTestAttemptHandler(FAKE_EVENT)
+
+        expect(session.mode).toBe('mistakes')
+        expect(session.id).not.toBe(activeAttempt._id.toString())
+        expect(getFakeAttempts().find((attempt) => attempt._id.equals(activeAttempt._id))).toMatchObject({
+          status: 'completed',
+          finishReason: 'submitted',
+          score: 1,
+          totalQuestions: 10,
+          completedAt: NOW,
+        })
+      })
+    })
+
+    it('treats an empty body as random mode', async () => {
+      insertMistakes(3)
+      nitroGlobals.readBody.mockResolvedValueOnce({})
+
+      const session = await startTestAttemptHandler(FAKE_EVENT)
+
+      expect(session.mode).toBe('random')
+      expect(session.questions).toHaveLength(10)
+    })
+
+    it('rejects an unknown mode with 400', async () => {
+      nitroGlobals.readBody.mockResolvedValueOnce({ mode: 'hardest' })
+      await expect(startTestAttemptHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 400 })
+    })
   })
 })

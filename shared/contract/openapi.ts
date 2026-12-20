@@ -3,7 +3,9 @@ import type { ZodOpenApiResponseObject } from 'zod-openapi'
 import type { ZodType } from 'zod'
 import { errorResponseSchema } from './common'
 import {
+  mistakesSummarySchema,
   saveTestAnswerPayloadSchema,
+  startTestAttemptPayloadSchema,
   submitTestPayloadSchema,
   submitTestResultSchema,
   testAttemptDetailSchema,
@@ -61,17 +63,39 @@ export const openApiDocument = createDocument({
       post: {
         operationId: 'startTestAttempt',
         tags: ['tests'],
-        summary: 'Start a test attempt with 10 random questions, or resume the active one',
+        summary: 'Start a test attempt with 10 questions, or resume the active one',
         description:
-          'A user or guest has at most one active attempt. The deadline is set once, at creation, and is never ' +
-          'extended. A guest (cookie from `POST /api/guest/session`) gets one attempt: once it is completed, ' +
-          'further starts answer 403.',
+          'A user or guest has at most one active attempt. It is resumed when `mode` is omitted or matches; an ' +
+          'active attempt in another mode answers 409 unless `finishActiveAttempt` is set, which grades it from ' +
+          'its saved answers first. `random` issues 10 random questions; `mistakes` issues up to 10 of the ' +
+          'questions whose latest answer was incorrect. ' +
+          'The time limit is the full duration for 10 questions and proportionally less for fewer. The deadline ' +
+          'is set once, at creation, and is never extended. A guest (cookie from `POST /api/guest/session`) gets ' +
+          'one attempt: once it is completed, further starts answer 403.',
+        requestBody: {
+          required: false,
+          content: { 'application/json': { schema: startTestAttemptPayloadSchema } },
+        },
         responses: {
           200: jsonResponse('The active attempt, resumed with its saved answers', testAttemptSessionSchema),
           201: jsonResponse('A new attempt', testAttemptSessionSchema),
           401: UNAUTHORIZED_OR_GUEST,
+          400: errorResponse('Invalid body'),
           403: errorResponse('Guest already completed an attempt: `message` asks to register'),
+          409: errorResponse('An active attempt in another mode; resend with `finishActiveAttempt` to replace it'),
+          422: errorResponse('`mode: mistakes` but there are no mistakes'),
           503: errorResponse('No questions available'),
+        },
+      },
+    },
+    '/api/tests/mistakes/summary': {
+      get: {
+        operationId: 'getMistakesSummary',
+        tags: ['tests'],
+        summary: 'Count the questions whose latest answer in a completed attempt was incorrect',
+        responses: {
+          200: jsonResponse('Number of current mistakes', mistakesSummarySchema),
+          401: UNAUTHORIZED,
         },
       },
     },

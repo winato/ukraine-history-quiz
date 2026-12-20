@@ -77,8 +77,18 @@
         "tags": [
           "tests"
         ],
-        "summary": "Start a test attempt with 10 random questions, or resume the active one",
-        "description": "A user or guest has at most one active attempt. The deadline is set once, at creation, and is never extended. A guest (cookie from `POST /api/guest/session`) gets one attempt: once it is completed, further starts answer 403.",
+        "summary": "Start a test attempt with 10 questions, or resume the active one",
+        "description": "A user or guest has at most one active attempt. It is resumed when `mode` is omitted or matches; an active attempt in another mode answers 409 unless `finishActiveAttempt` is set, which grades it from its saved answers first. `random` issues 10 random questions; `mistakes` issues up to 10 of the questions whose latest answer was incorrect. The time limit is the full duration for 10 questions and proportionally less for fewer. The deadline is set once, at creation, and is never extended. A guest (cookie from `POST /api/guest/session`) gets one attempt: once it is completed, further starts answer 403.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartTestAttemptPayload"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The active attempt, resumed with its saved answers",
@@ -96,6 +106,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TestAttemptSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -120,8 +140,59 @@
               }
             }
           },
+          "409": {
+            "description": "An active attempt in another mode; resend with `finishActiveAttempt` to replace it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`mode: mistakes` but there are no mistakes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "503": {
             "description": "No questions available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tests/mistakes/summary": {
+      "get": {
+        "operationId": "getMistakesSummary",
+        "tags": [
+          "tests"
+        ],
+        "summary": "Count the questions whose latest answer in a completed attempt was incorrect",
+        "responses": {
+          "200": {
+            "description": "Number of current mistakes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MistakesSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No user session (a guest cookie is not enough)",
             "content": {
               "application/json": {
                 "schema": {
@@ -514,6 +585,27 @@
   },
   "components": {
     "schemas": {
+      "StartTestAttemptPayload": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "description": "Defaults to `random`. Omitted, the active attempt is resumed whatever its mode; given, an active attempt in another mode is a 409",
+            "$ref": "#/components/schemas/AttemptMode"
+          },
+          "finishActiveAttempt": {
+            "description": "Grade an active attempt in another mode from its saved answers, then start",
+            "type": "boolean"
+          }
+        }
+      },
+      "AttemptMode": {
+        "type": "string",
+        "enum": [
+          "random",
+          "mistakes"
+        ],
+        "description": "`mistakes`: only questions whose latest answer was incorrect"
+      },
       "AttemptAnswer": {
         "type": "object",
         "properties": {
@@ -624,6 +716,9 @@
           "finishReason": {
             "$ref": "#/components/schemas/FinishReason"
           },
+          "mode": {
+            "$ref": "#/components/schemas/AttemptMode"
+          },
           "startedAt": {
             "type": "string",
             "format": "date-time",
@@ -641,6 +736,7 @@
           "totalQuestions",
           "percentage",
           "finishReason",
+          "mode",
           "completedAt"
         ],
         "additionalProperties": false
@@ -696,6 +792,9 @@
               "$ref": "#/components/schemas/SavedAnswer"
             }
           },
+          "mode": {
+            "$ref": "#/components/schemas/AttemptMode"
+          },
           "startedAt": {
             "type": "string",
             "format": "date-time",
@@ -716,6 +815,7 @@
           "id",
           "questions",
           "savedAnswers",
+          "mode",
           "startedAt",
           "expiresAt",
           "serverNow"
@@ -801,6 +901,21 @@
         ],
         "additionalProperties": false
       },
+      "MistakesSummary": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Questions whose latest answer was incorrect"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "additionalProperties": false
+      },
       "TestAttemptDetail": {
         "type": "object",
         "properties": {
@@ -828,6 +943,9 @@
           "finishReason": {
             "$ref": "#/components/schemas/FinishReason"
           },
+          "mode": {
+            "$ref": "#/components/schemas/AttemptMode"
+          },
           "startedAt": {
             "type": "string",
             "format": "date-time",
@@ -851,6 +969,7 @@
           "totalQuestions",
           "percentage",
           "finishReason",
+          "mode",
           "completedAt",
           "answers"
         ],
@@ -934,6 +1053,9 @@
           "finishReason": {
             "$ref": "#/components/schemas/FinishReason"
           },
+          "mode": {
+            "$ref": "#/components/schemas/AttemptMode"
+          },
           "startedAt": {
             "type": "string",
             "format": "date-time",
@@ -945,7 +1067,8 @@
           "score",
           "totalQuestions",
           "percentage",
-          "finishReason"
+          "finishReason",
+          "mode"
         ],
         "additionalProperties": false
       },

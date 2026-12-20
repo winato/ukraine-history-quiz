@@ -27,6 +27,19 @@
         callback-path="/quiz"
       />
 
+      <div v-else-if="hasNoMistakes" class="quiz__notice">
+        <p class="quiz__notice-text">Помилок немає: усі питання, на які ви відповіли неправильно, вже виправлено.</p>
+        <NuxtLink v-if="!isGuest" to="/quiz" class="quiz__notice-link">До ваших тестів</NuxtLink>
+      </div>
+
+      <ActiveAttemptChoice
+        v-else-if="hasActiveAttemptConflict"
+        :active-mode="activeAttemptMode"
+        :is-pending="isStartPending"
+        @continue-active="continueActiveAttempt"
+        @finish-active="finishActiveAndStart"
+      />
+
       <div v-else-if="isError" class="quiz__error">
         Не вдалося завантажити питання. Поверніться назад і спробуйте знову.
       </div>
@@ -71,19 +84,29 @@
 
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAttemptSubmit } from '~/composables/useAttemptSubmit'
 import { useCountdown } from '~/composables/useCountdown'
 import { useQuizProgress } from '~/composables/useQuizProgress'
 import { useCreateGuestSession, useSaveTestAnswer, useStartTestAttempt } from '~/composables/useQuiz'
-import type { SubmitTestResult, TestAttemptSession } from '~/api/generated/model'
+import type { AttemptMode, SubmitTestResult, TestAttemptSession } from '~/api/generated/model'
 
 definePageMeta({ middleware: 'auth-or-guest', title: 'Тест' })
 
+const route = useRoute()
 const router = useRouter()
 
+// Anything but `mistakes` (absent, mistyped) starts the default random attempt
+const requestedMode: AttemptMode = route.query.mode === 'mistakes' ? 'mistakes' : 'random'
+
 const { status } = useAuth()
-const { mutate: startTestAttempt, data: attemptSession, isError: hasStartFailed, error: startError } = useStartTestAttempt()
+const {
+  mutate: startTestAttempt,
+  data: attemptSession,
+  isError: hasStartFailed,
+  error: startError,
+  isPending: isStartPending,
+} = useStartTestAttempt()
 const { mutateAsync: createGuestSession, isError: hasGuestSessionFailed, error: guestSessionError } = useCreateGuestSession()
 const { mutate: saveTestAnswer } = useSaveTestAnswer()
 const { remainingSeconds, isExpired, start: startCountdown, stop: stopCountdown } = useCountdown()
@@ -97,6 +120,8 @@ const TOO_MANY_REQUESTS_TEXT = 'Спробуйте пізніше або зар�
 const GUEST_LIMIT_STATUS = 403
 const TOO_MANY_REQUESTS_STATUS = 429
 const ALREADY_SIGNED_IN_STATUS = 409
+const NO_MISTAKES_STATUS = 422
+const ACTIVE_ATTEMPT_IN_OTHER_MODE_STATUS = 409
 
 // The guest cookie is httpOnly, so the client can't tell if it has one: the session call reuses a valid cookie.
 // 409 means a user session appeared meanwhile, which is fine to start with
@@ -112,7 +137,7 @@ const ensureGuestSession = async (): Promise<boolean> => {
 // Started on the client only: the server creates (or resumes) the attempt, so SSR must not trigger it
 onMounted(async (): Promise<void> => {
   if (isGuest.value && !(await ensureGuestSession())) return
-  startTestAttempt()
+  startTestAttempt({ data: { mode: requestedMode } })
 })
 
 // Limit reached or too many guest sessions: the visitor is invited to register instead of seeing a load error
@@ -126,6 +151,34 @@ const guestPrompt = computed((): { readonly title: string; readonly text: string
   }
   return null
 })
+
+// Reached by a stale link or a second tab: the dashboard only offers mistakes mode when there are some
+const hasNoMistakes = computed(
+  (): boolean => hasStartFailed.value && startError.value?.status === NO_MISTAKES_STATUS,
+)
+
+// An attempt of the other kind is in progress: the user decides whether to go back to it or end it
+const hasActiveAttemptConflict = computed(
+  (): boolean => hasStartFailed.value && startError.value?.status === ACTIVE_ATTEMPT_IN_OTHER_MODE_STATUS,
+)
+const activeAttemptMode: AttemptMode = requestedMode === 'mistakes' ? 'random' : 'mistakes'
+
+const continueActiveAttempt = (): void => {
+  // Without a mode the server resumes whatever is active
+  startTestAttempt(
+    { data: {} },
+    {
+      onSuccess: async (session: TestAttemptSession): Promise<void> => {
+        // So a reload resumes it instead of asking again
+        await router.replace({ query: session.mode === 'mistakes' ? { mode: 'mistakes' } : {} })
+      },
+    },
+  )
+}
+
+const finishActiveAndStart = (): void => {
+  startTestAttempt({ data: { mode: requestedMode, finishActiveAttempt: true } })
+}
 
 const questions = computed(() => attemptSession.value?.questions)
 const isError = computed((): boolean => hasStartFailed.value || hasGuestSessionFailed.value)
@@ -154,9 +207,13 @@ const {
 // a question number would flash even for a guest who is about to get the "already tried" prompt
 const headerLabel = computed((): string => {
   if (guestPrompt.value) return 'Пробний тест'
+  if (hasNoMistakes.value) return 'Робота над помилками'
+  if (hasActiveAttemptConflict.value) return 'Незавершений тест'
   if (isError.value) return 'Тест недоступний'
-  if (!questions.value) return 'Завантаження…'
-  return `Питання ${currentQuestionIndex.value + 1} із ${questions.value.length}`
+  if (!attemptSession.value || !questions.value) return 'Завантаження…'
+  const progressLabel = `Питання ${currentQuestionIndex.value + 1} із ${questions.value.length}`
+  // The session's mode, not the requested one: a resumed attempt keeps the mode it was started in
+  return attemptSession.value.mode === 'mistakes' ? `Помилки · ${progressLabel}` : progressLabel
 })
 
 // `expiresAt - serverNow` cancels out the device's clock offset. Counted from receipt, the client reaches
@@ -272,6 +329,29 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
 
   &__error {
     @include load-error;
+  }
+
+  &__notice {
+    padding: 2rem;
+    text-align: center;
+    background: $color-surface;
+    border-radius: $radius-xl;
+    box-shadow: $shadow-sm;
+  }
+
+  &__notice-text {
+    margin: 0 0 1rem;
+    font-size: 0.95rem;
+    color: $color-text-body;
+  }
+
+  &__notice-link {
+    display: inline-flex;
+    padding: 0.65rem 1.4rem;
+    font-size: 0.9rem;
+    text-decoration: none;
+
+    @include button-primary;
   }
 }
 </style>

@@ -2,6 +2,7 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ref } from 'vue'
 import type { QuestionResponse, SavedAnswer, TestAttemptSession } from '~/api/generated/model'
+import ActiveAttemptChoice from '~/components/ActiveAttemptChoice/ActiveAttemptChoice.vue'
 import GuestRegisterPrompt from '~/components/GuestRegisterPrompt/GuestRegisterPrompt.vue'
 import QuizNav from '~/components/QuizNav/QuizNav.vue'
 import QuizQuestionCard from '~/components/QuizQuestionCard/QuizQuestionCard.vue'
@@ -50,6 +51,7 @@ const buildAttemptSession = (
   id: ATTEMPT_ID,
   questions,
   savedAnswers,
+  mode: 'random',
   startedAt: '2026-03-01T10:00:00.000Z',
   expiresAt: '2026-03-01T10:10:00.000Z',
   serverNow: '2026-03-01T10:00:00.000Z',
@@ -69,15 +71,26 @@ const setQuestions = (questions: Array<QuestionResponse> | undefined): void => {
   attemptSession.value = questions ? buildAttemptSession(questions) : undefined
 }
 const mockRouterPush = vi.fn()
+const mockRouterReplace = vi.fn()
+const isStartPending = ref(false)
 const guestSessionIsError = ref(false)
 const guestSessionError = ref<unknown>(null)
 
+const routeQuery = ref<Record<string, string>>({})
+
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: mockRouterPush }),
+  useRouter: () => ({ push: mockRouterPush, replace: mockRouterReplace }),
+  useRoute: () => ({ query: routeQuery.value }),
 }))
 
 vi.mock('~/composables/useQuiz', () => ({
-  useStartTestAttempt: () => ({ mutate: mockStartTestAttempt, data: attemptSession, isError, error: startError }),
+  useStartTestAttempt: () => ({
+    mutate: mockStartTestAttempt,
+    data: attemptSession,
+    isError,
+    error: startError,
+    isPending: isStartPending,
+  }),
   useCreateGuestSession: () => ({
     mutateAsync: mockCreateGuestSession,
     isError: guestSessionIsError,
@@ -96,7 +109,7 @@ enableAutoUnmount(afterEach)
 const mountPage = () =>
   mount(QuizTakePage, {
     global: {
-      components: { GuestRegisterPrompt, QuizNav, QuizQuestionCard, QuizTimeUpNotice, QuizTimer, QuizTrack },
+      components: { ActiveAttemptChoice, GuestRegisterPrompt, QuizNav, QuizQuestionCard, QuizTimeUpNotice, QuizTimer, QuizTrack },
       stubs: {
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
         AppHeader: { template: '<header><slot name="left" /><slot name="right" /></header>' },
@@ -125,6 +138,7 @@ describe('QuizTakePage', () => {
     guestSessionIsError.value = false
     guestSessionError.value = null
     authStatus.value = 'authenticated'
+    routeQuery.value = {}
     mockCreateGuestSession.mockResolvedValue({ expiresAt: '2026-03-08T10:00:00.000Z' })
     isSubmitting.value = false
     mockSubmitTest.mockResolvedValue({ id: 'attempt-1' })
@@ -134,9 +148,86 @@ describe('QuizTakePage', () => {
     vi.useRealTimers()
   })
 
-  it('starts or resumes the attempt on mount', () => {
+  it('starts or resumes a random attempt on mount', () => {
     mountPage()
-    expect(mockStartTestAttempt).toHaveBeenCalledOnce()
+    expect(mockStartTestAttempt).toHaveBeenCalledExactlyOnceWith({ data: { mode: 'random' } })
+  })
+
+  describe('with an active attempt in the other mode (409)', () => {
+    beforeEach(() => {
+      routeQuery.value = { mode: 'mistakes' }
+      setQuestions(undefined)
+      isError.value = true
+      startError.value = { status: 409 }
+      isStartPending.value = false
+    })
+
+    const clickChoice = async (wrapper: ReturnType<typeof mountPage>, label: string): Promise<void> => {
+      const button = wrapper.findAll('.active-attempt-choice button').find((candidate) => candidate.text() === label)
+      await button?.trigger('click')
+    }
+
+    it('asks what to do instead of showing a load error', () => {
+      const wrapper = mountPage()
+      expect(wrapper.find('.active-attempt-choice h2').text()).toBe('У вас є незавершений тест')
+      expect(wrapper.find('.quiz__error').exists()).toBe(false)
+      expect(wrapper.find('.quiz__progress-label').text()).toBe('Незавершений тест')
+    })
+
+    it('resumes the active attempt without a mode and updates the URL to its mode', async () => {
+      const wrapper = mountPage()
+      mockStartTestAttempt.mockClear()
+
+      await clickChoice(wrapper, 'Продовжити незавершений')
+
+      expect(mockStartTestAttempt).toHaveBeenCalledExactlyOnceWith({ data: {} }, expect.any(Object))
+      const [, { onSuccess }] = mockStartTestAttempt.mock.calls[0]!
+      await onSuccess(buildAttemptSession(QUESTIONS))
+      expect(mockRouterReplace).toHaveBeenCalledWith({ query: {} })
+    })
+
+    it('finishes the active attempt and starts the requested mode', async () => {
+      const wrapper = mountPage()
+      mockStartTestAttempt.mockClear()
+
+      await clickChoice(wrapper, 'Завершити й почати новий')
+
+      expect(mockStartTestAttempt).toHaveBeenCalledExactlyOnceWith({
+        data: { mode: 'mistakes', finishActiveAttempt: true },
+      })
+    })
+  })
+
+  describe('mistakes mode', () => {
+    it('passes the mode from the route query to start', () => {
+      routeQuery.value = { mode: 'mistakes' }
+      mountPage()
+      expect(mockStartTestAttempt).toHaveBeenCalledExactlyOnceWith({ data: { mode: 'mistakes' } })
+    })
+
+    it('falls back to random for an unknown mode', () => {
+      routeQuery.value = { mode: 'hardest' }
+      mountPage()
+      expect(mockStartTestAttempt).toHaveBeenCalledExactlyOnceWith({ data: { mode: 'random' } })
+    })
+
+    it('labels the header from the session mode', () => {
+      attemptSession.value = { ...buildAttemptSession(QUESTIONS), mode: 'mistakes' }
+      const wrapper = mountPage()
+      expect(wrapper.find('.quiz__progress-label').text()).toBe(`Помилки · Питання 1 із ${QUESTIONS.length}`)
+    })
+
+    it('explains a 422 (no mistakes left) and links back to the dashboard', () => {
+      routeQuery.value = { mode: 'mistakes' }
+      setQuestions(undefined)
+      isError.value = true
+      startError.value = { status: 422 }
+      const wrapper = mountPage()
+
+      expect(wrapper.find('.quiz__notice-text').text()).toContain('Помилок немає')
+      expect(wrapper.find('.quiz__notice-link').attributes('href')).toBe('/quiz')
+      expect(wrapper.find('.quiz__error').exists()).toBe(false)
+    })
   })
 
   it('does not create a guest session for a signed-in user and shows the back link', () => {

@@ -3,8 +3,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 import AttemptFinishInfo from '~/components/AttemptFinishInfo/AttemptFinishInfo.vue'
 import ConfirmDialog from '~/components/ConfirmDialog/ConfirmDialog.vue'
+import AttemptModeBadge from '~/components/AttemptModeBadge/AttemptModeBadge.vue'
 import HistoryLoadMore from '~/components/HistoryLoadMore/HistoryLoadMore.vue'
-import type { TestAttemptSummary } from '~/api/generated/model'
+import MistakesPracticeButton from '~/components/MistakesPracticeButton/MistakesPracticeButton.vue'
+import type { MistakesSummary, TestAttemptSummary } from '~/api/generated/model'
 
 import QuizDashboardPage from './index.vue'
 
@@ -15,6 +17,8 @@ const isDeleting = ref(false)
 const hasNextPage = ref(false)
 const isFetchingNextPage = ref(false)
 const isFetchNextPageError = ref(false)
+const mistakesSummary = ref<MistakesSummary | undefined>(undefined)
+const hasMistakesSummaryFailed = ref(false)
 const mockSignOut = vi.fn()
 const mockDeleteAttempt = vi.fn()
 const mockFetchNextPage = vi.fn()
@@ -30,6 +34,7 @@ vi.mock('~/composables/useQuiz', () => ({
     fetchNextPage: mockFetchNextPage,
   }),
   useDeleteTestAttempt: () => ({ mutateAsync: mockDeleteAttempt, isPending: isDeleting }),
+  useMistakesSummary: () => ({ data: mistakesSummary, isError: hasMistakesSummaryFailed }),
 }))
 
 vi.stubGlobal('definePageMeta', vi.fn())
@@ -39,15 +44,15 @@ vi.stubGlobal('useAuth', () => ({
 }))
 
 const ATTEMPTS: Array<TestAttemptSummary> = [
-  { id: 'attempt-high', score: 17, totalQuestions: 20, percentage: 85, finishReason: 'submitted', completedAt: '2026-01-15T10:30:00.000Z' },
-  { id: 'attempt-mid', score: 12, totalQuestions: 20, percentage: 60, finishReason: 'submitted', completedAt: '2026-01-14T10:30:00.000Z' },
-  { id: 'attempt-low', score: 5, totalQuestions: 20, percentage: 25, finishReason: 'submitted', completedAt: '2026-01-13T10:30:00.000Z' },
+  { id: 'attempt-high', score: 17, totalQuestions: 20, percentage: 85, finishReason: 'submitted', mode: 'random', completedAt: '2026-01-15T10:30:00.000Z' },
+  { id: 'attempt-mid', score: 12, totalQuestions: 20, percentage: 60, finishReason: 'submitted', mode: 'random', completedAt: '2026-01-14T10:30:00.000Z' },
+  { id: 'attempt-low', score: 5, totalQuestions: 20, percentage: 25, finishReason: 'submitted', mode: 'random', completedAt: '2026-01-13T10:30:00.000Z' },
 ]
 
 const mountPage = () =>
   mount(QuizDashboardPage, {
     global: {
-      components: { AttemptFinishInfo, ConfirmDialog, HistoryLoadMore },
+      components: { AttemptFinishInfo, AttemptModeBadge, ConfirmDialog, HistoryLoadMore, MistakesPracticeButton },
       stubs: {
         Teleport: true,
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
@@ -67,6 +72,8 @@ describe('QuizDashboardPage', () => {
     hasNextPage.value = false
     isFetchingNextPage.value = false
     isFetchNextPageError.value = false
+    mistakesSummary.value = undefined
+    hasMistakesSummaryFailed.value = false
     mockFetchNextPage.mockResolvedValue(undefined)
     mockSignOut.mockResolvedValue(undefined)
     mockDeleteAttempt.mockResolvedValue(undefined)
@@ -167,11 +174,37 @@ describe('QuizDashboardPage', () => {
     expect(attemptLink.find('.dashboard__badge').classes()).toContain(expectedClass)
   })
 
+  describe('mistakes mode', () => {
+    it('links to a mistakes attempt with the current count', () => {
+      mistakesSummary.value = { count: 4 }
+      const mistakesLink = mountPage().find('[href="/quiz/take?mode=mistakes"]')
+      expect(mistakesLink.text()).toBe('Робота над помилками (4)')
+    })
+
+    it('disables the mistakes button with a hint when there are none', () => {
+      mistakesSummary.value = { count: 0 }
+      const wrapper = mountPage()
+      expect(wrapper.find('[href="/quiz/take?mode=mistakes"]').exists()).toBe(false)
+      expect(wrapper.find('.mistakes-practice__button').attributes('disabled')).toBeDefined()
+      expect(wrapper.find('.mistakes-practice__hint').exists()).toBe(true)
+    })
+
+    it('marks mistakes-mode attempts in the history', () => {
+      testHistory.value = [
+        { ...ATTEMPTS[0]!, id: 'attempt-mistakes', mode: 'mistakes' },
+        { ...ATTEMPTS[1]!, id: 'attempt-random' },
+      ]
+      const wrapper = mountPage()
+      expect(wrapper.find('[href="/quiz/results/attempt-mistakes"] .attempt-mode-badge').text()).toBe('Помилки')
+      expect(wrapper.find('[href="/quiz/results/attempt-random"] .attempt-mode-badge').exists()).toBe(false)
+    })
+  })
+
   describe('how an attempt ended', () => {
     const FINISHED_ATTEMPTS: Array<TestAttemptSummary> = [
-      { id: 'attempt-submitted', score: 8, totalQuestions: 10, percentage: 80, finishReason: 'submitted', startedAt: '2026-01-15T10:00:00.000Z', completedAt: '2026-01-15T10:04:12.000Z' },
-      { id: 'attempt-timeout', score: 3, totalQuestions: 10, percentage: 30, finishReason: 'timeout', startedAt: '2026-01-14T10:00:00.000Z', completedAt: '2026-01-14T10:10:00.000Z' },
-      { id: 'attempt-legacy', score: 5, totalQuestions: 10, percentage: 50, finishReason: 'submitted', completedAt: '2026-01-13T10:30:00.000Z' },
+      { id: 'attempt-submitted', score: 8, totalQuestions: 10, percentage: 80, finishReason: 'submitted', mode: 'random', startedAt: '2026-01-15T10:00:00.000Z', completedAt: '2026-01-15T10:04:12.000Z' },
+      { id: 'attempt-timeout', score: 3, totalQuestions: 10, percentage: 30, finishReason: 'timeout', mode: 'mistakes', startedAt: '2026-01-14T10:00:00.000Z', completedAt: '2026-01-14T10:10:00.000Z' },
+      { id: 'attempt-legacy', score: 5, totalQuestions: 10, percentage: 50, finishReason: 'submitted', mode: 'random', completedAt: '2026-01-13T10:30:00.000Z' },
     ]
 
     const attemptMeta = (wrapper: ReturnType<typeof mountPage>, attemptId: string) =>

@@ -4,6 +4,7 @@
  * Ukraine History Quiz API
  * OpenAPI spec version: 1.0.0
  */
+import type { AttemptMode } from './attemptMode';
 import type { QuestionResponse } from './questionResponse';
 import type { SavedAnswer } from './savedAnswer';
 
@@ -15,6 +16,7 @@ export interface TestAttemptSession {
   id: string;
   questions: QuestionResponse[];
   savedAnswers: SavedAnswer[];
+  mode: AttemptMode;
   startedAt: string;
   expiresAt: string;
   serverNow: string;

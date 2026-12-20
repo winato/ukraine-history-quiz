@@ -33,7 +33,7 @@ export type CompletedTestAttempt = TestAttemptRecord & Required<GradedFields>
 
 // Spelled out as a union, not derived via `typeof FIELDS[number]` from a `satisfies` literal: that pair of
 // constructs breaks Nitro's unimport scan, which then injects no auto-imports into this file
-type AttemptSummaryField = 'score' | 'totalQuestions' | 'completedAt' | 'startedAt' | 'finishReason'
+type AttemptSummaryField = 'score' | 'totalQuestions' | 'completedAt' | 'startedAt' | 'finishReason' | 'mode'
 
 /** Fields the history list reads: it skips `answers` and `questionIds`, the bulk of each document. */
 export const ATTEMPT_SUMMARY_FIELDS: ReadonlyArray<AttemptSummaryField> = [
@@ -42,6 +42,7 @@ export const ATTEMPT_SUMMARY_FIELDS: ReadonlyArray<AttemptSummaryField> = [
   'completedAt',
   'startedAt',
   'finishReason',
+  'mode',
 ]
 
 export type AttemptSummaryRecord = Pick<TestAttemptRecord, '_id' | AttemptSummaryField>
@@ -62,6 +63,10 @@ interface CompleteAttemptInput {
 }
 
 export const getQuizDurationSeconds = (): number => Number(useRuntimeConfig().quizDurationSeconds)
+
+/** The full duration is for `QUIZ_QUESTION_COUNT` questions: fewer questions keep the same pace per question. */
+export const getAttemptDurationSeconds = (questionCount: number): number =>
+  Math.ceil((getQuizDurationSeconds() * questionCount) / QUIZ_QUESTION_COUNT)
 
 export const addSeconds = (date: Date, seconds: number): Date =>
   new Date(date.getTime() + seconds * MILLISECONDS_PER_SECOND)
@@ -220,6 +225,7 @@ export const toTestAttemptSession = (
   id: attempt._id.toString(),
   questions: questions.map(toQuestionResponse),
   savedAnswers: attempt.answers.map(toSavedAnswer),
+  mode: attempt.mode ?? 'random',
   startedAt: attempt.startedAt.toISOString(),
   expiresAt: attempt.expiresAt.toISOString(),
   serverNow: now.toISOString(),
@@ -232,6 +238,7 @@ export const toSubmitTestResult = (attempt: AttemptResult): SubmitTestResult => 
   percentage: toPercentage(attempt.score, attempt.totalQuestions),
   // Legacy attempts predate timeouts: they were all submitted
   finishReason: attempt.finishReason ?? 'submitted',
+  mode: attempt.mode ?? 'random',
   ...(attempt.startedAt ? { startedAt: attempt.startedAt.toISOString() } : {}),
 })
 
