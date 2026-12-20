@@ -38,8 +38,8 @@
           />
         </div>
 
-        <div v-if="loginError" class="auth-page__error" role="alert">
-          {{ loginError.message }}
+        <div v-if="loginErrorMessage" class="auth-page__error" role="alert">
+          {{ loginErrorMessage }}
         </div>
 
         <button type="submit" :disabled="isSubmitting" class="auth-page__btn-primary">
@@ -58,40 +58,43 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router'
-import type { LoginFormState, LoginError } from './login.types'
+import type { LoginFormState } from './login.types'
+import { toLoginErrorMessage } from './login.utils'
 
 definePageMeta({ auth: false, middleware: 'guest' })
 
 const { signIn } = useAuth()
-const router = useRouter()
 
 const formState = ref<LoginFormState>({ email: '', password: '' })
-const loginError = ref<LoginError | null>(null)
+const loginErrorMessage = ref<string | null>(null)
 const isSubmitting = ref(false)
 
-const handleSubmit = async (): Promise<void> => {
-  loginError.value = null
-  isSubmitting.value = true
-
+// Resolves to the message to show, or null on success. Navigation stays outside, so a failed
+// redirect after a successful sign-in isn't reported as a login error
+const signInWithCredentials = async (): Promise<string | null> => {
   try {
     const signInResult = await signIn('credentials', {
       email: formState.value.email,
       password: formState.value.password,
       redirect: false,
     })
-
-    if (signInResult?.error) {
-      loginError.value = { message: signInResult.error }
-      return
-    }
-
-    router.push('/quiz')
+    return signInResult?.error ? toLoginErrorMessage(signInResult.error) : null
   } catch {
-    loginError.value = { message: 'An unexpected error occurred. Please try again.' }
-  } finally {
-    isSubmitting.value = false
+    return toLoginErrorMessage(null)
   }
+}
+
+const handleSubmit = async (): Promise<void> => {
+  loginErrorMessage.value = null
+  isSubmitting.value = true
+  const signInErrorMessage = await signInWithCredentials()
+  isSubmitting.value = false
+
+  if (signInErrorMessage) {
+    loginErrorMessage.value = signInErrorMessage
+    return
+  }
+  await navigateTo('/quiz')
 }
 </script>
 

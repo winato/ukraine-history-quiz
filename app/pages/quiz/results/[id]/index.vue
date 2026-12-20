@@ -28,7 +28,7 @@
       <div v-else-if="attemptDetail">
         <div class="results__summary">
           <p class="results__summary-label">Ваш результат</p>
-          <p :class="['results__score', scoreColorClass(attemptDetail.percentage)]">
+          <p :class="['results__score', scoreColorClass]">
             {{ attemptDetail.percentage }}%
           </p>
           <p class="results__summary-detail">
@@ -95,7 +95,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useTestAttemptDetail } from '~/composables/useQuiz'
-import { formatDate } from '~/utils/quiz'
+import { formatDate, toScoreLevel } from '~/utils/quiz'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -106,11 +106,9 @@ const { data: attemptDetail, isLoading, isError } = useTestAttemptDetail(attempt
 
 const isTimedOut = computed((): boolean => attemptDetail.value?.finishReason === 'timeout')
 
-const scoreColorClass = (percentage: number): string => {
-  if (percentage >= 80) return 'results__score--high'
-  if (percentage >= 50) return 'results__score--mid'
-  return 'results__score--low'
-}
+const scoreColorClass = computed((): string =>
+  attemptDetail.value ? `results__score--${toScoreLevel(attemptDetail.value.percentage)}` : '',
+)
 </script>
 
 <style lang="scss" scoped>

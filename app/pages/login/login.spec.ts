@@ -1,14 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const mockPush = vi.fn()
+const mockNavigateTo = vi.fn()
 const mockSignIn = vi.fn()
 
-vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: mockPush }),
-}))
-
 vi.stubGlobal('definePageMeta', vi.fn())
+vi.stubGlobal('navigateTo', mockNavigateTo)
 vi.stubGlobal('useAuth', () => ({
   signIn: mockSignIn,
 }))
@@ -73,7 +70,7 @@ describe('LoginPage', () => {
     await wrapper.vm.$nextTick()
     await wrapper.vm.$nextTick()
 
-    expect(mockPush).toHaveBeenCalledWith('/quiz')
+    expect(mockNavigateTo).toHaveBeenCalledWith('/quiz')
   })
 
   it('calls signIn with credentials and redirect disabled', async () => {
@@ -88,14 +85,23 @@ describe('LoginPage', () => {
     })
   })
 
-  it('renders the returned error message text', async () => {
+  it('shows the invalid-credentials message for CredentialsSignin', async () => {
     mockSignIn.mockResolvedValue({ error: 'CredentialsSignin' })
     const wrapper = mountPage()
     await fillAndSubmit(wrapper)
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('CredentialsSignin')
-    expect(mockPush).not.toHaveBeenCalled()
+    expect(wrapper.find('[role="alert"]').text()).toBe('Невірний email або пароль')
+    expect(mockNavigateTo).not.toHaveBeenCalled()
+  })
+
+  it('shows a generic error for other sign-in error codes', async () => {
+    mockSignIn.mockResolvedValue({ error: 'Configuration' })
+    const wrapper = mountPage()
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toBe('Не вдалося увійти. Спробуйте ще раз.')
   })
 
   it('shows a generic error when signIn throws', async () => {
@@ -104,7 +110,7 @@ describe('LoginPage', () => {
     await fillAndSubmit(wrapper)
     await flushPromises()
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('An unexpected error occurred. Please try again.')
+    expect(wrapper.find('[role="alert"]').text()).toBe('Не вдалося увійти. Спробуйте ще раз.')
   })
 
   it('disables the submit button and shows pending label while signing in', async () => {
