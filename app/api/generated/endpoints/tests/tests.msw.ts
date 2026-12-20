@@ -14,23 +14,30 @@ import {
 } from 'msw';
 import type {
   HttpResponseResolver,
-  PathParams,
   RequestHandlerOptions
 } from 'msw';
 
+import {
+  FinishReason,
+  QuestionDifficulty
+} from '../../model';
 import type {
+  AttemptAnswer,
   SubmitTestPayload,
   SubmitTestResult,
   TestAttemptDetail,
+  TestAttemptSession,
   TestAttemptSummary
 } from '../../model';
 
 
-export const getListTestAttemptsResponseMock = (overrideResponse?: TestAttemptSummary[]): TestAttemptSummary[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({id: (() => faker.database.mongodbObjectId())(), score: (() => faker.number.int({ min: 0, max: 10 }))(), totalQuestions: (() => 10)(), percentage: faker.number.int({min: 0, max: 100}), completedAt: (() => faker.date.recent({ days: 30 }).toISOString())()})))
+export const getListTestAttemptsResponseMock = (overrideResponse?: TestAttemptSummary[]): TestAttemptSummary[] => (overrideResponse ?? Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({id: (() => faker.database.mongodbObjectId())(), score: (() => faker.number.int({ min: 0, max: 10 }))(), totalQuestions: (() => 10)(), percentage: faker.number.int({min: 0, max: 100}), finishReason: faker.helpers.arrayElement(Object.values(FinishReason)), startedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), completedAt: (() => faker.date.recent({ days: 30 }).toISOString())()})))
 
-export const getSubmitTestResponseMock = (overrideResponse: Partial<Extract<SubmitTestResult, object>> = {}): SubmitTestResult => ({id: (() => faker.database.mongodbObjectId())(), score: (() => faker.number.int({ min: 0, max: 10 }))(), totalQuestions: (() => 10)(), percentage: faker.number.int({min: 0, max: 100}), ...overrideResponse})
+export const getStartTestAttemptResponseMock = (overrideResponse: Partial<Extract<TestAttemptSession, object>> = {}): TestAttemptSession => (faker.helpers.arrayElement([{id: (() => faker.database.mongodbObjectId())(), questions: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({id: (() => faker.database.mongodbObjectId())(), text: (() => faker.lorem.sentence())(), options: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({text: (() => faker.lorem.sentence())()})), category: (() => faker.helpers.arrayElement(['Київська Русь', 'Козацька доба', 'XX століття']))(), difficulty: faker.helpers.arrayElement(Object.values(QuestionDifficulty))})), savedAnswers: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({questionId: (() => faker.database.mongodbObjectId())(), selectedOptionIndex: faker.helpers.arrayElement([(() => faker.number.int({ min: 0, max: 3 }))(), null])})), startedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), expiresAt: (() => faker.date.soon({ days: 1 }).toISOString())(), serverNow: (() => faker.date.recent({ days: 1 }).toISOString())(), ...overrideResponse}, {id: (() => faker.database.mongodbObjectId())(), questions: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({id: (() => faker.database.mongodbObjectId())(), text: (() => faker.lorem.sentence())(), options: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({text: (() => faker.lorem.sentence())()})), category: (() => faker.helpers.arrayElement(['Київська Русь', 'Козацька доба', 'XX століття']))(), difficulty: faker.helpers.arrayElement(Object.values(QuestionDifficulty))})), savedAnswers: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({questionId: (() => faker.database.mongodbObjectId())(), selectedOptionIndex: faker.helpers.arrayElement([(() => faker.number.int({ min: 0, max: 3 }))(), null])})), startedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), expiresAt: (() => faker.date.soon({ days: 1 }).toISOString())(), serverNow: (() => faker.date.recent({ days: 1 }).toISOString())(), ...overrideResponse}]))
 
-export const getGetTestAttemptResponseMock = (overrideResponse: Partial<Extract<TestAttemptDetail, object>> = {}): TestAttemptDetail => ({id: (() => faker.database.mongodbObjectId())(), score: (() => faker.number.int({ min: 0, max: 10 }))(), totalQuestions: (() => 10)(), percentage: faker.number.int({min: 0, max: 100}), completedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), answers: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({questionText: (() => faker.lorem.sentence())(), options: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({text: (() => faker.lorem.sentence())()})), selectedOptionIndex: (() => faker.number.int({ min: 0, max: 3 }))(), correctOptionIndex: (() => faker.number.int({ min: 0, max: 3 }))(), isCorrect: faker.datatype.boolean()})), ...overrideResponse})
+export const getGetTestAttemptResponseMock = (overrideResponse: Partial<Extract<TestAttemptDetail, object>> = {}): TestAttemptDetail => ({id: (() => faker.database.mongodbObjectId())(), score: (() => faker.number.int({ min: 0, max: 10 }))(), totalQuestions: (() => 10)(), percentage: faker.number.int({min: 0, max: 100}), finishReason: faker.helpers.arrayElement(Object.values(FinishReason)), startedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), completedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), answers: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({questionText: (() => faker.lorem.sentence())(), options: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({text: (() => faker.lorem.sentence())()})), selectedOptionIndex: faker.helpers.arrayElement([(() => faker.number.int({ min: 0, max: 3 }))(), null]), correctOptionIndex: (() => faker.number.int({ min: 0, max: 3 }))(), isCorrect: faker.datatype.boolean()})), ...overrideResponse})
+
+export const getSubmitTestResponseMock = (overrideResponse: Partial<Extract<SubmitTestResult, object>> = {}): SubmitTestResult => ({id: (() => faker.database.mongodbObjectId())(), score: (() => faker.number.int({ min: 0, max: 10 }))(), totalQuestions: (() => 10)(), percentage: faker.number.int({min: 0, max: 100}), finishReason: faker.helpers.arrayElement(Object.values(FinishReason)), startedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), ...overrideResponse})
 
 
 export const getListTestAttemptsMockHandler = (overrideResponse?: TestAttemptSummary[] | ((info: Parameters<HttpResponseResolver>[0]) => Promise<TestAttemptSummary[]> | TestAttemptSummary[]), options?: RequestHandlerOptions) => {
@@ -45,13 +52,13 @@ export const getListTestAttemptsMockHandler = (overrideResponse?: TestAttemptSum
   }, options)
 }
 
-export const getSubmitTestMockHandler = (overrideResponse?: SubmitTestResult | ((info: Parameters<HttpResponseResolver<PathParams, SubmitTestPayload>>[0]) => Promise<SubmitTestResult> | SubmitTestResult), options?: RequestHandlerOptions) => {
-  return http.post<PathParams, SubmitTestPayload>('*/api/tests', async (info: Parameters<HttpResponseResolver<PathParams, SubmitTestPayload>>[0]) => {
+export const getStartTestAttemptMockHandler = (overrideResponse?: TestAttemptSession | ((info: Parameters<HttpResponseResolver>[0]) => Promise<TestAttemptSession> | TestAttemptSession), options?: RequestHandlerOptions) => {
+  return http.post('*/api/tests/start', async (info: Parameters<HttpResponseResolver>[0]) => {
 
 
     return HttpResponse.json(overrideResponse !== undefined
     ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
-    : getSubmitTestResponseMock(),
+    : getStartTestAttemptResponseMock(),
       { status: 200
       })
   }, options)
@@ -78,9 +85,33 @@ export const getDeleteTestAttemptMockHandler = (overrideResponse?: void | ((info
       })
   }, options)
 }
+
+export const getSaveTestAnswerMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ id: string }, AttemptAnswer>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.put<{ id: string }, AttemptAnswer>('*/api/tests/:id/answers', async (info: Parameters<HttpResponseResolver<{ id: string }, AttemptAnswer>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+export const getSubmitTestMockHandler = (overrideResponse?: SubmitTestResult | ((info: Parameters<HttpResponseResolver<{ id: string }, SubmitTestPayload>>[0]) => Promise<SubmitTestResult> | SubmitTestResult), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }, SubmitTestPayload>('*/api/tests/:id/submit', async (info: Parameters<HttpResponseResolver<{ id: string }, SubmitTestPayload>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getSubmitTestResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 export const getTestsMock = () => [
   getListTestAttemptsMockHandler(),
-  getSubmitTestMockHandler(),
+  getStartTestAttemptMockHandler(),
   getGetTestAttemptMockHandler(),
-  getDeleteTestAttemptMockHandler()
+  getDeleteTestAttemptMockHandler(),
+  getSaveTestAnswerMockHandler(),
+  getSubmitTestMockHandler()
 ]

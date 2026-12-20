@@ -9,11 +9,7 @@ import type { AnswerDetailOptionsItem } from './answerDetailOptionsItem';
 export interface AnswerDetail {
   questionText: string;
   options: AnswerDetailOptionsItem[];
-  /**
-     * @minimum 0
-     * @maximum 9007199254740991
-     */
-  selectedOptionIndex: number;
+  selectedOptionIndex: number | null;
   /**
      * @minimum 0
      * @maximum 9007199254740991

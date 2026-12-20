@@ -1,32 +1,23 @@
-import { getServerSession } from '#auth'
 import type { TestAttemptSummary } from '#shared/contract/tests'
 import { connectToDatabase } from '~~/server/utils/db'
-import { TestAttempt, type TestAttemptDocument } from '~~/server/models/TestAttempt'
-
-const toTestAttemptSummary = (attempt: TestAttemptDocument): TestAttemptSummary => ({
-  id: attempt._id.toString(),
-  score: attempt.score,
-  totalQuestions: attempt.totalQuestions,
-  percentage: Math.round((attempt.score / attempt.totalQuestions) * 100),
-  completedAt: attempt.completedAt.toISOString(),
-})
+import { requireSessionUserId } from '~~/server/utils/session'
+import {
+  finalizeExpiredAttempts,
+  toCompletedAttempt,
+  toTestAttemptSummary,
+} from '~~/server/utils/test-attempts'
+import { TestAttempt, type TestAttemptRecord } from '~~/server/models/TestAttempt'
 
 export default defineEventHandler(async (event): Promise<Array<TestAttemptSummary>> => {
-  const session = await getServerSession(event)
-
-  if (!session) {
-    throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
-  }
+  const userId = await requireSessionUserId(event)
 
   await connectToDatabase()
+  await finalizeExpiredAttempts(userId, new Date())
 
-  const userId = (session.user as { id: string }).id
-
-  const attempts = await TestAttempt.find({ userId })
+  // `$ne` rather than `'completed'`: legacy documents have no status and are always completed
+  const attempts = await TestAttempt.find({ userId, status: { $ne: 'in_progress' } })
     .sort({ completedAt: -1 })
-    .lean()
+    .lean<Array<TestAttemptRecord>>()
 
-  return attempts.map((attempt) =>
-    toTestAttemptSummary(attempt as unknown as TestAttemptDocument),
-  )
+  return attempts.map((attempt) => toTestAttemptSummary(toCompletedAttempt(attempt)))
 })

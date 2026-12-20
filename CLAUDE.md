@@ -1,7 +1,7 @@
 # Ukraine History Quiz — project guide
 
-Quiz app for Ukrainian history (НМТ 2026 questions): users register, take a 10-question quiz,
-see graded results and their history, and can delete attempts. One Nuxt 4 app: Vue frontend
+Quiz app for Ukrainian history (НМТ 2026 questions): users register, take a 10-question timed quiz
+(server-enforced attempt with a deadline), see graded results and their history, and can delete attempts. One Nuxt 4 app: Vue frontend
 and Nitro API in the same repo and TypeScript program.
 
 Code style (const-only, arrow functions, no loops, `Array<T>`, naming, Vue SFC rules) lives in the
@@ -55,25 +55,28 @@ server/
   api/                  route handlers (method suffix in filename, e.g. index.post.ts)
   routes/               non-/api routes: /docs (Scalar UI), /_openapi.json
   models/               Mongoose models: Question, TestAttempt, User
-  utils/                db connection cache, contract validation, api-docs guard
+  utils/                db connection cache, contract validation, session user id, test-attempts
+                        (deadline, grading, lazy finalization, contract mappers), api-docs guard
   scripts/              tsx CLI scripts: seed, list-questions
 tests/
-  unit/                 Vitest setup (MSW server, $fetch), contract spec, stubs for Nuxt virtual modules
+  unit/                 Vitest setup (MSW server, $fetch), contract spec, stubs for Nuxt virtual modules,
+                        server/ (in-memory fake models + Nitro global stubs for handler specs)
   e2e/                  Playwright specs, global setup (drops + seeds e2e DB), fixtures, auth helpers
 docs/plans/             gitignored: working plans. Real docs go in README / docs/
 ```
 
 ## How a request flows
 
-1. A page calls a composable from `useQuiz.ts` (e.g. `useTestHistory()`).
+1. A page calls a composable from `useQuiz.ts` (e.g. `useTestHistory()`, `useStartTestAttempt()`).
 2. It wraps an orval hook (`useListTestAttempts`), which calls the generated request function.
 3. The request goes through `apiFetcher` → Nuxt `$fetch` (ofetch). Non-2xx throws `FetchError`; the
    error body (`ErrorResponse`) is in `error.data`. During SSR it uses `useRequestFetch` to forward cookies.
-4. Nitro route: `getServerSession(event)` from `#auth` → 401 if missing; input validated with
+4. Nitro route: `requireSessionUserId(event)` (`server/utils/session.ts`, wraps `getServerSession` from
+   `#auth`) → 401 if missing; attempt handlers then call `finalizeExpiredAttempts`; input validated with
    `parseRequestBody` / `parseRouterParams` (`server/utils/contract.ts`, 400 with
    `message` = first Zod issue, `data` = flattened errors); `connectToDatabase()`; Mongoose query.
-5. The handler maps documents to contract types (`toXxx` mappers: `_id` → `id`, `Date` → ISO
-   string, strip `isCorrect` from question options) and returns them.
+5. The handler maps documents to contract types (`toXxx` mappers in `server/utils/test-attempts.ts`:
+   `_id` → `id`, `Date` → ISO string, strip `isCorrect` from question options) and returns them.
 
 Query keys come from orval: `['api','tests']` for the list, `['api','tests', id]` for one attempt.
 They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
@@ -102,8 +105,8 @@ They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
   callback guards against sidebase sending the literal string `"undefined"` as callbackUrl.
 - `/api/auth/register` is ours (in the contract); everything else under `/api/auth/*` is next-auth
   and is not in the contract.
-- In handlers, user id: `(session.user as { id: string }).id`. Always scope attempt queries by
-  `userId`, so another user's attempt returns 404 (not 403) and existence isn't leaked.
+- In handlers, user id: `await requireSessionUserId(event)` (an ObjectId). Always scope attempt queries by
+  `userId` (`findOwnedAttempt`), so another user's attempt returns 404 (not 403) and existence isn't leaked.
 - Pages: `definePageMeta({ middleware: 'auth' })` for protected pages, `definePageMeta({ auth: false })`
   for public ones (nuxt-auth `globalAppMiddleware` is off).
 - A production server needs `AUTH_ORIGIN` (or it throws `AUTH_NO_ORIGIN` on start) plus
@@ -113,10 +116,20 @@ They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
 
 - `Question`: text, options `{ text, isCorrect }` (≥2, exactly one correct, validated in the schema),
   category, difficulty (from `DIFFICULTIES` in the contract).
-- `TestAttempt`: userId, score, totalQuestions, answers `{ questionId, selectedOptionIndex, isCorrect }`,
-  completedAt. Percentage isn't stored; it's computed in mappers.
+- `TestAttempt`: userId, `status` (`in_progress` | `completed`), `finishReason` (`submitted` | `timeout`),
+  `questionIds` (issued set, display order), `startedAt`, `expiresAt` (set once, never extended), answers
+  `{ questionId, selectedOptionIndex: number | null, isCorrect? }`, and on completion score, totalQuestions,
+  completedAt. Percentage isn't stored; it's computed in mappers. Legacy documents have no status/questionIds:
+  treat them as completed and `submitted` (`status: { $ne: 'in_progress' }`, `TestAttemptRecord` fields optional).
+- Attempt lifecycle: `POST /api/tests/start` (one active attempt per user, partial unique index; resumes it) →
+  `PUT /api/tests/{id}/answers` (autosave, atomic pipeline update) → `POST /api/tests/{id}/submit`.
+  Duration = `runtimeConfig.quizDurationSeconds` (`NUXT_QUIZ_DURATION_SECONDS`, default 600),
+  `SUBMIT_GRACE_SECONDS = 5`. No cron: `finalizeExpiredAttempts(userId, now)` grades expired attempts from saved
+  answers at the start of every attempt handler. Completion is one conditional `findOneAndUpdate` on
+  `status: 'in_progress'`, so concurrent submits grade once; a late submit ignores its body.
 - `User`: email (unique, lowercased), passwordHash.
-- Grading is server-side only in `POST /api/tests`; the client never receives `isCorrect` before submitting.
+- Grading is server-side only (`gradeAnswers`, over the issued questions; missing/`null` = incorrect).
+  `GET /api/tests/{id}` answers 409 for an in-progress attempt, since the detail has `correctOptionIndex`.
 - `connectToDatabase()` caches the connection at module level (survives HMR). Call it in every handler.
 - Models use the `mongoose.models.X ?? mongoose.model(...)` guard against re-registration in dev.
 - Models import the contract with **relative paths**: tsx scripts (seed, e2e global setup) don't
@@ -133,8 +146,11 @@ They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
   `app.runWithContext` + `effectScope` (see `app/composables/useQuiz.spec.ts`).
 - Page specs mock `~/composables/useQuiz` and stub Nuxt globals with `vi.stubGlobal`
   (`definePageMeta`, `navigateTo`, `$fetch`), and stub `NuxtLink`/components in `mount`.
-- Server handler specs stub Nitro globals (`defineEventHandler`, `createError`, `getRouterParams`,
-  `readBody`, ...), mock `#auth`, `~~/server/utils/db` and models, then `await import()` the handler.
+- Server handler specs import `tests/unit/server/nitro-globals.ts` (stubs `defineEventHandler`, `createError`,
+  `getRouterParams`, `readBody`, `setResponseStatus`, `useRuntimeConfig`), mock `#auth` and `~~/server/utils/db`,
+  point the models at the in-memory fakes in `tests/unit/server/fake-models.ts` (they understand only the
+  filters/updates the handlers use: extend them with new queries), then `await import()` the handler.
+  Deadlines are tested with `vi.useFakeTimers({ toFake: ['Date'] })`.
   `#auth` resolves to `tests/unit/stubs/nuxt-auth.ts`, which throws if a spec forgets to mock it.
 - Contract tests: generated mocks must parse with the Zod schemas; handler output is checked with
   `.strict()` schemas to catch leaked fields.
@@ -143,6 +159,10 @@ They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
 **E2E (Playwright)**, `tests/e2e/`:
 - Own dev server on :3001 (`NUXT_IGNORE_LOCK=1`, so it runs next to `npm run dev`), DB `ukraine-quiz-e2e`.
 - `global-setup.ts` drops the e2e DB and inserts `fixtures/questions.ts`.
+- Attempts last `E2E_QUIZ_DURATION_SECONDS` = 15 s (`e2e.config.ts`, passed as `NUXT_QUIZ_DURATION_SECONDS`), so
+  specs that answer all 10 questions set `test.use({ launchOptions: { slowMo: 0 } })`. A reused local server
+  started without it has 600 s attempts; `attempt-timeout.spec.ts` then skips. Use `helpers/attempts.ts` to
+  start/submit attempts through the API.
 - Use `gotoHydrated` before interacting with forms (pre-hydration submits are native).
   Use `registerViaApi` for setup, `createTestCredentials` for unique emails.
 - Locally slowed down (`slowMo: 500`); run with `CI=1` for full speed.
@@ -154,6 +174,8 @@ They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
   `app/plugins/api-mocks.client.ts` (`enforce: 'pre'`, before nuxt-auth fetches the session) starts the
   worker from `public/mockServiceWorker.js`. Auth is faked in `app/api/mocks/auth-session.ts`
   (signed-out state in `sessionStorage`, because nuxt-auth reloads the page on sign-in/out).
+- `startTestAttempt` has a hand-written handler in `app/api/mocks/handlers.ts` (fresh deadline, no saved
+  answers): generated random dates would break the attempt timer.
 - MSW worker URL and post-sign-in/out redirects are built from `app.baseURL` (passed into
   `startApiMockWorker` / `createAuthSessionMockHandlers`), so the preview works under a sub-path.
 - `/docs` (Scalar from CDN) and `/_openapi.json`: always on in dev, 404 in builds unless `NUXT_API_DOCS=true`.

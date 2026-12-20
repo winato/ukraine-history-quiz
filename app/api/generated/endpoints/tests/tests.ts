@@ -30,10 +30,12 @@ import type {
 } from 'vue';
 
 import type {
+  AttemptAnswer,
   ErrorResponse,
   SubmitTestPayload,
   SubmitTestResult,
   TestAttemptDetail,
+  TestAttemptSession,
   TestAttemptSummary
 } from '../../model';
 
@@ -74,7 +76,7 @@ export const getListTestAttemptsUrl = () => {
 }
 
 /**
- * @summary List test attempts of the current user, newest first
+ * @summary List completed test attempts of the current user, newest first
  */
 export const listTestAttempts = async ( options?: Parameters<typeof apiFetcher>[1]): Promise<TestAttemptSummary[]> => {
 
@@ -121,7 +123,7 @@ export type ListTestAttemptsQueryResult = NonNullable<Awaited<ReturnType<typeof 
 export type ListTestAttemptsQueryError = ErrorType<ErrorResponse>
 
 
-/** @summary List test attempts of the current user, newest first */
+/** @summary List completed test attempts of the current user, newest first */
 export function useListTestAttempts<TData = Awaited<ReturnType<typeof listTestAttempts>>, TError = ErrorType<ErrorResponse>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTestAttempts>>, TError, TData>>, request?: SecondParameter<typeof apiFetcher>}
  , queryClient?: QueryClient
@@ -141,25 +143,26 @@ export function useListTestAttempts<TData = Awaited<ReturnType<typeof listTestAt
 
 
 
-export const getSubmitTestUrl = () => {
+export const getStartTestAttemptUrl = () => {
 
 
 
 
-  return `/api/tests`
+  return `/api/tests/start`
 }
 
 /**
- * @summary Submit answers and save a graded test attempt
+ * A user has at most one active attempt. The deadline is set once, at creation, and is never extended.
+ * @summary Start a test attempt with 10 random questions, or resume the active one
  */
-export const submitTest = async (submitTestPayload: SubmitTestPayload, options?: Parameters<typeof apiFetcher>[1]): Promise<SubmitTestResult> => {
+export const startTestAttempt = async ( options?: Parameters<typeof apiFetcher>[1]): Promise<TestAttemptSession> => {
 
-  return apiFetcher<SubmitTestResult>(getSubmitTestUrl(),
+  return apiFetcher<TestAttemptSession>(getStartTestAttemptUrl(),
   {
     ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(submitTestPayload)
+    method: 'POST'
+
+
   }
 );}
 
@@ -167,13 +170,13 @@ export const submitTest = async (submitTestPayload: SubmitTestPayload, options?:
 
 
 
-export const getSubmitTestMutationKey = () => ['submitTest'] as const;
+export const getStartTestAttemptMutationKey = () => ['startTestAttempt'] as const;
 
-export const getSubmitTestMutationOptions = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitTest>>, TError,SubmitTestMutationVariables, TContext>, request?: SecondParameter<typeof apiFetcher>}
-): UseMutationOptions<Awaited<ReturnType<typeof submitTest>>, TError,SubmitTestMutationVariables, TContext> => {
+export const getStartTestAttemptMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startTestAttempt>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof startTestAttempt>>, TError,void, TContext> => {
 
-const mutationKey = getSubmitTestMutationKey();
+const mutationKey = getStartTestAttemptMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -183,10 +186,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitTest>>, SubmitTestMutationVariables> = (props) => {
-          const {data} = props ?? {};
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startTestAttempt>>, void> = () => {
 
-          return  submitTest(data,requestOptions)
+
+          return  startTestAttempt(requestOptions)
         }
 
 
@@ -196,21 +199,24 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type SubmitTestMutationResult = NonNullable<Awaited<ReturnType<typeof submitTest>>>
-    export type SubmitTestMutationBody = SubmitTestPayload
-    export type SubmitTestMutationError = ErrorType<ErrorResponse>
-    export type SubmitTestMutationVariables = {data: SubmitTestPayload}
+    export type StartTestAttemptMutationResult = NonNullable<Awaited<ReturnType<typeof startTestAttempt>>>
 
-    /** @summary Submit answers and save a graded test attempt */
-export const useSubmitTest = <TError = ErrorType<ErrorResponse>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitTest>>, TError,SubmitTestMutationVariables, TContext>, request?: SecondParameter<typeof apiFetcher>}
+    export type StartTestAttemptMutationError = ErrorType<ErrorResponse>
+
+
+    /**
+ * A user has at most one active attempt. The deadline is set once, at creation, and is never extended.
+ * @summary Start a test attempt with 10 random questions, or resume the active one
+ */
+export const useStartTestAttempt = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startTestAttempt>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetcher>}
  , queryClient?: QueryClient): UseMutationReturnType<
-        Awaited<ReturnType<typeof submitTest>>,
+        Awaited<ReturnType<typeof startTestAttempt>>,
         TError,
-        SubmitTestMutationVariables,
+        void,
         TContext
       > => {
-      return useMutation(getSubmitTestMutationOptions(options), queryClient);
+      return useMutation(getStartTestAttemptMutationOptions(options), queryClient);
     }
     export const getGetTestAttemptUrl = (id: string,) => {
 
@@ -221,7 +227,7 @@ export const useSubmitTest = <TError = ErrorType<ErrorResponse>,
 }
 
 /**
- * @summary Get a test attempt with per-question review
+ * @summary Get a completed test attempt with per-question review
  */
 export const getTestAttempt = async (id: string, options?: Parameters<typeof apiFetcher>[1]): Promise<TestAttemptDetail> => {
 
@@ -268,7 +274,7 @@ export type GetTestAttemptQueryResult = NonNullable<Awaited<ReturnType<typeof ge
 export type GetTestAttemptQueryError = ErrorType<ErrorResponse>
 
 
-/** @summary Get a test attempt with per-question review */
+/** @summary Get a completed test attempt with per-question review */
 export function useGetTestAttempt<TData = Awaited<ReturnType<typeof getTestAttempt>>, TError = ErrorType<ErrorResponse>>(
  id: MaybeRefOrGetter<string>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTestAttempt>>, TError, TData>>, request?: SecondParameter<typeof apiFetcher>}
  , queryClient?: QueryClient
@@ -297,7 +303,7 @@ export const getDeleteTestAttemptUrl = (id: string,) => {
 }
 
 /**
- * @summary Permanently delete a test attempt of the current user
+ * @summary Permanently delete a test attempt of the current user, or abandon the active one
  */
 export const deleteTestAttempt = async (id: string, options?: Parameters<typeof apiFetcher>[1]): Promise<void> => {
 
@@ -348,7 +354,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteTestAttemptMutationError = ErrorType<ErrorResponse>
     export type DeleteTestAttemptMutationVariables = {id: string}
 
-    /** @summary Permanently delete a test attempt of the current user */
+    /** @summary Permanently delete a test attempt of the current user, or abandon the active one */
 export const useDeleteTestAttempt = <TError = ErrorType<ErrorResponse>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTestAttempt>>, TError,DeleteTestAttemptMutationVariables, TContext>, request?: SecondParameter<typeof apiFetcher>}
  , queryClient?: QueryClient): UseMutationReturnType<
@@ -358,4 +364,152 @@ export const useDeleteTestAttempt = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getDeleteTestAttemptMutationOptions(options), queryClient);
+    }
+    export const getSaveTestAnswerUrl = (id: string,) => {
+
+
+
+
+  return `/api/tests/${id}/answers`
+}
+
+/**
+ * @summary Save or clear (`null`) the answer to one question of the active attempt
+ */
+export const saveTestAnswer = async (id: string,
+    attemptAnswer: AttemptAnswer, options?: Parameters<typeof apiFetcher>[1]): Promise<void> => {
+
+  return apiFetcher<void>(getSaveTestAnswerUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(attemptAnswer)
+  }
+);}
+
+
+
+
+
+export const getSaveTestAnswerMutationKey = () => ['saveTestAnswer'] as const;
+
+export const getSaveTestAnswerMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveTestAnswer>>, TError,SaveTestAnswerMutationVariables, TContext>, request?: SecondParameter<typeof apiFetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveTestAnswer>>, TError,SaveTestAnswerMutationVariables, TContext> => {
+
+const mutationKey = getSaveTestAnswerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveTestAnswer>>, SaveTestAnswerMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  saveTestAnswer(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveTestAnswerMutationResult = NonNullable<Awaited<ReturnType<typeof saveTestAnswer>>>
+    export type SaveTestAnswerMutationBody = AttemptAnswer
+    export type SaveTestAnswerMutationError = ErrorType<ErrorResponse>
+    export type SaveTestAnswerMutationVariables = {id: string;data: AttemptAnswer}
+
+    /** @summary Save or clear (`null`) the answer to one question of the active attempt */
+export const useSaveTestAnswer = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveTestAnswer>>, TError,SaveTestAnswerMutationVariables, TContext>, request?: SecondParameter<typeof apiFetcher>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<typeof saveTestAnswer>>,
+        TError,
+        SaveTestAnswerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveTestAnswerMutationOptions(options), queryClient);
+    }
+    export const getSubmitTestUrl = (id: string,) => {
+
+
+
+
+  return `/api/tests/${id}/submit`
+}
+
+/**
+ * In time: grades the body. After the deadline plus a 5 s grace: ignores the body and grades the saved answers (`finishReason: timeout`). An already completed attempt returns its existing result.
+ * @summary Submit the final answers and grade the attempt
+ */
+export const submitTest = async (id: string,
+    submitTestPayload: SubmitTestPayload, options?: Parameters<typeof apiFetcher>[1]): Promise<SubmitTestResult> => {
+
+  return apiFetcher<SubmitTestResult>(getSubmitTestUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(submitTestPayload)
+  }
+);}
+
+
+
+
+
+export const getSubmitTestMutationKey = () => ['submitTest'] as const;
+
+export const getSubmitTestMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitTest>>, TError,SubmitTestMutationVariables, TContext>, request?: SecondParameter<typeof apiFetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitTest>>, TError,SubmitTestMutationVariables, TContext> => {
+
+const mutationKey = getSubmitTestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitTest>>, SubmitTestMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  submitTest(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitTestMutationResult = NonNullable<Awaited<ReturnType<typeof submitTest>>>
+    export type SubmitTestMutationBody = SubmitTestPayload
+    export type SubmitTestMutationError = ErrorType<ErrorResponse>
+    export type SubmitTestMutationVariables = {id: string;data: SubmitTestPayload}
+
+    /**
+ * In time: grades the body. After the deadline plus a 5 s grace: ignores the body and grades the saved answers (`finishReason: timeout`). An already completed attempt returns its existing result.
+ * @summary Submit the final answers and grade the attempt
+ */
+export const useSubmitTest = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitTest>>, TError,SubmitTestMutationVariables, TContext>, request?: SecondParameter<typeof apiFetcher>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<typeof submitTest>>,
+        TError,
+        SubmitTestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitTestMutationOptions(options), queryClient);
     }
