@@ -26,16 +26,23 @@ Turn the current branch's work into a GitHub pull request against `main`.
    - Conventional commit message matching the branch prefix: `feat: …`, `fix: …`, `chore: …`, `test: …`, etc.
    - End the message with the commit attribution line from the current session's instructions.
 
-4. Push the branch:
-   ```bash
-   git push -u origin HEAD
-   ```
-
-5. Check whether a PR already exists for this branch:
+4. Check whether a PR already exists for this branch:
    ```bash
    gh pr view --json url,state 2>/dev/null
    ```
-   If an open PR exists, report its URL and stop: the push already updated it.
+   - **OPEN**: push (step 5), report its URL and stop: the push updates it.
+   - **MERGED** or **CLOSED**: do not push to this branch or reopen it. PRs here are squash-merged, so the branch's old commits differ from what landed on `main` and a new PR would show them again. Instead:
+     1. `git fetch origin main`
+     2. List the commits not yet on `main`: those made after the PR's head commit (`gh pr view --json headRefOid`), i.e. `git log <headRefOid>..HEAD --oneline`.
+     3. Create a fresh branch with the `branch-creator` skill (new name, from `origin/main`), then `git cherry-pick <headRefOid>..<old-branch>` to carry only those commits over.
+     4. If nothing is left to carry over, tell the user the work is already merged and stop.
+     5. Continue from step 5 on the new branch.
+   - **No PR**: continue.
+
+5. Push the branch:
+   ```bash
+   git push -u origin HEAD
+   ```
 
 6. Build the PR content from the full branch diff, not only the last commit:
    ```bash
