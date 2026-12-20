@@ -33,7 +33,7 @@ This order puts what a reader cares about most (what the component looks like) a
 
 ## Types file (`.types.ts`)
 
-All TypeScript interfaces and types for the component go in `ComponentName.types.ts`. Nothing is defined inline in the `.vue` file.
+All TypeScript interfaces and types for the component go in `ComponentName.types.ts`. The one exception is the props/emits shape passed to `defineProps<>` / `defineEmits<>`: it is declared inline in the `.vue` file (see Script rules), and the exported copy in `.types.ts` (same name, same fields) is what parents and specs import. Keep the two in sync.
 
 ```ts
 // UserCard.types.ts
@@ -47,15 +47,26 @@ export interface UserCardProps {
 export type UserCardEmits = {
   profileClicked: [userId: string]
 }
+
+export type UserCardStatus = 'online' | 'away' | 'offline'
 ```
 
-The `.vue` file imports from it:
+The `.vue` file declares the props/emits shape inline and imports every other type:
 
 ```ts
-import type { UserCardProps, UserCardEmits } from './UserCard.types'
+import type { UserCardStatus } from './UserCard.types'
+
+interface UserCardProps {
+  readonly userId: string
+  readonly displayName: string
+  readonly avatarUrl?: string
+  readonly isOnline: boolean
+}
 
 const props = defineProps<UserCardProps>()
-const emit = defineEmits<UserCardEmits>()
+const emit = defineEmits<{
+  profileClicked: [userId: string]
+}>()
 ```
 
 Keeping types in a separate file means they can be imported by parent components, stores, and tests without pulling in the component itself — a clean separation that pays off as the codebase grows.
