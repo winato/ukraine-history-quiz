@@ -3,6 +3,7 @@ import { expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
 import { startAttemptViaApi, submitAttemptViaApi, submitAttemptWithMistakesViaApi } from './helpers/attempts'
+import { EXAM_VARIANT_2026, submitExamAttemptViaApi } from './helpers/exams'
 import { createGuestSessionViaApi, GUEST_BANNER_TITLE, test } from './helpers/guest'
 
 // WCAG 2.1 A/AA rules only: best-practice rules are advisory and would make the suite noisy
@@ -81,6 +82,40 @@ test.describe('accessibility', () => {
     await gotoHydrated(page, `/quiz/results/${attemptId}`)
     await expect(page.getByText('10 із 10 правильно')).toBeVisible()
     await expectNoAxeViolations(page)
+  })
+
+  test.describe('exam', () => {
+    test('exam dashboard with a result has no WCAG violations', async ({ page }) => {
+      await loginViaUi(page, await registerViaApi(page.request))
+      await submitExamAttemptViaApi(page.request)
+      await gotoHydrated(page, '/exam')
+      await expect(page.getByRole('heading', { name: 'Ваші результати' })).toBeVisible()
+      await expect(page.getByText('1 / 54').first()).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('exam take page has no WCAG violations', async ({ page }) => {
+      await loginViaUi(page, await registerViaApi(page.request))
+      await gotoHydrated(page, `/exam/take?variant=${EXAM_VARIANT_2026}`)
+      await expect(page.getByRole('heading', { name: 'Завдання 1', exact: true })).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('exam finish dialog has no WCAG violations', async ({ page }) => {
+      await loginViaUi(page, await registerViaApi(page.request))
+      await gotoHydrated(page, `/exam/take?variant=${EXAM_VARIANT_2026}`)
+      await page.getByRole('button', { name: 'Завершити тест' }).click()
+      await expect(page.getByRole('alertdialog')).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('exam results page has no WCAG violations', async ({ page }) => {
+      await loginViaUi(page, await registerViaApi(page.request))
+      const attemptId = await submitExamAttemptViaApi(page.request)
+      await gotoHydrated(page, `/exam/results/${attemptId}`)
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('1 / 54')
+      await expectNoAxeViolations(page)
+    })
   })
 
   test.describe('guest mode', () => {

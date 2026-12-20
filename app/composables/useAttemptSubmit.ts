@@ -1,12 +1,14 @@
-import { computed, ref } from 'vue'
-import type { ComputedRef, Ref } from 'vue'
-import { useSubmitTest } from '~/composables/useQuiz'
-import type { AttemptAnswer, SubmitTestResult, TestAttemptSession } from '~/api/generated/model'
+import { computed, ref, toValue } from 'vue'
+import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue'
 
-export interface AttemptSubmitOptions {
-  readonly attemptSession: Ref<TestAttemptSession | undefined>
-  readonly collectAnswers: () => Array<AttemptAnswer>
-  readonly onSubmitted: (submitResult: SubmitTestResult) => Promise<void>
+export interface AttemptSubmitOptions<SubmitResult> {
+  /** The attempt to submit; `undefined` until it has started, which makes `submitAttempt` a no-op. */
+  readonly attemptId: MaybeRefOrGetter<string | undefined>
+  /** Sends the final answers (quiz or exam submit mutation) and resolves with the graded result. */
+  readonly sendSubmit: (attemptId: string) => Promise<SubmitResult>
+  /** The submit mutation's `isPending`. */
+  readonly isSubmitting: Readonly<Ref<boolean>>
+  readonly onSubmitted: (submitResult: SubmitResult) => Promise<void>
 }
 
 export interface AttemptSubmit {
@@ -17,13 +19,16 @@ export interface AttemptSubmit {
 }
 
 /**
- * One submit path for the manual submit, the auto-submit at 0:00 and retries. After the deadline the
- * server still answers with the graded result (`finishReason: 'timeout'`), so success always calls
- * `onSubmitted`.
+ * One submit path for the manual submit, the auto-submit at 0:00 and retries, shared by the quiz and the
+ * exam. After the deadline the server still answers with the graded result (`finishReason: 'timeout'`), so
+ * success always calls `onSubmitted`.
  */
-export const useAttemptSubmit = ({ attemptSession, collectAnswers, onSubmitted }: AttemptSubmitOptions): AttemptSubmit => {
-  const { mutateAsync: submitTest, isPending: isSubmitting } = useSubmitTest()
-
+export const useAttemptSubmit = <SubmitResult>({
+  attemptId,
+  sendSubmit,
+  isSubmitting,
+  onSubmitted,
+}: AttemptSubmitOptions<SubmitResult>): AttemptSubmit => {
   // Set synchronously when a submit starts, unlike the mutation's `isPending`, so a manual submit and the
   // auto-submit at 0:00 in the same tick can't both go out
   const isSubmitRequestPending = ref(false)
@@ -33,15 +38,13 @@ export const useAttemptSubmit = ({ attemptSession, collectAnswers, onSubmitted }
   const isSubmitInProgress = computed((): boolean => isSubmitting.value || isSubmitRequestPending.value)
 
   const submitAttempt = async (): Promise<void> => {
-    if (!attemptSession.value || isSubmitInProgress.value || hasSubmitted.value) return
+    const currentAttemptId = toValue(attemptId)
+    if (currentAttemptId === undefined || isSubmitInProgress.value || hasSubmitted.value) return
 
     isSubmitRequestPending.value = true
     hasSubmitFailed.value = false
     try {
-      const submitResult = await submitTest({
-        id: attemptSession.value.id,
-        data: { answers: collectAnswers() },
-      })
+      const submitResult = await sendSubmit(currentAttemptId)
       hasSubmitted.value = true
       await onSubmitted(submitResult)
     } catch (submitError: unknown) {

@@ -88,7 +88,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAttemptSubmit } from '~/composables/useAttemptSubmit'
 import { useCountdown } from '~/composables/useCountdown'
 import { useQuizProgress } from '~/composables/useQuizProgress'
-import { useCreateGuestSession, useSaveTestAnswer, useStartTestAttempt } from '~/composables/useQuiz'
+import { useCreateGuestSession, useSaveTestAnswer, useStartTestAttempt, useSubmitTest } from '~/composables/useQuiz'
 import type { AttemptMode, SubmitTestResult, TestAttemptSession } from '~/api/generated/model'
 
 definePageMeta({ middleware: 'auth-or-guest', title: 'Тест' })
@@ -109,6 +109,7 @@ const {
 } = useStartTestAttempt()
 const { mutateAsync: createGuestSession, isError: hasGuestSessionFailed, error: guestSessionError } = useCreateGuestSession()
 const { mutate: saveTestAnswer } = useSaveTestAnswer()
+const { mutateAsync: submitTest, isPending: isSubmitting } = useSubmitTest()
 const { remainingSeconds, isExpired, start: startCountdown, stop: stopCountdown } = useCountdown()
 
 const isGuest = computed((): boolean => status.value === 'unauthenticated')
@@ -234,8 +235,10 @@ watch(
 )
 
 const { isSubmitInProgress, hasSubmitted, hasSubmitFailed, submitAttempt } = useAttemptSubmit({
-  attemptSession,
-  collectAnswers: toAttemptAnswers,
+  attemptId: () => attemptSession.value?.id,
+  sendSubmit: (attemptId: string): Promise<SubmitTestResult> =>
+    submitTest({ id: attemptId, data: { answers: toAttemptAnswers() } }),
+  isSubmitting,
   onSubmitted: async (submitResult: SubmitTestResult): Promise<void> => {
     stopCountdown()
     await router.push(`/quiz/results/${submitResult.id}`)

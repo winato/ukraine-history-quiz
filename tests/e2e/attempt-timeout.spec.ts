@@ -70,7 +70,7 @@ test('at 0:00 the quiz locks, submits the answers given so far and opens the res
   await loginViaUi(page, await registerViaApi(request))
 
   const startResponsePromise = page.waitForResponse((response) => response.url().endsWith('/api/tests/start'))
-  await page.getByRole('link', { name: 'Почати новий тест' }).click()
+  await page.getByRole('link', { name: 'Швидкий квіз' }).click()
   const attemptSession = (await (await startResponsePromise).json()) as AttemptSession
   skipOnLongAttempts(attemptSession)
 

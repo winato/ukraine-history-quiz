@@ -1,10 +1,8 @@
 // @vitest-environment node
 // Node's native fetch is what MSW intercepts reliably; happy-dom's Request cannot be cloned with a
 // body, which MSW needs for POST/DELETE. These composables need an app context, not a DOM
-import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { HttpResponse, http } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
-import { createApp, effectScope } from 'vue'
 import {
   getCreateGuestSessionMockHandler,
   getCreateGuestSessionResponseMock,
@@ -20,6 +18,7 @@ import {
   getSubmitTestMockHandler,
 } from '~/api/generated/endpoints/tests/tests.msw'
 import type { QuestionResponse } from '~/api/generated/model'
+import { createComposableRunner, waitForQuery } from '~~/tests/unit/composable-runner'
 import { mockApiServer } from '~~/tests/unit/msw/server'
 import {
   useCreateGuestSession,
@@ -30,31 +29,6 @@ import {
   useSubmitTest,
   useTestHistory,
 } from './useQuiz'
-
-interface ComposableRunner {
-  readonly queryClient: QueryClient
-  readonly runComposable: <ComposableResult>(useComposable: () => ComposableResult) => ComposableResult
-}
-
-// vue-query composables need `inject` (app context) and an effect scope, both provided here
-// around one shared QueryClient, so several composables can observe the same cache
-const createComposableRunner = (): ComposableRunner => {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const app = createApp({}).use(VueQueryPlugin, { queryClient })
-  const scope = effectScope()
-
-  const runComposable = <ComposableResult>(useComposable: () => ComposableResult): ComposableResult => {
-    const composableResult = scope.run(() => app.runWithContext(useComposable))
-    if (composableResult === undefined) throw new Error('Composable did not run')
-    return composableResult
-  }
-
-  return { queryClient, runComposable }
-}
-
-const waitForQuery = async (queryResult: { readonly suspense: () => Promise<unknown> }): Promise<void> => {
-  await queryResult.suspense()
-}
 
 const ATTEMPT_ID = '665f1c2b9a1e4b0012a3b4c6'
 const HISTORY_QUERY_KEY = ['infinite', 'api', 'tests']

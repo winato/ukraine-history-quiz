@@ -52,9 +52,14 @@ app/
   composables/useQuiz.ts  the only place FE touches API hooks: caching policy + cache updates
   composables/useCountdown.ts  deadline-based countdown (recomputed from Date.now(), not decremented)
   composables/useQuizProgress.ts  /quiz/take client state: current question, picked options, answers for submit
-  composables/useAttemptSubmit.ts  single submit path (manual, auto at 0:00, retry) with a same-tick guard
+  composables/useAttemptSubmit.ts  single submit path (manual, auto at 0:00, retry) with a same-tick guard;
+                        generic over the submit call, shared by /quiz/take and /exam/take
+  composables/useExam.ts  exam counterpart of useQuiz.ts: variants, start, autosave, history, detail, submit, delete
+  composables/useExamProgress.ts  /exam/take client state: current task, answers, debounced per-task autosave
+  utils/exam.ts         pure exam helpers: answer state, sections, letters, Ukrainian points plural
   pages/                file routes: / (landing), /login, /register, /quiz (history),
-                        /quiz/take, /quiz/results/[id]
+                        /quiz/take, /quiz/results/[id], /exam (variants + history), /exam/take?variant=,
+                        /exam/results/[id]
   components/<Name>/    <Name>.vue + <Name>.types.ts + <Name>.spec.ts (fe-architect skill)
   middleware/auth.ts    named route middleware: unauthenticated → /login
   plugins/              vue-query client; api-mocks (only in mock preview)
@@ -71,6 +76,7 @@ server/
 public/exams/<slug>/    images of the exam tasks (webp), referenced by relative `src` that the client prefixes with app.baseURL
 tests/
   unit/                 Vitest setup (MSW server, $fetch), contract spec, stubs for Nuxt virtual modules,
+                        composable-runner (run composables in a Nuxt app context, waitForQuery),
                         server/ (in-memory fake models + Nitro global stubs for handler specs)
   e2e/                  Playwright specs, global setup (drops + seeds e2e DB), fixtures, auth helpers
 docs/plans/             gitignored: working plans. Real docs go in README / docs/
@@ -99,6 +105,8 @@ History is an infinite query (orval `operations.listTestAttempts.query.useInfini
 `{ items, nextCursor }`, 10 per page (`TEST_HISTORY_PAGE_SIZE`), cursor = last item's `completedAt` + `_id`
 (`server/utils/history-cursor.ts`), so deletes/new attempts don't shift pages. `useTestHistory` flattens pages
 via `select`; `HistoryLoadMore` triggers `fetchNextPage` from an IntersectionObserver sentinel.
+Exam keys: `['api','exams']` (variants, with `activeAttemptId`/`bestScore`), `['infinite','api','exam-attempts']`
+(history, same cursor paging), `['api','exam-attempts', id]` (detail); start/submit/delete invalidate variants + history.
 
 ## API contract
 

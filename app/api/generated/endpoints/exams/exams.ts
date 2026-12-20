@@ -5,15 +5,19 @@
  * OpenAPI spec version: 1.0.0
  */
 import {
+  useInfiniteQuery,
   useMutation,
   useQuery
 } from '@tanstack/vue-query';
 import type {
   DataTag,
+  InfiniteData,
   MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
+  UseInfiniteQueryOptions,
+  UseInfiniteQueryReturnType,
   UseMutationOptions,
   UseMutationReturnType,
   UseQueryOptions,
@@ -255,47 +259,47 @@ export const listExamAttempts = async (params?: ListExamAttemptsParams, options?
 
 
 
-export const getListExamAttemptsQueryKey = (params?: MaybeRefOrGetter<ListExamAttemptsParams>,) => {
+export const getListExamAttemptsInfiniteQueryKey = (params?: MaybeRefOrGetter<ListExamAttemptsParams>,) => {
     const queryKey = [
-    'api','exam-attempts', ...(params ? [params] : [])
+    'infinite', 'api','exam-attempts', ...(params ? [params] : [])
     ] as const;
-    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof listExamAttempts>>, ErrorType<ErrorResponse>>;
+    return queryKey as DataTag<typeof queryKey, InfiniteData<Awaited<ReturnType<typeof listExamAttempts>>, ListExamAttemptsParams['cursor']>, ErrorType<ErrorResponse>>;
     }
 
 
-export const getListExamAttemptsQueryOptions = <TData = Awaited<ReturnType<typeof listExamAttempts>>, TError = ErrorType<ErrorResponse>>(params?: MaybeRefOrGetter<ListExamAttemptsParams>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExamAttempts>>, TError, TData>>, request?: SecondParameter<typeof apiFetcher>}
+export const getListExamAttemptsInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<typeof listExamAttempts>>, ListExamAttemptsParams['cursor']>, TError = ErrorType<ErrorResponse>>(params?: MaybeRefOrGetter<ListExamAttemptsParams>, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof listExamAttempts>>, TError, TData, QueryKey, ListExamAttemptsParams['cursor']>>, request?: SecondParameter<typeof apiFetcher>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
 
-  const queryKey =  getListExamAttemptsQueryKey(params);
+  const queryKey =  getListExamAttemptsInfiniteQueryKey(params);
 
 
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listExamAttempts>>> = ({ signal }) => listExamAttempts(toValue(params), { signal, ...requestOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listExamAttempts>>, QueryKey, ListExamAttemptsParams['cursor']> = ({ signal, pageParam }) => listExamAttempts({...toValue(params), 'cursor': pageParam ?? toValue(params)?.['cursor']}, { signal, ...requestOptions });
 
 
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listExamAttempts>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExamAttempts>>, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<typeof listExamAttempts>>, TError, TData, QueryKey, ListExamAttemptsParams['cursor']> & { queryKey: DataTag<QueryKey, InfiniteData<Awaited<ReturnType<typeof listExamAttempts>>, ListExamAttemptsParams['cursor']>, TError> }
 }
 
-export type ListExamAttemptsQueryResult = NonNullable<Awaited<ReturnType<typeof listExamAttempts>>>
-export type ListExamAttemptsQueryError = ErrorType<ErrorResponse>
+export type ListExamAttemptsInfiniteQueryResult = NonNullable<Awaited<ReturnType<typeof listExamAttempts>>>
+export type ListExamAttemptsInfiniteQueryError = ErrorType<ErrorResponse>
 
 
 /** @summary List completed exam attempts of the current user, newest first, 10 per page */
-export function useListExamAttempts<TData = Awaited<ReturnType<typeof listExamAttempts>>, TError = ErrorType<ErrorResponse>>(
- params?: MaybeRefOrGetter<ListExamAttemptsParams>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExamAttempts>>, TError, TData>>, request?: SecondParameter<typeof apiFetcher>}
+export function useListExamAttemptsInfinite<TData = InfiniteData<Awaited<ReturnType<typeof listExamAttempts>>, ListExamAttemptsParams['cursor']>, TError = ErrorType<ErrorResponse>>(
+ params?: MaybeRefOrGetter<ListExamAttemptsParams>, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof listExamAttempts>>, TError, TData, QueryKey, ListExamAttemptsParams['cursor']>>, request?: SecondParameter<typeof apiFetcher>}
  , queryClient?: QueryClient
- ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExamAttempts>>, TError> } {
+ ): UseInfiniteQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, InfiniteData<Awaited<ReturnType<typeof listExamAttempts>>, ListExamAttemptsParams['cursor']>, TError> } {
 
-  const queryOptions = getListExamAttemptsQueryOptions(params,options)
+  const queryOptions = getListExamAttemptsInfiniteQueryOptions(params,options)
 
-  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<typeof listExamAttempts>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof listExamAttempts>>, TError> };
+  const query = useInfiniteQuery(queryOptions as UseInfiniteQueryOptions<Awaited<ReturnType<typeof listExamAttempts>>, TError, TData, QueryKey, ListExamAttemptsParams['cursor']>, queryClient) as UseInfiniteQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, InfiniteData<Awaited<ReturnType<typeof listExamAttempts>>, ListExamAttemptsParams['cursor']>, TError> };
 
-  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<typeof listExamAttempts>>, TError>;
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, InfiniteData<Awaited<ReturnType<typeof listExamAttempts>>, ListExamAttemptsParams['cursor']>, TError>;
 
   return query;
 }

@@ -40,7 +40,7 @@ test('navigates via the progress track, changes an answer and submits', async ({
 
   await test.step('start a new test', async () => {
     await loginViaUi(page, credentials)
-    await page.getByRole('link', { name: 'Почати новий тест' }).click()
+    await page.getByRole('link', { name: 'Швидкий квіз' }).click()
     await expect(page).toHaveURL('/quiz/take')
   })
 

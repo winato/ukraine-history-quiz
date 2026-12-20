@@ -84,9 +84,12 @@ describe('QuizDashboardPage', () => {
     expect(wrapper.find('.dashboard__email').text()).toBe('student@example.com')
   })
 
-  it('links the start button to /quiz/take', () => {
+  it('links the quick quiz to /quiz/take and the full exam to /exam', () => {
     const wrapper = mountPage()
     expect(wrapper.find('.dashboard__btn-primary').attributes('href')).toBe('/quiz/take')
+    expect(wrapper.find('.dashboard__btn-primary').text()).toBe('Швидкий квіз')
+    expect(wrapper.find('.dashboard__btn-secondary').attributes('href')).toBe('/exam')
+    expect(wrapper.find('.dashboard__btn-secondary').text()).toBe('Повний тест НМТ')
   })
 
   it('calls signOut with /login callback when sign-out is clicked', async () => {
