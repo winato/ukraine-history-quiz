@@ -168,6 +168,11 @@ They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
 
 ## Workflow
 
+- Tickets: "start ticket <issue>" → `start-ticket` skill (branch `<prefix>/<N>-<slug>`, assign, board
+  "In progress", plan in `docs/plans/`, stops at "Implement the ticket?"). "create PR" / "submit MR" →
+  `create-pr` (assignee `@me`, `automerge`, `Closes #N`, board "In review"). Board status is set by
+  `.claude/scripts/ticket-status.sh <N> "<Status>"` on the Projects v2 board linked to the repo
+  (gh token needs the `project` scope).
 - New work: `branch-creator` skill (branch from fresh `origin/main`). PRs: `create-pr` skill.
   PRs get the `automerge` label by default and squash-merge once required checks pass:
   `typecheck`, `unit`, `e2e`, `contract`.

@@ -32,6 +32,9 @@ Whenever the user asks to do work in a new branch, create it from the **latest `
    Example: "add a timer to the quiz in a new branch" → `feat/quiz-timer`.
    If the user gave a name, use it as-is.
 
+   For a GitHub issue put its number first: `<prefix>/<N>-<slug>` (e.g. `fix/18-logo-flash`).
+   `create-pr` reads the ticket number from it. Starting a ticket is the `start-ticket` skill.
+
 4. Create and switch to the branch from `origin/main`, without tracking it:
    ```bash
    git switch --no-track -c <branch-name> origin/main
