@@ -34,6 +34,9 @@ export default defineConfig({
           listTestAttempts: {
             query: { useQuery: false, useInfinite: true, useInfiniteQueryParam: 'cursor' },
           },
+          listExamAttempts: {
+            query: { useQuery: false, useInfinite: true, useInfiniteQueryParam: 'cursor' },
+          },
         },
         // These functions are serialized into the generated *.msw.ts files, so they may only use `faker`
         mock: {

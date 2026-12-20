@@ -40,7 +40,7 @@ test('completes a full quiz, sees results and logs out', async ({ page, request 
   })
 
   await test.step('start a new test', async () => {
-    await page.getByRole('link', { name: 'Почати новий тест' }).click()
+    await page.getByRole('link', { name: 'Швидкий квіз' }).click()
     await expect(page).toHaveURL('/quiz/take')
   })
 

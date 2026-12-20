@@ -1,32 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
-import type { TestAttemptSession } from '~/api/generated/model'
 import { useAttemptSubmit } from './useAttemptSubmit'
 
 const mockSubmitTest = vi.fn()
 const isSubmitting = ref(false)
 
-vi.mock('~/composables/useQuiz', () => ({
-  useSubmitTest: () => ({ mutateAsync: mockSubmitTest, isPending: isSubmitting }),
-}))
-
-const ATTEMPT_SESSION: TestAttemptSession = {
-  id: 'attempt-1',
-  questions: [],
-  savedAnswers: [],
-  mode: 'random',
-  startedAt: '2026-03-01T10:00:00.000Z',
-  expiresAt: '2026-03-01T10:10:00.000Z',
-  serverNow: '2026-03-01T10:00:00.000Z',
-}
-
-const ANSWERS = [{ questionId: 'q1', selectedOptionIndex: 2 }]
-
 const setup = ({ hasSession = true }: { readonly hasSession?: boolean } = {}) => {
   const onSubmitted = vi.fn().mockResolvedValue(undefined)
   const attemptSubmit = useAttemptSubmit({
-    attemptSession: ref<TestAttemptSession | undefined>(hasSession ? ATTEMPT_SESSION : undefined),
-    collectAnswers: () => ANSWERS,
+    attemptId: ref<string | undefined>(hasSession ? 'attempt-1' : undefined),
+    sendSubmit: mockSubmitTest,
+    isSubmitting,
     onSubmitted,
   })
   return { ...attemptSubmit, onSubmitted }
@@ -39,16 +23,16 @@ describe('useAttemptSubmit', () => {
     mockSubmitTest.mockResolvedValue({ id: 'attempt-1' })
   })
 
-  it('submits the collected answers and hands the result to onSubmitted', async () => {
+  it('submits the attempt and hands the result to onSubmitted', async () => {
     const { submitAttempt, onSubmitted, hasSubmitted } = setup()
     await submitAttempt()
 
-    expect(mockSubmitTest).toHaveBeenCalledWith({ id: 'attempt-1', data: { answers: ANSWERS } })
+    expect(mockSubmitTest).toHaveBeenCalledWith('attempt-1')
     expect(onSubmitted).toHaveBeenCalledWith({ id: 'attempt-1' })
     expect(hasSubmitted.value).toBe(true)
   })
 
-  it('does nothing without a session', async () => {
+  it('does nothing before the attempt has started', async () => {
     const { submitAttempt } = setup({ hasSession: false })
     await submitAttempt()
     expect(mockSubmitTest).not.toHaveBeenCalled()

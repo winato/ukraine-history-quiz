@@ -31,6 +31,7 @@ import type { AttemptMode } from '~/api/generated/model'
 
 interface ActiveAttemptChoiceProps {
   readonly activeMode: AttemptMode
+  readonly title?: string
   readonly isPending: boolean
 }
 
@@ -42,8 +43,10 @@ const emit = defineEmits<{
 
 const titleId = useId()
 
-const title = computed((): string =>
-  props.activeMode === 'mistakes' ? 'У вас є незавершена робота над помилками' : 'У вас є незавершений тест',
+const title = computed(
+  (): string =>
+    props.title ??
+    (props.activeMode === 'mistakes' ? 'У вас є незавершена робота над помилками' : 'У вас є незавершений тест'),
 )
 </script>
 

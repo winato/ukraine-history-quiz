@@ -22,9 +22,8 @@
             :mistake-count="mistakesSummary?.count"
             :has-load-failed="hasMistakesSummaryFailed"
           />
-          <NuxtLink to="/quiz/take" class="dashboard__btn-primary">
-            Почати новий тест
-          </NuxtLink>
+          <NuxtLink to="/exam" class="dashboard__btn-secondary">Повний тест НМТ</NuxtLink>
+          <NuxtLink to="/quiz/take" class="dashboard__btn-primary">Швидкий квіз</NuxtLink>
         </div>
       </div>
 
@@ -236,6 +235,25 @@ const scoreColorClass = (percentage: number): string => `score--${toScoreLevel(p
     text-decoration: none;
 
     @include button-primary;
+  }
+
+  &__btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.65rem 1.4rem;
+    font-family: $font-primary;
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+    color: $color-primary;
+    background: $color-surface;
+    border: 1.5px solid $color-primary-border;
+    border-radius: $radius-md;
+    transition: background 0.15s;
+
+    &:hover {
+      background: $color-primary-subtle;
+    }
   }
 
   &__skeletons {

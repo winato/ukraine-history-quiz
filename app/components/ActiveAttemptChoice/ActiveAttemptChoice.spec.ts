@@ -22,6 +22,11 @@ describe('ActiveAttemptChoice', () => {
     expect(wrapper.find('section').attributes('aria-labelledby')).toBe(title.attributes('id'))
   })
 
+  it('uses a given title instead of the mode\'s', () => {
+    const wrapper = mountChoice({ activeMode: 'random', title: 'У вас є незавершений повний тест', isPending: false })
+    expect(wrapper.find('h2').text()).toBe('У вас є незавершений повний тест')
+  })
+
   it('emits the chosen action', async () => {
     const wrapper = mountChoice({ activeMode: 'random', isPending: false })
     await findButton(wrapper, 'Продовжити незавершений').trigger('click')
