@@ -1,7 +1,7 @@
 name: Auto-merge
 
 # Adding the "automerge" label turns on GitHub's native auto-merge; the PR is squash-merged
-# once the required checks on main (typecheck, unit, e2e) pass. Removing the label turns it off.
+# once the required checks on main (typecheck, unit, e2e, contract) pass. Removing the label turns it off.
 on:
   pull_request:
     types: [labeled, unlabeled]
