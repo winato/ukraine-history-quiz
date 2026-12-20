@@ -46,6 +46,7 @@ app/
   api/generated/        GENERATED: model/ types, endpoints/<tag>/ request fns + hooks + *.msw.ts
   api/mocks/            MSW handler sets (contract + hand-written next-auth) and browser worker
   composables/useQuiz.ts  the only place FE touches API hooks: caching policy + cache updates
+  composables/useCountdown.ts  deadline-based countdown (recomputed from Date.now(), not decremented)
   pages/                file routes: / (landing), /login, /register, /quiz (history),
                         /quiz/take, /quiz/results/[id]
   components/<Name>/    <Name>.vue + <Name>.types.ts + <Name>.spec.ts (fe-architect skill)
@@ -124,7 +125,10 @@ They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
 - Attempt lifecycle: `POST /api/tests/start` (one active attempt per user, partial unique index; resumes it) →
   `PUT /api/tests/{id}/answers` (autosave, atomic pipeline update) → `POST /api/tests/{id}/submit`.
   Duration = `runtimeConfig.quizDurationSeconds` (`NUXT_QUIZ_DURATION_SECONDS`, default 600),
-  `SUBMIT_GRACE_SECONDS = 5`. No cron: `finalizeExpiredAttempts(userId, now)` grades expired attempts from saved
+  `SUBMIT_GRACE_SECONDS = 5`. The client counts `expiresAt - serverNow` down from receipt (`QuizTimer` in the
+  header), so it reaches 0:00 just after the server deadline; at 0:00 `/quiz/take` locks and auto-submits the
+  snapshot (`null` gaps), which lands in the grace period: graded from the body, recorded as `timeout`
+  (a submit after `expiresAt` is always `timeout`). Manual submits still need every question answered. No cron: `finalizeExpiredAttempts(userId, now)` grades expired attempts from saved
   answers at the start of every attempt handler. Completion is one conditional `findOneAndUpdate` on
   `status: 'in_progress'`, so concurrent submits grade once; a late submit ignores its body.
 - `User`: email (unique, lowercased), passwordHash.

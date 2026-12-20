@@ -1,7 +1,8 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ref } from 'vue'
 import type { QuestionResponse, SavedAnswer, TestAttemptSession } from '~/api/generated/model'
+import QuizTimer from '~/components/QuizTimer/QuizTimer.vue'
 import QuizTrack from '~/components/QuizTrack/QuizTrack.vue'
 import QuizTakePage from './index.vue'
 
@@ -34,6 +35,9 @@ const THREE_QUESTIONS: Array<QuestionResponse> = [
 ]
 
 const ATTEMPT_ID = 'attempt-1'
+// The device clock is deliberately off from the server's: only `expiresAt - serverNow` may matter
+const DEVICE_NOW = new Date('2026-03-01T09:57:00.000Z')
+const ATTEMPT_DURATION_MILLISECONDS = 600_000
 
 const buildAttemptSession = (
   questions: Array<QuestionResponse>,
@@ -71,10 +75,13 @@ vi.mock('~/composables/useQuiz', () => ({
 
 vi.stubGlobal('definePageMeta', vi.fn())
 
+// Pages left mounted keep watching the shared session ref and would start their own countdowns
+enableAutoUnmount(afterEach)
+
 const mountPage = () =>
   mount(QuizTakePage, {
     global: {
-      components: { QuizTrack },
+      components: { QuizTimer, QuizTrack },
       stubs: {
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
         AppHeader: { template: '<header><slot name="left" /><slot name="right" /></header>' },
@@ -93,11 +100,18 @@ const selectOptionAndAdvance = async (wrapper: ReturnType<typeof mountPage>, opt
 
 describe('QuizTakePage', () => {
   beforeEach(() => {
+    // Not setTimeout/setImmediate: flushPromises relies on them
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
+    vi.setSystemTime(DEVICE_NOW)
     vi.clearAllMocks()
     setQuestions(QUESTIONS)
     isError.value = false
     isSubmitting.value = false
     mockSubmitTest.mockResolvedValue({ id: 'attempt-1' })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it('starts or resumes the attempt on mount', () => {
@@ -347,5 +361,176 @@ describe('QuizTakePage', () => {
     const submitButton = wrapper.find('.quiz__btn-submit')
     expect(submitButton.text()).toBe('Відправляємо…')
     expect(submitButton.attributes('disabled')).toBeDefined()
+  })
+
+  describe('timer', () => {
+    const timerText = (wrapper: ReturnType<typeof mountPage>): string => wrapper.find('.quiz-timer__time').text()
+
+    const answerFirstQuestion = async (wrapper: ReturnType<typeof mountPage>): Promise<void> => {
+      await wrapper.findAll('.quiz__option')[1]?.trigger('click')
+    }
+
+    const answerBothQuestions = async (wrapper: ReturnType<typeof mountPage>): Promise<void> => {
+      await selectOptionAndAdvance(wrapper, 1)
+      await wrapper.findAll('.quiz__option')[2]?.trigger('click')
+    }
+
+    const runOutOfTime = async (wrapper: ReturnType<typeof mountPage>): Promise<void> => {
+      vi.advanceTimersByTime(ATTEMPT_DURATION_MILLISECONDS)
+      await flushPromises()
+      await wrapper.vm.$nextTick()
+    }
+
+    const buildDeferredSubmit = () => {
+      const deferred: { resolve: (submitResult: { id: string }) => void } = { resolve: () => undefined }
+      mockSubmitTest.mockImplementationOnce(
+        () => new Promise((resolve) => {
+          deferred.resolve = resolve
+        }),
+      )
+      return deferred
+    }
+
+    it('is not shown while the questions load', () => {
+      setQuestions(undefined)
+      const wrapper = mountPage()
+      expect(wrapper.find('.quiz-timer').exists()).toBe(false)
+    })
+
+    it('starts at the server\'s remaining time once the attempt arrives', () => {
+      const wrapper = mountPage()
+      expect(timerText(wrapper)).toBe('10:00')
+      expect(wrapper.find('.quiz-timer').classes()).toContain('quiz-timer--normal')
+    })
+
+    it('counts the server\'s remaining time from when the attempt arrives', async () => {
+      setQuestions(undefined)
+      const wrapper = mountPage()
+      vi.advanceTimersByTime(2_000)
+
+      setQuestions(QUESTIONS)
+      await wrapper.vm.$nextTick()
+      expect(timerText(wrapper)).toBe('10:00')
+
+      vi.advanceTimersByTime(1_000)
+      await wrapper.vm.$nextTick()
+      expect(timerText(wrapper)).toBe('09:59')
+    })
+
+    it('resumes an attempt with its remaining time', () => {
+      attemptSession.value = { ...buildAttemptSession(QUESTIONS), expiresAt: '2026-03-01T10:02:30.000Z' }
+      const wrapper = mountPage()
+
+      expect(timerText(wrapper)).toBe('02:30')
+      expect(wrapper.find('.quiz-timer').classes()).toContain('quiz-timer--warning')
+    })
+
+    it('counts down in mm:ss', async () => {
+      const wrapper = mountPage()
+      vi.advanceTimersByTime(61_000)
+      await wrapper.vm.$nextTick()
+
+      expect(timerText(wrapper)).toBe('08:59')
+    })
+
+    it('submits once at 0:00 with null for unanswered questions, then opens the results', async () => {
+      const wrapper = mountPage()
+      await answerFirstQuestion(wrapper)
+
+      await runOutOfTime(wrapper)
+
+      expect(mockSubmitTest).toHaveBeenCalledOnce()
+      expect(mockSubmitTest).toHaveBeenCalledWith({
+        id: ATTEMPT_ID,
+        data: {
+          answers: [
+            { questionId: 'q1', selectedOptionIndex: 1 },
+            { questionId: 'q2', selectedOptionIndex: null },
+          ],
+        },
+      })
+      expect(mockRouterPush).toHaveBeenCalledWith('/quiz/results/attempt-1')
+    })
+
+    it('locks the quiz and says the time is up', async () => {
+      buildDeferredSubmit()
+      const wrapper = mountPage()
+      await answerFirstQuestion(wrapper)
+
+      await runOutOfTime(wrapper)
+
+      expect(timerText(wrapper)).toBe('00:00')
+      expect(wrapper.find('.quiz__time-up-title').text()).toBe('Час вийшов')
+      expect(wrapper.findAll('.quiz__option').every((option) => option.attributes('disabled') !== undefined)).toBe(true)
+      expect(wrapper.find('.quiz__btn-primary').attributes('disabled')).toBeDefined()
+      expect(wrapper.find('.quiz-track__segment').attributes('disabled')).toBeDefined()
+
+      await wrapper.findAll('.quiz__option')[3]?.trigger('click')
+      expect(mockSaveTestAnswer).toHaveBeenCalledOnce()
+    })
+
+    it('does not submit twice when a manual submit is in flight at 0:00', async () => {
+      const deferredSubmit = buildDeferredSubmit()
+      const wrapper = mountPage()
+      await answerBothQuestions(wrapper)
+      await wrapper.find('.quiz__btn-submit').trigger('click')
+
+      await runOutOfTime(wrapper)
+      deferredSubmit.resolve({ id: ATTEMPT_ID })
+      await flushPromises()
+
+      expect(mockSubmitTest).toHaveBeenCalledOnce()
+      expect(mockRouterPush).toHaveBeenCalledOnce()
+    })
+
+    it('stops after a manual submit', async () => {
+      const wrapper = mountPage()
+      await answerBothQuestions(wrapper)
+      vi.advanceTimersByTime(30_000)
+      await wrapper.find('.quiz__btn-submit').trigger('click')
+      await flushPromises()
+
+      await runOutOfTime(wrapper)
+
+      expect(timerText(wrapper)).toBe('09:30')
+      expect(mockSubmitTest).toHaveBeenCalledOnce()
+    })
+
+    it('keeps the answers and offers a retry when the auto-submit fails', async () => {
+      mockSubmitTest.mockRejectedValueOnce(new Error('Network error'))
+      const wrapper = mountPage()
+      await answerFirstQuestion(wrapper)
+
+      await runOutOfTime(wrapper)
+
+      expect(mockRouterPush).not.toHaveBeenCalled()
+      expect(wrapper.find('.quiz__time-up-text').text()).toContain('Не вдалося відправити відповіді')
+      expect(wrapper.findAll('.quiz__option')[1]?.classes()).toContain('quiz__option--selected')
+
+      await wrapper.find('.quiz__btn-retry').trigger('click')
+      await flushPromises()
+
+      expect(mockSubmitTest).toHaveBeenCalledTimes(2)
+      expect(mockSubmitTest.mock.calls[1]).toEqual(mockSubmitTest.mock.calls[0])
+      expect(mockRouterPush).toHaveBeenCalledWith('/quiz/results/attempt-1')
+      expect(timerText(wrapper)).toBe('00:00')
+    })
+
+    it('shows a retry and keeps the quiz open when a manual submit fails in time', async () => {
+      mockSubmitTest.mockRejectedValueOnce(new Error('Network error'))
+      const wrapper = mountPage()
+      await answerBothQuestions(wrapper)
+      await wrapper.find('.quiz__btn-submit').trigger('click')
+      await flushPromises()
+
+      expect(wrapper.find('.quiz__submit-error').text()).toContain('Не вдалося завершити тест')
+      expect(wrapper.find('.quiz__option').attributes('disabled')).toBeUndefined()
+
+      await wrapper.find('.quiz__btn-retry').trigger('click')
+      await flushPromises()
+
+      expect(mockSubmitTest).toHaveBeenCalledTimes(2)
+      expect(mockRouterPush).toHaveBeenCalledWith('/quiz/results/attempt-1')
+    })
   })
 })

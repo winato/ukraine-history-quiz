@@ -4,11 +4,22 @@ import { startAttemptViaApi, type AttemptSession } from './helpers/attempts'
 import { loginViaUi, registerViaApi } from './helpers/auth'
 import { E2E_QUIZ_DURATION_SECONDS } from './e2e.config'
 
+interface SubmittedAnswer {
+  readonly questionId: string
+  readonly selectedOptionIndex: number | null
+}
+
+interface SubmittedPayload {
+  readonly answers: ReadonlyArray<SubmittedAnswer>
+}
+
 const QUESTIONS_PER_TEST = 10
 const ANSWERED_IN_TIME = 3
 const SUBMIT_GRACE_MILLISECONDS = 5_000
-// Margin over the grace period, so the late submit is clearly past it
+// Margin over the grace period, so the late requests are clearly past it
 const DEADLINE_MARGIN_MILLISECONDS = 1_000
+// Room for the auto-submit request and the results page after the timer hits 0:00
+const AUTO_SUBMIT_TIMEOUT_MILLISECONDS = 10_000
 const FOREIGN_QUESTION_ID = 'ffffffffffffffffffffffff'
 
 // The attempt is 15 s long; the local slowMo would eat most of it
@@ -43,25 +54,81 @@ const answerQuestions = async (
 const questionNumbersBetween = (firstNumber: number, lastNumber: number): Array<number> =>
   Array.from({ length: lastNumber - firstNumber + 1 }, (_unused, offset) => firstNumber + offset)
 
-test('a submit after the deadline counts only the answers saved in time', async ({ page, request }) => {
+const toDurationMilliseconds = (attemptSession: AttemptSession): number =>
+  Date.parse(attemptSession.expiresAt) - Date.parse(attemptSession.startedAt)
+
+const skipOnLongAttempts = (attemptSession: AttemptSession): void => {
+  const durationMilliseconds = toDurationMilliseconds(attemptSession)
+  test.skip(
+    durationMilliseconds > E2E_QUIZ_DURATION_SECONDS * 1000,
+    `The reused dev server has ${durationMilliseconds / 1000} s attempts: start it with NUXT_QUIZ_DURATION_SECONDS=${E2E_QUIZ_DURATION_SECONDS} or stop it`,
+  )
+}
+
+test('at 0:00 the quiz locks, submits the answers given so far and opens the results', async ({ page, request }) => {
   test.setTimeout(60_000)
   await loginViaUi(page, await registerViaApi(request))
 
   const startResponsePromise = page.waitForResponse((response) => response.url().endsWith('/api/tests/start'))
   await page.getByRole('link', { name: 'Почати новий тест' }).click()
-  const startResponse = await startResponsePromise
-  const receivedAt = Date.now()
-  const attemptSession = (await startResponse.json()) as AttemptSession
-  const durationMilliseconds = Date.parse(attemptSession.expiresAt) - Date.parse(attemptSession.startedAt)
+  const attemptSession = (await (await startResponsePromise).json()) as AttemptSession
+  skipOnLongAttempts(attemptSession)
 
-  test.skip(
-    durationMilliseconds > E2E_QUIZ_DURATION_SECONDS * 1000,
-    `The reused dev server has ${durationMilliseconds / 1000} s attempts: start it with NUXT_QUIZ_DURATION_SECONDS=${E2E_QUIZ_DURATION_SECONDS} or stop it`,
-  )
+  const timer = page.getByRole('timer', { name: 'Залишилось часу' })
 
-  await test.step(`answer ${ANSWERED_IN_TIME} questions in time`, async () => {
+  await test.step('the timer counts down in mm:ss once the questions load', async () => {
+    await expect(timer).toHaveText(/^00:(0\d|1[0-5])$/)
+  })
+
+  await test.step(`answer ${ANSWERED_IN_TIME} questions and leave the rest`, async () => {
     const saveStatuses = await answerQuestions(page, questionNumbersBetween(1, ANSWERED_IN_TIME))
     expect(saveStatuses).toEqual([204, 204, 204])
+  })
+
+  await test.step('time runs out: the answers are submitted without a click', async () => {
+    const submitRequestPromise = page.waitForRequest(
+      (submitRequest) => submitRequest.url().endsWith(`/api/tests/${attemptSession.id}/submit`),
+      { timeout: toDurationMilliseconds(attemptSession) + AUTO_SUBMIT_TIMEOUT_MILLISECONDS },
+    )
+    const submitRequest = await submitRequestPromise
+    const submittedAnswers = (submitRequest.postDataJSON() as SubmittedPayload).answers
+    expect(submittedAnswers.filter((answer) => answer.selectedOptionIndex === null)).toHaveLength(
+      QUESTIONS_PER_TEST - ANSWERED_IN_TIME,
+    )
+  })
+
+  await test.step('the results show the timeout and the unanswered questions', async () => {
+    await expect(page).toHaveURL(/\/quiz\/results\/[a-f0-9]{24}$/, { timeout: AUTO_SUBMIT_TIMEOUT_MILLISECONDS })
+    await expect(page.getByText('30%')).toBeVisible()
+    await expect(page.getByText(`${ANSWERED_IN_TIME} із ${QUESTIONS_PER_TEST} правильно`)).toBeVisible()
+    await expect(page.getByText(/Час вийшов/)).toBeVisible()
+    await expect(page.getByText('Без відповіді', { exact: true })).toHaveCount(QUESTIONS_PER_TEST - ANSWERED_IN_TIME)
+  })
+})
+
+test('after the deadline plus grace, saves are refused and a submit grades only the saved answers', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(60_000)
+  await loginViaUi(page, await registerViaApi(request))
+  const attemptSession = await startAttemptViaApi(page.request)
+  // Taken after the response, so the wait below errs on the late side of the deadline
+  const receivedAt = Date.now()
+  skipOnLongAttempts(attemptSession)
+
+  const answersUrl = `/api/tests/${attemptSession.id}/answers`
+  const allCorrectAnswers = attemptSession.questions.map((question) => ({ questionId: question.id, selectedOptionIndex: 0 }))
+  const [inTimeAnswers, lateAnswers] = [
+    allCorrectAnswers.slice(0, ANSWERED_IN_TIME),
+    allCorrectAnswers.slice(ANSWERED_IN_TIME),
+  ]
+
+  const saveAnswers = async (answers: ReadonlyArray<SubmittedAnswer>): Promise<Array<number>> =>
+    Promise.all(answers.map(async (answer) => (await page.request.put(answersUrl, { data: answer })).status()))
+
+  await test.step(`save ${ANSWERED_IN_TIME} answers in time`, async () => {
+    expect(await saveAnswers(inTimeAnswers)).toEqual([204, 204, 204])
   })
 
   await test.step('wait past the deadline plus grace', async () => {
@@ -71,18 +138,17 @@ test('a submit after the deadline counts only the answers saved in time', async 
     await page.waitForTimeout(Math.max(0, lateAt - Date.now()))
   })
 
-  await test.step('late answers are refused, and a submit with all of them still goes through', async () => {
-    const saveStatuses = await answerQuestions(page, questionNumbersBetween(ANSWERED_IN_TIME + 1, QUESTIONS_PER_TEST))
-    expect(new Set(saveStatuses)).toEqual(new Set([409]))
-    await page.getByRole('button', { name: 'Завершити тест' }).click()
-  })
-
-  await test.step('the result counts only the saved answers', async () => {
-    await expect(page).toHaveURL(/\/quiz\/results\/[a-f0-9]{24}$/)
-    await expect(page.getByText('30%')).toBeVisible()
-    await expect(page.getByText(`${ANSWERED_IN_TIME} із ${QUESTIONS_PER_TEST} правильно`)).toBeVisible()
-    await expect(page.getByText(/Час вийшов/)).toBeVisible()
-    await expect(page.getByText('Без відповіді', { exact: true })).toHaveCount(QUESTIONS_PER_TEST - ANSWERED_IN_TIME)
+  await test.step('late saves are refused, and a late submit gets the timed-out result', async () => {
+    expect(new Set(await saveAnswers(lateAnswers))).toEqual(new Set([409]))
+    const submitResponse = await page.request.post(`/api/tests/${attemptSession.id}/submit`, {
+      data: { answers: allCorrectAnswers },
+    })
+    expect(submitResponse.status()).toBe(200)
+    expect(await submitResponse.json()).toMatchObject({
+      score: ANSWERED_IN_TIME,
+      totalQuestions: QUESTIONS_PER_TEST,
+      finishReason: 'timeout',
+    })
   })
 })
 
