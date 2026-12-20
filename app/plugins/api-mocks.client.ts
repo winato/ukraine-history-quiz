@@ -9,6 +9,6 @@ export default defineNuxtPlugin({
     if (!__API_MOCKS_PREVIEW__) return
 
     const { startApiMockWorker } = await import('~/api/mocks/browser')
-    await startApiMockWorker()
+    await startApiMockWorker(useRuntimeConfig().app.baseURL)
   },
 })

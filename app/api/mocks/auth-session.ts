@@ -22,8 +22,11 @@ const toAbsoluteUrl = (requestUrl: string, path: string): string => new URL(path
 /**
  * Auth handlers for the mock preview: the user starts signed in, any credentials sign in again,
  * and signing out lasts until sign-in or until the browser tab is closed.
+ *
+ * `appBaseUrl` is Nuxt's `app.baseURL`: PR previews are served from a sub-path on GitHub Pages,
+ * and nuxt-auth does a full page load to the URL returned after sign-in/out.
  */
-export const createAuthSessionMockHandlers = (): Array<RequestHandler> => [
+export const createAuthSessionMockHandlers = (appBaseUrl: string): Array<RequestHandler> => [
   http.get('*/api/auth/providers', ({ request }) =>
     HttpResponse.json({
       credentials: {
@@ -45,10 +48,10 @@ export const createAuthSessionMockHandlers = (): Array<RequestHandler> => [
   ),
   http.post('*/api/auth/callback/credentials', ({ request }) => {
     sessionStorage.removeItem(SIGNED_OUT_STORAGE_KEY)
-    return HttpResponse.json({ url: toAbsoluteUrl(request.url, '/quiz') })
+    return HttpResponse.json({ url: toAbsoluteUrl(request.url, `${appBaseUrl}quiz`) })
   }),
   http.post('*/api/auth/signout', ({ request }) => {
     sessionStorage.setItem(SIGNED_OUT_STORAGE_KEY, 'true')
-    return HttpResponse.json({ url: toAbsoluteUrl(request.url, '/login') })
+    return HttpResponse.json({ url: toAbsoluteUrl(request.url, `${appBaseUrl}login`) })
   }),
 ]
