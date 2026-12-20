@@ -1,14 +1,14 @@
-# PRD 模板
+# PRD Template
 
-PRD 固定为 11 章，结构以 `Example_PRD` 为准，并增补了 4 处：1.4、每个 P0 Epic 的 Core flow、5.5、第 10 章。第 11 章「Next Steps」固定存在，用来告诉读者 Task Backlog 的前置条件。
+The PRD always has 11 sections. Its structure follows the reference PRD example, with four additions: 1.4, a Core flow for every P0 epic, 5.5, and Section 10. Section 11, "Next Steps", is always present and tells the reader the prerequisites for the Task Backlog.
 
-- 章节编号必须连续，不能跳号
-- 用户用中文提需求时，标题按文末的对照表翻译；Epic ID、Story 编号、SP、API 路径、代码标识保持原样
-- 骨架中 `<...>` 是填写说明，`[TBD ...]` 是允许保留在成品中的占位符
+- Section numbers must be consecutive, with no gaps
+- Epic IDs, story numbers, story points, API paths and code identifiers stay unchanged in any output language
+- In the skeleton, `<...>` is a filling instruction; `[TBD ...]` is a placeholder allowed to remain in the finished document
 
 ---
 
-## 一、骨架
+## 1. Skeleton
 
 ```markdown
 # Product Requirements Document (PRD)
@@ -24,7 +24,7 @@ PRD 固定为 11 章，结构以 `Example_PRD` 为准，并增补了 4 处：1.4
 
 ### 1.1 Product Positioning
 
-<一段话：产品是什么、给谁用、解决什么问题。技术栈未定时不要在这里写技术名词。>
+<One paragraph: what the product is, who it's for, what problem it solves. No technology names here while the stack is undecided.>
 
 ### 1.2 Business Goals
 
@@ -34,36 +34,36 @@ PRD 固定为 11 章，结构以 `Example_PRD` 为准，并增补了 4 处：1.4
 
 ### 1.3 Constraints
 
-- **Time constraint**: <MVP 期限，如 "MVP in 2 sprints (6 weeks)">
-- **Team constraint**: <人数与角色，如 "2 developers (1 backend + 1 frontend)" 或 "1 full-stack developer">
-- **Technical constraint**: <用户指定的技术约束；没有就写 "None specified — see Section 6">
+- **Time constraint**: <MVP deadline, e.g. "MVP in 2 sprints (6 weeks)">
+- **Team constraint**: <headcount and roles, e.g. "2 developers (1 backend + 1 frontend)" or "1 full-stack developer">
+- **Technical constraint**: <technical constraints the user stated; if none, "None specified — see Section 6">
 - **Budget constraint**: <...>
 
 ### 1.4 Out of Scope & Assumptions
 
 **Out of scope (this release):**
 
-- <本期明确不做的功能，与第 4 章 P2 对应>
+- <features explicitly not in this release, matching P2 in Section 4>
 
 **Assumptions:**
 
-- <估算和设计所依据的假设，如 "Single store, single currency (EUR)">
+- <assumptions behind the estimates and design, e.g. "Single store, single currency (EUR)">
 
 ### 1.5 Success Metrics
 
-- <可度量指标，每条都带数字或比例>
+- <measurable metrics, each with a number or ratio>
 
 ---
 
 ## 2. User Persona
 
-### 2.1 Primary User: <角色名>
+### 2.1 Primary User: <role name>
 
 **Basic information:**
 
 - Age: <...>
 - Occupation: <...>
-- Technical proficiency: <Low / Average / High + 一句说明>
+- Technical proficiency: <Low / Average / High + a one-line note>
 
 **Goals & motivations:**
 
@@ -77,7 +77,7 @@ PRD 固定为 11 章，结构以 `Example_PRD` 为准，并增补了 4 处：1.4
 
 - <...>
 
-### 2.2 Secondary User: <角色名>（可选，有第二类用户时才写）
+### 2.2 Secondary User: <role name> (optional, only when there is a second user type)
 
 ---
 
@@ -87,37 +87,37 @@ PRD 固定为 11 章，结构以 `Example_PRD` 为准，并增补了 4 处：1.4
 
 | Epic ID | Epic Name | Priority | Story Points | Target Sprint |
 | --- | --- | --- | --- | --- |
-| E001 | <...> | P0 | <= 该 Epic 下 Story SP 之和> | Sprint 1 |
+| E001 | <...> | P0 | <= sum of this epic's story points> | Sprint 1 |
 
 ### Epic 1: <Epic Name> (E001)
 
 **Priority: P0 - Blocking** | **Sprint 1**
 
 **Epic description:**
-<这个 Epic 做什么、为什么是基础。>
+<What this epic does and why it is foundational.>
 
 **User value:**
 
 - <...>
 
-**Core flow:**（仅 P0 Epic）
+**Core flow:** (P0 epics only)
 
-1. <主流程第 1 步>
-2. <...>（3–6 步）
+1. <main flow step 1>
+2. <...> (3–6 steps)
 
-- **Exception:** <异常分支及系统表现>
+- **Exception:** <exception branch and how the system behaves>
 
 ---
 
 #### User Story 1.1: <Story Name>
 
-**As a** <角色>
-**I want to** <行为>
-**So that** <价值>
+**As a** <role>
+**I want to** <action>
+**So that** <value>
 
 **Acceptance criteria:**
 
-- [ ]  <可验证的一条行为或规则>
+- [ ]  <one verifiable behavior or rule>
 
 **Story Points:** <1/2/3/5/8>
 **Priority:** <P0/P1/P2>
@@ -128,7 +128,7 @@ PRD 固定为 11 章，结构以 `Example_PRD` 为准，并增补了 4 处：1.4
 
 ### P0 - Blocking (MVP required)
 
-- <Epic 或 Story>
+- <epic or story>
 
 ### P1 - High Priority
 
@@ -156,13 +156,13 @@ PRD 固定为 11 章，结构以 `Example_PRD` 为准，并增补了 4 处：1.4
 
 ## 6. Technical Architecture
 
-<两种写法二选一，见下文「第 6 章写法」>
+<one of two forms, see "Section 6" below>
 
 ---
 
 ## 7. Sprint Planning
 
-### Sprint 1 (Week 1–3): <主题>
+### Sprint 1 (Week 1–3): <theme>
 
 **Goal:** <...>
 
@@ -170,7 +170,7 @@ PRD 固定为 11 章，结构以 `Example_PRD` 为准，并增补了 4 处：1.4
 | --- | --- | --- |
 | US 1.1: <...> | 3 | 3 |
 
-**Sprint 1 total story points:** <= 最后一行 Cumulative>
+**Sprint 1 total story points:** <= last row's Cumulative>
 
 ---
 
@@ -209,55 +209,55 @@ PRD 固定为 11 章，结构以 `Example_PRD` 为准，并增补了 4 处：1.4
 
 ## 11. Next Steps: Task Backlog
 
-<固定内容，见下文「第 11 章写法」>
+<fixed content, see "Section 11" below>
 ```
 
 ---
 
-## 二、各章写作规则
+## 2. Section rules
 
-### 状态行
+### Status line
 
-- 只要第 6 章还是占位符，状态就写 `Draft — Technical Architecture pending; Task Backlog not yet generated`
-- 在 Backlog 模式下回填第 6 章之后，改成 `Ready — Architecture confirmed; Task Backlog generated (see task-backlog.md)`，并更新 Version 和日期
+- While Section 6 is still placeholders, the status is `Draft — Technical Architecture pending; Task Backlog not yet generated`
+- After Section 6 is filled in Backlog mode, change it to `Ready — Architecture confirmed; Task Backlog generated (see task-backlog.md)` and update the version and date
 
-### 1.x 概述
+### 1.x Overview
 
-- 1.3 Team constraint 必须写清角色，因为 Backlog 按角色分配任务
-- 1.4 Out of scope 要和第 4 章的 P2 呼应；Assumptions 里每一条都应能在后续被证实或推翻，推翻风险大的同时写进第 10 章
-- 1.5 Success Metrics 每条都要可测，不写「用户体验好」这类说法
+- 1.3 Team constraint must name the roles, because the backlog assigns tasks by role
+- 1.4 Out of scope must line up with P2 in Section 4; every assumption should be something that can later be confirmed or disproved, and the risky ones also go into Section 10
+- Every 1.5 success metric must be measurable; no statements like "good user experience"
 
-### 2. 用户画像
+### 2. User personas
 
-- 至少 1 个画像，四个小节齐全。Behavioral traits 要能推导出设计决策，例如「Easily interrupted」推导出「操作可随时中断且不丢数据」
-- 需要更细的画像时参考 `user-persona-templates.md`
+- At least one persona with all four blocks. Behavioral traits must lead to design decisions, e.g. "Easily interrupted" leads to "actions can be interrupted at any time without losing data"
+- For more detailed personas see `user-persona-templates.md`
 
-### 3. Epic 与 User Story
+### 3. Epics and user stories
 
-- Epic ID 用 `E001` 递增；Story 编号用 `<Epic 序号>.<Story 序号>`
-- Epic Overview 表的 Story Points **必须等于**该 Epic 下所有 Story 的 SP 之和（Example 中 E001 写 40、实际只有 21，这种错误不允许出现）
-- Story Points 只用 1 / 2 / 3 / 5 / 8。估到 13 及以上时拆成多个 Story
-- 验收标准每条只写一件可验证的事，写行为和规则（校验、边界、空状态、错误提示），不写实现方式
-- 每个 Story 至少覆盖：正常路径、一条校验或边界、一条反馈（成功或失败提示）
-- Core flow 只给 P0 Epic 写，主流程 3–6 步，异常分支单独列出；它是 UI 和数据库设计的直接输入
+- Epic IDs increment as `E001`, …; story numbers are `<epic number>.<story number>`
+- Story Points in the Epic Overview **must equal** the sum of that epic's stories (an epic listed at 40 points whose stories add up to 21 is not allowed)
+- Story points are only 1 / 2 / 3 / 5 / 8. Split a story estimated at 13 or above into several
+- Each acceptance criterion states one verifiable thing: behavior and rules (validation, boundaries, empty states, error messages), not implementation
+- Each story covers at least: the happy path, one validation or boundary, and one piece of feedback (success or failure message)
+- Write a Core flow only for P0 epics: 3–6 main steps, with exception branches listed separately; it is direct input for UI and database design
 
-### 4. 优先级矩阵
+### 4. Priority matrix
 
-- P0：不做就无法上线；P1：重要，可以晚一个 Sprint；P2：本期不做，放进未来迭代
-- 单个 Story 的优先级和所在 Epic 不同时（例如 P0 Epic 里的 P1 Story），在这里单独列出
+- P0: can't launch without it; P1: important, may slip one sprint; P2: not in this release, goes to future iterations
+- When a story's priority differs from its epic's (e.g. a P1 story in a P0 epic), list it separately here
 
-### 5. 非功能需求
+### 5. Non-functional requirements
 
-- 5.1–5.4 都写可测数字（例如「API response time < 500ms」）
-- 5.5 Accessibility & Privacy 按产品需要写，至少考虑：
-  - 可访问性：对比度、字号、键盘操作、屏幕阅读器标签、触控目标尺寸
-  - 友好反馈：错误提示说明原因和下一步，不责怪用户
-  - 隐私：只收集必要数据、授权说明、用户可导出或删除自己的数据；涉及个人数据时注明 GDPR / PIPL 等适用法规
-- 产品确实不涉及个人数据时，写一句 "No personal data is collected beyond ..."，不要整节删除
+- 5.1–5.4 use measurable numbers (e.g. "API response time < 500ms")
+- Write 5.5 Accessibility & Privacy for what the product needs, considering at least:
+  - Accessibility: contrast, font size, keyboard operation, screen reader labels, touch target size
+  - Friendly feedback: error messages explain the cause and the next step, without blaming the user
+  - Privacy: collect only necessary data, explain consent, let users export or delete their data; with personal data, name the applicable regulations (GDPR, PIPL, etc.)
+- When the product really handles no personal data, write one sentence "No personal data is collected beyond ..." instead of deleting the section
 
-### 6. Technical Architecture（两种写法）
+### 6. Technical Architecture (two forms)
 
-**写法 A：已有架构文档，或用户明确指定了技术栈**
+**Form A: an architecture document exists, or the user stated a stack**
 
 ```markdown
 ## 6. Technical Architecture
@@ -283,10 +283,10 @@ PRD 固定为 11 章，结构以 `Example_PRD` 为准，并增补了 4 处：1.4
 - RESTful API, unified response format, error code standards, API versioning
 ```
 
-- 只写主版本号；版本来自架构文档或用户，不自己编。需要自己写版本时标「需核验」和核验日期
-- 这里出现的每个框架都必须和 Backlog 任务中使用的一致（Example 中 PRD 写 React + MobX，Backlog 却用 Vue + Pinia，这是错误）
+- Major versions only; versions come from the architecture document or the user, never invented. When you must write a version yourself, mark it "needs verification" with the date
+- Every framework here must match the ones used in backlog tasks (a PRD naming React + MobX while the backlog uses Vue + Pinia is an error)
 
-**写法 B：没有架构文档，用户也没指定技术栈（默认）**
+**Form B: no architecture document and no user-stated stack (default)**
 
 ```markdown
 ## 6. Technical Architecture
@@ -313,32 +313,32 @@ PRD 固定为 11 章，结构以 `Example_PRD` 为准，并增补了 4 处：1.4
 - _[TBD — pending architecture design]_
 ```
 
-- 不猜技术栈，也不写「推荐使用 XX」
-- 用户只指定了部分技术（例如只说「后端用 Java」）时：已指定的照写，其余写占位符，提示块保留
+- Don't guess the stack, and don't write "we recommend XX"
+- When the user named only part of the stack (e.g. only "Java on the backend"): write what was named, placeholders for the rest, and keep the notice
 
 ### 7. Sprint Planning
 
-- 每个 Sprint 表的 Cumulative 逐行累加，最后一行等于 Sprint 总 SP
-- 按优先级排：P0 先排；P1 放在 P0 之后，容量允许时才放进当前 Sprint
-- Sprint 容量参考 1.3 的团队和时间；如果每个 Sprint 的 SP 差距很大，在第 9 章写明风险
+- Each sprint table's Cumulative adds up row by row; the last row equals the sprint's total story points
+- Order by priority: P0 first; P1 after P0, in the current sprint only if capacity allows
+- Base sprint capacity on the team and timeline in 1.3; if story points vary a lot between sprints, record the risk in Section 9
 
 ### 8. Definition of Done
 
-- 沿用 Example 的四个层面；单元测试覆盖率、静态检查工具等按团队实际情况写，技术栈未定时写通用要求
+- Keep the four levels from the reference example; unit test coverage, static analysis tools etc. follow the team's practice, with generic requirements while the stack is undecided
 
-### 9. 风险与依赖
+### 9. Risks and dependencies
 
-- 至少写 3 条风险，包括进度、需求变更、1 个技术难点
-- 9.2 依赖中必须包含「Architecture design confirmed」和「Database design confirmed」，除非它们已经完成
+- At least 3 risks, including schedule, requirement changes, and one technical challenge
+- 9.2 Dependencies must include "Architecture design confirmed" and "Database design confirmed" unless they are already done
 
 ### 10. Open Questions
 
-- 把所有没问清、靠假设推进的地方都列进来。每条写明影响哪些 Story、最晚什么时候需要答案
-- 没有待确认问题时写 "No open questions at this time."
+- List everything left unclear or resting on an assumption. For each, say which stories it affects and when the answer is needed at the latest
+- With no open questions, write "No open questions at this time."
 
-### 11. Next Steps: Task Backlog（固定内容）
+### 11. Next Steps: Task Backlog (fixed content)
 
-按实际情况勾选：
+Mark the statuses as they really are:
 
 ```markdown
 ## 11. Next Steps: Task Backlog
@@ -355,13 +355,13 @@ It needs all three prerequisites below, because tasks reference real frameworks,
 **Recommended order:** PRD (this document) → architecture design → database design → update PRD Section 6 → run `/product-manager` (or `/spw-prd`) again with all three documents to generate `task-backlog.md`.
 ```
 
-- 生成 Backlog 后，三行都改成 ✅ Done，首句改成 "The Task Backlog has been generated: `task-backlog.md`."
+- After the backlog is generated, change all three rows to ✅ Done and the first sentence to "The Task Backlog has been generated: `task-backlog.md`."
 
 ---
 
-## 三、示例片段（报刊亭管理系统）
+## 3. Sample excerpt (newsstand management system)
 
-以下片段展示填写粒度；它已修正 Example 中的 SP 合计和技术栈错误。
+This excerpt shows the expected level of detail; it fixes the story point totals and stack mismatch found in the reference example.
 
 ```markdown
 ### Epic Overview
@@ -430,42 +430,3 @@ Enables the newsstand to manage all products for sale (newspapers, magazines) an
 **Story Points:** 3
 **Priority:** P1
 ```
-
----
-
-## 四、中英标题对照表
-
-| English | 中文 |
-| --- | --- |
-| Product Requirements Document (PRD) | 产品需求文档（PRD） |
-| Status / Version / Last updated | 状态 / 版本 / 最后更新 |
-| 1. Product Overview | 1. 产品概述 |
-| 1.1 Product Positioning | 1.1 产品定位 |
-| 1.2 Business Goals | 1.2 业务目标 |
-| 1.3 Constraints | 1.3 约束条件 |
-| 1.4 Out of Scope & Assumptions | 1.4 范围外事项与假设 |
-| 1.5 Success Metrics | 1.5 成功指标 |
-| 2. User Persona | 2. 用户画像 |
-| Basic information / Goals & motivations / Pain points & challenges / Behavioral traits | 基本信息 / 目标与动机 / 痛点与挑战 / 行为特征 |
-| 3. Epic Breakdown & Prioritization | 3. Epic 拆解与优先级 |
-| Epic Overview | Epic 总览 |
-| Epic description / User value / Core flow / Exception | Epic 描述 / 用户价值 / 核心流程 / 异常 |
-| User Story | 用户故事 |
-| As a / I want to / So that | 作为 / 我想要 / 以便 |
-| Acceptance criteria | 验收标准 |
-| Story Points / Priority | 故事点 / 优先级 |
-| 4. Feature Priority Matrix | 4. 功能优先级矩阵 |
-| 5. Non-Functional Requirements | 5. 非功能需求 |
-| 5.1 Performance / 5.2 Security / 5.3 Usability / 5.4 Compatibility | 5.1 性能 / 5.2 安全 / 5.3 易用性 / 5.4 兼容性 |
-| 5.5 Accessibility & Privacy | 5.5 无障碍与隐私 |
-| 6. Technical Architecture | 6. 技术架构 |
-| [TBD — pending architecture design] | [待定 — 等待架构设计] |
-| 7. Sprint Planning | 7. Sprint 规划 |
-| Goal / Cumulative / total story points | 目标 / 累计 / 故事点合计 |
-| 8. Definition of Done | 8. 完成定义（DoD） |
-| 9. Risks & Dependencies | 9. 风险与依赖 |
-| Impact / Probability / Mitigation | 影响 / 概率 / 应对措施 |
-| 10. Open Questions | 10. 待确认问题 |
-| Question / Owner / Affects / Needed by | 问题 / 负责人 / 影响范围 / 最晚确认时间 |
-| 11. Next Steps: Task Backlog | 11. 下一步：任务 Backlog |
-| Prerequisite / Status / How to complete | 前置条件 / 状态 / 如何完成 |

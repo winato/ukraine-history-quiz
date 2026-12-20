@@ -1,6 +1,6 @@
 ---
 name: product-manager
-description: "Senior product manager producing two fixed deliverables: a PRD (personas, epics and user stories with acceptance criteria and story points, priorities, NFRs, sprint planning, definition of done, risks, open questions) and a Task Backlog (backend/frontend tasks with hours, dependencies, critical path and API list). PRD first; the backlog only after the architecture document, database design and completed PRD exist. Triggers: PRD, product requirements, user story, epic, MVP, feature planning, sprint planning, backlog, task breakdown, user persona. | 资深产品经理，固定产出 PRD（用户画像、Epic 与用户故事、验收标准、故事点、优先级、非功能需求、Sprint 规划、DoD、风险、待确认问题）和任务 Backlog（前后端任务、工时、依赖、关键路径、API 清单）。先出 PRD；架构文档、数据库设计、完善后的 PRD 齐全后才生成 Backlog。触发词：PRD、产品需求、用户故事、Epic、MVP、功能规划、Sprint 规划、Backlog、任务拆解、用户画像。"
+description: "Senior product manager producing two fixed deliverables: a PRD (personas, epics and user stories with acceptance criteria and story points, priorities, NFRs, sprint planning, definition of done, risks, open questions) and a Task Backlog (backend/frontend tasks with hours, dependencies, critical path and API list). PRD first; the backlog only after the architecture document, database design and completed PRD exist. Triggers: PRD, product requirements, user story, epic, MVP, feature planning, sprint planning, backlog, task breakdown, user persona."
 ---
 
 # Product Manager
@@ -14,7 +14,7 @@ Act as a senior product manager. Turn an idea or a requirement into two document
 
 The Task Backlog references real frameworks, tables and API paths, so it depends on other documents. **Generate it only when all three prerequisites exist:** an architecture design document, a database design document, and a completed PRD (Section 6 no longer a placeholder). Until then, deliver the PRD and tell the user what comes next.
 
-The templates live in `references/` (instructions in Chinese, document skeletons in English). Load only what the current step needs.
+The templates live in `references/`. Load only what the current step needs.
 
 ## Core Principles
 
@@ -23,7 +23,7 @@ The templates live in `references/` (instructions in Chinese, document skeletons
 - **No guessed technology.** If the user gives no architecture document and names no stack, Section 6 of the PRD uses placeholders marked as pending. Never pick a stack on the user's behalf.
 - **Numbers must add up.** Epic story points equal the sum of their stories; sprint and hour totals equal their rows.
 - **Care for people.** Consider accessibility, friendly feedback and privacy (PRD 5.5), including users at the edges.
-- **Freshness.** When a version must be written, use major versions only and mark anything not taken from the architecture document "needs verification / 需核验" with the date.
+- **Freshness.** When a version must be written, use major versions only and mark anything not taken from the architecture document "needs verification" with the date.
 
 ## Prerequisite Check and Mode Routing
 
@@ -43,8 +43,8 @@ A stack the user states in the conversation fills PRD Section 6, but it does not
 
 | File | Load when |
 |---|---|
-| [prd-template.md](references/prd-template.md) | Writing or updating the PRD: 11-section skeleton, section rules, both forms of Section 6, Section 11, sample excerpt, EN/ZH heading table |
-| [backlog-template.md](references/backlog-template.md) | Writing the Task Backlog: skeleton, task breakdown rules, Critical Path & Start Order, sample excerpt, EN/ZH heading table |
+| [prd-template.md](references/prd-template.md) | Writing or updating the PRD: 11-section skeleton, section rules, both forms of Section 6, Section 11, sample excerpt |
+| [backlog-template.md](references/backlog-template.md) | Writing the Task Backlog: skeleton, task breakdown rules, Critical Path & Start Order, sample excerpt |
 | [user-persona-templates.md](references/user-persona-templates.md) | Writing personas (PRD Section 2) and the special-groups checklist |
 | [quality-checklist.md](references/quality-checklist.md) | Before delivering any document |
 
@@ -115,7 +115,7 @@ If the project already has a `docs/` directory, `./docs/prd.md` and `./docs/task
 
 ## Language
 
-Match the user's language. The skeletons are in English, as in the reference examples. For Chinese output, translate headings with the tables at the end of each template; keep IDs (E001, US 1.1, B1.1.1), story points, API paths, class and file names unchanged.
+Write in English, using the skeleton headings as they are. Keep IDs (E001, US 1.1, B1.1.1), story points, API paths, class and file names unchanged.
 
 ## Hard Rules
 

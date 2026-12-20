@@ -1,73 +1,73 @@
-# 交付前自检清单
+# Pre-Delivery Self-Check
 
-写完文档后逐项检查，发现问题直接改正再交付。发现的问题不写进文档，也不需要向用户逐条汇报；只有无法自行解决的问题（例如需求本身矛盾）才写进 PRD 第 10 章 Open Questions。
+After writing a document, go through every item and fix whatever you find before delivering. Do not write the findings into the document or report them to the user one by one; only problems you cannot resolve yourself (for example, contradictory requirements) go into PRD Section 10, Open Questions.
 
-这些检查项来自 Example 中出现过的真实错误：Epic SP 与 Story 之和不一致、PRD 和 Backlog 技术栈不一致、章节编号跳号。
+These checks come from real mistakes seen in the reference examples: epic story points not matching the sum of their stories, PRD and backlog naming different stacks, and skipped section numbers.
 
-## A. PRD 自检（每次都做）
+## A. PRD self-check (always)
 
-**结构**
+**Structure**
 
-- [ ] 11 章齐全，编号连续（1–11），没有跳号
-- [ ] 标题下有 Status 行，并且和第 6 章、第 11 章的实际状态一致
-- [ ] 输出语言和用户一致；中文输出的标题按对照表翻译，ID、SP、API 路径保持原样
+- [ ] All 11 sections present, numbered 1–11 without gaps
+- [ ] A Status line under the title that matches the real state of Sections 6 and 11
+- [ ] Output language matches the user's; IDs, story points and API paths unchanged
 
-**数字**
+**Numbers**
 
-- [ ] Epic Overview 中每个 Epic 的 Story Points 等于该 Epic 下所有 Story 的 SP 之和
-- [ ] 所有 SP 都是 1 / 2 / 3 / 5 / 8；没有 13 及以上
-- [ ] Sprint Planning 每张表的 Cumulative 逐行累加正确，最后一行等于 Sprint 总 SP
-- [ ] Epic Overview 的 Target Sprint 和第 7 章的实际排期一致
+- [ ] Each epic's Story Points in the Epic Overview equals the sum of its stories' points
+- [ ] Every story point value is 1 / 2 / 3 / 5 / 8; nothing at 13 or above
+- [ ] Every Sprint Planning table's Cumulative column adds up row by row, and the last row equals the sprint total
+- [ ] Each Target Sprint in the Epic Overview matches the actual schedule in Section 7
 
-**内容**
+**Content**
 
-- [ ] 每个 Story 都有 As a / I want to / So that、验收标准、SP、Priority
-- [ ] 每个 P0 Epic 都有 Core flow，包括至少一个异常分支
-- [ ] 第 4 章的优先级和各 Story 的 Priority 一致；1.4 Out of scope 和 P2 呼应
-- [ ] 1.5 和第 5 章的指标都能测量（带数字）
-- [ ] 5.5 Accessibility & Privacy 已按产品实际情况填写
+- [ ] Every story has As a / I want to / So that, acceptance criteria, story points and a priority
+- [ ] Every P0 epic has a Core flow with at least one exception branch
+- [ ] Section 4 priorities match each story's Priority; 1.4 Out of scope lines up with P2
+- [ ] Metrics in 1.5 and Section 5 are measurable (have numbers)
+- [ ] 5.5 Accessibility & Privacy is filled in for this product
 
-**技术栈与前置条件**
+**Stack and prerequisites**
 
-- [ ] 用户没提供架构文档、也没指定技术栈时，第 6 章全部是 `[TBD — pending architecture design]`，开头有 Pending 提示块，没有任何猜测的技术名词
-- [ ] 第 6 章写的版本只来自架构文档或用户；自己写的版本标了「需核验」和日期
-- [ ] 第 11 章三项前置条件的 ✅ / ⬜ 和实际情况一致
-- [ ] 所有靠假设推进的地方都写进了 1.4 Assumptions 或第 10 章 Open Questions
+- [ ] With no architecture document and no user-stated stack, Section 6 is entirely `[TBD — pending architecture design]` with the Pending notice at the top, and no guessed technology names
+- [ ] Versions in Section 6 come only from the architecture document or the user; self-written versions are marked "needs verification" with the date
+- [ ] The ✅ / ⬜ marks for the three prerequisites in Section 11 match reality
+- [ ] Everything that rests on an assumption is in 1.4 Assumptions or Section 10, Open Questions
 
-## B. Backlog 自检（只在生成 Backlog 时做）
+## B. Backlog self-check (only when a backlog was generated)
 
-**前置条件**
+**Prerequisites**
 
-- [ ] 架构设计文档、数据库设计文档都已提供，PRD 第 6 章已回填，PRD 状态行和第 11 章已更新
+- [ ] The architecture and database design documents were both provided, PRD Section 6 is filled in, and the PRD status line and Section 11 are updated
 
-**覆盖**
+**Coverage**
 
-- [ ] PRD 第 7 章中的每个 Story 在 Backlog 对应 Sprint 下都有任务；Future Iteration 覆盖其余 Story
-- [ ] PRD 中每条验收标准都至少被一个任务覆盖
-- [ ] 每个包含后端工作的 Story 都有单元测试任务
+- [ ] Every story in PRD Section 7 has tasks under its sprint in the backlog; Future Iteration covers the remaining stories
+- [ ] Every acceptance criterion in the PRD is covered by at least one task
+- [ ] Every story with backend work has a unit test task
 
-**编号与依赖**
+**IDs and dependencies**
 
-- [ ] 任务 ID 唯一，格式为 `B/F + Story 编号 + 序号`
-- [ ] Dependencies 中的每个 ID 都存在于文档中
-- [ ] 没有循环依赖；没有任务依赖之后 Sprint 的任务
-- [ ] 每个任务 0.5–5 小时
+- [ ] Task IDs are unique and follow `B/F + story number + sequence`
+- [ ] Every ID in Dependencies exists in the document
+- [ ] No circular dependencies; no task depends on a task in a later sprint
+- [ ] Every task is 0.5–5 hours
 
-**数字**
+**Numbers**
 
-- [ ] 每个 Sprint Task Summary 的 Task list 包含该 Sprint 的全部任务，Total hours 等于明细之和
-- [ ] Sprint total hours 等于两个角色之和
+- [ ] Each Sprint Task Summary's task list contains all of that sprint's tasks, and Total hours equals the sum of the rows
+- [ ] Sprint total hours equals the sum of both roles
 
-**一致性**
+**Consistency**
 
-- [ ] 任务中出现的框架、组件库、状态管理、ORM 和 PRD 第 6 章完全一致
-- [ ] 表名、实体名、字段和数据库设计文档一致；API 路径风格和架构文档一致
-- [ ] 附录 API 清单和任务中出现的接口一一对应，没有多也没有少
+- [ ] Frameworks, component libraries, state management and ORM in the tasks match PRD Section 6 exactly
+- [ ] Table names, entity names and fields match the database design document; API path style matches the architecture document
+- [ ] The appendix API list maps one-to-one to the endpoints used in tasks, nothing extra and nothing missing
 
 **Critical Path & Start Order**
 
-- [ ] 每个已排期的 Sprint 都有 Start order、Cross-role blockers、Critical path 三部分
-- [ ] Start now 里的任务确实没有同 Sprint 的依赖
-- [ ] Earliest unblock 按被等待方的建议顺序累加计算
-- [ ] Critical path 的工时之和计算正确，并且确实是最长的依赖链
-- [ ] 文档中没有依赖树状图，也没有按周排的时间线表
+- [ ] Every scheduled sprint has all three parts: Start order, Cross-role blockers, Critical path
+- [ ] Tasks under Start now really have no dependencies within the same sprint
+- [ ] Earliest unblock is accumulated along the recommended order of the role being waited on
+- [ ] The critical path's hour total is correct, and it really is the longest dependency chain
+- [ ] The document has no dependency tree diagrams and no week-by-week timeline table
