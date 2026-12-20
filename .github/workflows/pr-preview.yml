@@ -1,0 +1,102 @@
+name: PR preview
+
+# Publishes every PR as a mock preview on GitHub Pages: the app runs entirely in the browser,
+# with MSW answering API and auth calls from contract-generated data, plus static API docs.
+# URL: https://<owner>.github.io/<repo>/pr-preview/pr-<number>/ (docs at .../docs/).
+# The preview is removed when the PR closes. Requires Pages to deploy from the gh-pages branch.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, closed]
+
+concurrency: preview-${{ github.ref }}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  preview:
+    name: preview
+    # The workflow token cannot push to gh-pages for PRs opened from forks
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Jekyll (on by default for branch-based Pages) drops paths starting with "_", which hides
+      # Nuxt's _nuxt/ bundle. .nojekyll only works at the branch root, and pr-preview-action
+      # writes nothing but the PR's own folder, so the root file is ensured here
+      - name: Disable Jekyll on gh-pages
+        if: github.event.action != 'closed'
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          COMMIT_MESSAGE="chore: disable Jekyll for GitHub Pages previews"
+          if ! git ls-remote --exit-code --heads origin gh-pages > /dev/null; then
+            # First preview: create gh-pages as a root commit holding only .nojekyll
+            NOJEKYLL_TREE=$(printf '100644 blob %s\t.nojekyll\n' "$(git hash-object -w /dev/null)" | git mktree)
+            git push origin "$(git commit-tree "$NOJEKYLL_TREE" -m "$COMMIT_MESSAGE"):refs/heads/gh-pages"
+            exit 0
+          fi
+          git fetch --depth=1 origin gh-pages
+          if git cat-file -e FETCH_HEAD:.nojekyll 2> /dev/null; then
+            exit 0
+          fi
+          PAGES_ROOT="$RUNNER_TEMP/gh-pages-root"
+          git worktree add --detach "$PAGES_ROOT" FETCH_HEAD
+          cd "$PAGES_ROOT"
+          touch .nojekyll
+          git add .nojekyll
+          git commit -m "$COMMIT_MESSAGE"
+          git push origin HEAD:gh-pages
+
+      - uses: actions/setup-node@v4
+        if: github.event.action != 'closed'
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        if: github.event.action != 'closed'
+        run: npm ci
+
+      - name: Build mock preview
+        if: github.event.action != 'closed'
+        run: npm run build:mock-preview
+        env:
+          # Must match the folder pr-preview-action deploys to (umbrella-dir/pr-<number>)
+          NUXT_APP_BASE_URL: /${{ github.event.repository.name }}/pr-preview/pr-${{ github.event.number }}/
+
+      - name: Deploy or remove preview
+        id: preview
+        uses: rossjrw/pr-preview-action@v1.8.2
+        with:
+          source-dir: .output/public
+          comment: false
+
+      - name: Comment preview links
+        if: steps.preview.outputs.deployment-action == 'deploy'
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: pr-preview
+          message: |
+            ### Mock preview
+
+            | | |
+            | --- | --- |
+            | App | ${{ steps.preview.outputs.preview-url }} |
+            | API docs | ${{ steps.preview.outputs.preview-url }}docs/ |
+
+            Runs fully in the browser: MSW answers every API and auth request with data generated from the contract, so there's no backend and data changes on each reload. You start signed in; any credentials sign you back in. Reloading a page with a dynamic URL (e.g. a result) shows a 404, so open pages from the start screen.
+
+            Built from ${{ github.event.pull_request.head.sha }}. GitHub Pages may take a minute or two to publish it.
+
+      - name: Comment preview removal
+        if: steps.preview.outputs.deployment-action == 'remove'
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: pr-preview
+          message: |
+            ### Mock preview
+
+            Removed because the PR was closed.

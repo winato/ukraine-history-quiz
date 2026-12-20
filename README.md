@@ -121,3 +121,16 @@ CI regenerates both and fails if the committed files differ, so a contract chang
   Specs that need browser APIs run in happy-dom, whose `Request` breaks MSW for POST/DELETE. Specs that make real requests through the client should start with `// @vitest-environment node`, as [`useQuiz.spec.ts`](app/composables/useQuiz.spec.ts) does.
 
 - **Mock preview:** `npm run dev:mocks` runs the app with every API and auth request answered in the browser by MSW. MongoDB and a real account aren't needed. You start signed in, any credentials sign you back in, and SSR is off in this mode. The flag is read at build time, so regular builds contain no MSW code.
+
+### PR previews
+
+Every PR from this repository gets a mock preview on GitHub Pages ([`pr-preview.yml`](.github/workflows/pr-preview.yml)). A bot comment on the PR links to:
+
+- the app: `https://winato.github.io/ukraine-history-quiz/pr-preview/pr-<number>/`
+- its API docs: the same URL plus `docs/`
+
+The preview is rebuilt on each push and removed when the PR closes. It runs fully in the browser on the generated mocks, so it shows UI and contract changes but not backend behaviour. Reloading a page with a dynamic URL (e.g. `/quiz/results/<id>`) gives a 404, because a static host has no page for it. Navigate there from the start screen instead.
+
+Build it locally with `npm run build:mock-preview`: a static site in `.output/public` with the docs in `docs/`. Set `NUXT_APP_BASE_URL` to serve it from a sub-path.
+
+Setup (already done for this repository): Settings → Pages → Deploy from a branch → `gh-pages` / root. The workflow creates `gh-pages` with a root `.nojekyll`, because Jekyll would hide Nuxt's `_nuxt/` folder. Previews for PRs from forks are skipped: the workflow token can't push for them.
