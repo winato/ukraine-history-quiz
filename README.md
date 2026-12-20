@@ -73,3 +73,51 @@ bun run preview
 ```
 
 Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+
+## API contract
+
+Request and response shapes are defined once, as Zod schemas in [`shared/contract/`](shared/contract). Everything else is derived from them:
+
+```
+shared/contract/*.ts ──► server: validates requests, types responses
+        │
+        └─► openapi/openapi.json ──► orval ──► app/api/generated/
+                                               ├─ model/       TypeScript types
+                                               ├─ endpoints/   request functions + vue-query hooks
+                                               └─ *.msw.ts     MSW handlers with faker data
+```
+
+### Changing the API
+
+1. Edit the schemas or `shared/contract/openapi.ts` (paths, operation IDs, status codes).
+2. Run `npm run api:generate`.
+3. Commit the contract together with the regenerated `openapi/` and `app/api/generated/`.
+
+CI regenerates both and fails if the committed files differ, so a contract change can't ship without the client. Never edit `app/api/generated/` by hand: the next generation overwrites it.
+
+| Script | What it does |
+| --- | --- |
+| `npm run api:spec` | Writes `openapi/openapi.json` from the Zod contract |
+| `npm run api:client` | Generates the client, hooks and mocks with orval (`orval.config.ts`) |
+| `npm run api:generate` | Both, in order |
+
+### Using it
+
+- **Frontend:** use the hooks through [`app/composables/useQuiz.ts`](app/composables/useQuiz.ts), which adds caching policy and cache updates. Types come from `~/api/generated/model`.
+- **Server:** validate input with `parseRequestBody` / `parseRouterParams` from [`server/utils/contract.ts`](server/utils/contract.ts) and type handler results with the contract types from `#shared/contract/*`.
+
+### API docs
+
+`npm run dev`, then open <http://localhost:3000/docs> (Scalar UI; "Try it" uses your session cookie). The raw spec is at `/_openapi.json`. Both answer 404 in a production build unless `NUXT_API_DOCS=true` is set.
+
+### Mocks
+
+- **Unit tests** run against an MSW server preloaded with the generated handlers ([`tests/unit/setup.ts`](tests/unit/setup.ts)). Any request without a handler fails the test. Override a response per test:
+
+  ```ts
+  mockApiServer.use(getListQuestionsMockHandler([question]))
+  ```
+
+  Specs that need browser APIs run in happy-dom, whose `Request` breaks MSW for POST/DELETE. Specs that make real requests through the client should start with `// @vitest-environment node`, as [`useQuiz.spec.ts`](app/composables/useQuiz.spec.ts) does.
+
+- **Mock preview:** `npm run dev:mocks` runs the app with every API and auth request answered in the browser by MSW. MongoDB and a real account aren't needed. You start signed in, any credentials sign you back in, and SSR is off in this mode. The flag is read at build time, so regular builds contain no MSW code.
