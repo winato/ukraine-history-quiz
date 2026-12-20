@@ -96,6 +96,18 @@ describe('RegisterPage', () => {
     expect(vi.mocked(navigateTo)).not.toHaveBeenCalled()
   })
 
+  it('prefers the server message from the fetch error payload', async () => {
+    const fetchError = Object.assign(new Error('[POST] "/api/auth/register": 409 Conflict'), {
+      data: { message: 'Email already registered' },
+    })
+    vi.mocked($fetch).mockRejectedValue(fetchError)
+    const wrapper = mountPage()
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toBe('Email already registered')
+  })
+
   it('shows a fallback error when a non-Error is thrown', async () => {
     vi.mocked($fetch).mockRejectedValue('boom')
     const wrapper = mountPage()

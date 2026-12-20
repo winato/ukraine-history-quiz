@@ -1,14 +1,7 @@
 import { test, expect } from '@playwright/test'
-import type { Page } from '@playwright/test'
+import { gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
 
-// Interacting before Nuxt hydrates the form triggers a native submit instead of signIn(),
-// so form tests wait for the client bundle and auth requests to settle first
-const gotoHydrated = async (page: Page, path: string): Promise<void> => {
-  await page.goto(path)
-  await page.waitForLoadState('networkidle')
-}
-
-test.describe('Login page', () => {
+test.describe('Login', () => {
   test('shows login form on /login', async ({ page }) => {
     await page.goto('/login')
 
@@ -31,22 +24,28 @@ test.describe('Login page', () => {
     await page.getByRole('button', { name: 'Увійти' }).click()
 
     await expect(page.getByRole('alert')).toBeVisible()
+    await expect(page).toHaveURL('/login')
   })
 
-  test('redirects to /quiz after successful login', async ({ page, request }) => {
-    // A unique user per run keeps the test independent of DB state left by previous runs
-    const testUserEmail = `e2e-${Date.now()}@example.com`
-    const testUserPassword = 'testpassword123'
+  test('redirects to /quiz after successful login and shows the user email', async ({
+    page,
+    request,
+  }) => {
+    const credentials = await registerViaApi(request)
 
-    const registerResponse = await request.post('/api/auth/register', {
-      data: { email: testUserEmail, password: testUserPassword },
-    })
-    expect(registerResponse.ok()).toBe(true)
+    await loginViaUi(page, credentials)
 
-    await gotoHydrated(page, '/login')
-    await page.getByLabel('Email').fill(testUserEmail)
-    await page.getByLabel('Пароль').fill(testUserPassword)
-    await page.getByRole('button', { name: 'Увійти' }).click()
+    await expect(page.getByText(credentials.email)).toBeVisible()
+  })
+
+  test('redirects an already authenticated user from /login to /quiz', async ({
+    page,
+    request,
+  }) => {
+    const credentials = await registerViaApi(request)
+    await loginViaUi(page, credentials)
+
+    await page.goto('/login')
 
     await expect(page).toHaveURL('/quiz')
   })
