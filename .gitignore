@@ -29,3 +29,5 @@ playwright-report/
 
 # Working plans (local only; project docs in docs/ are committed)
 docs/plans/
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
