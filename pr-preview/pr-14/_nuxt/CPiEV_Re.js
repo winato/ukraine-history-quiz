@@ -1,2 +1,0 @@
-//# allFunctionsCalledOnLoad
-var e=Object.defineProperty,t=((t,n)=>{let r=Object.setPrototypeOf({},null);for(var i in t)e(r,i,{get:t[i],enumerable:!0});return e(r,Symbol.toStringTag,{value:`Module`}),Object.preventExtensions(r)})({extractRegisterErrorMessage:()=>i}),n=`Помилка реєстрації`,r=e=>{if(typeof e!=`object`||!e||!(`data`in e))return!1;let{data:t}=e;return typeof t==`object`&&!!t&&`message`in t&&typeof t.message==`string`},i=e=>r(e)?e.data.message:e instanceof Error?e.message:n;export{t as n,i as t};
