@@ -88,7 +88,7 @@
 
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query'
-import type { TestAttemptDetail } from '~/server/api/tests/[id].get'
+import type { TestAttemptDetail } from '~~/server/api/tests/[id].get'
 
 definePageMeta({ middleware: 'auth' })
 

@@ -1,41 +1,53 @@
 import { test, expect } from '@playwright/test'
+import type { Page } from '@playwright/test'
+
+// Interacting before Nuxt hydrates the form triggers a native submit instead of signIn(),
+// so form tests wait for the client bundle and auth requests to settle first
+const gotoHydrated = async (page: Page, path: string): Promise<void> => {
+  await page.goto(path)
+  await page.waitForLoadState('networkidle')
+}
 
 test.describe('Login page', () => {
   test('shows login form on /login', async ({ page }) => {
     await page.goto('/login')
 
-    await expect(page.getByRole('heading', { name: 'Ukraine History Quiz' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Вхід до акаунту' })).toBeVisible()
     await expect(page.getByLabel('Email')).toBeVisible()
-    await expect(page.getByLabel('Password')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+    await expect(page.getByLabel('Пароль')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Увійти' })).toBeVisible()
   })
 
-  test('redirects unauthenticated users from / to /login', async ({ page }) => {
-    await page.goto('/')
+  test('redirects unauthenticated users from /quiz to /login', async ({ page }) => {
+    await page.goto('/quiz')
     await expect(page).toHaveURL('/login')
   })
 
   test('shows error message with invalid credentials', async ({ page }) => {
-    await page.goto('/login')
+    await gotoHydrated(page, '/login')
 
     await page.getByLabel('Email').fill('nonexistent@example.com')
-    await page.getByLabel('Password').fill('wrongpassword')
-    await page.getByRole('button', { name: 'Sign in' }).click()
+    await page.getByLabel('Пароль').fill('wrongpassword')
+    await page.getByRole('button', { name: 'Увійти' }).click()
 
     await expect(page.getByRole('alert')).toBeVisible()
   })
 
-  test('redirects authenticated users from /login to /quiz', async ({ page }) => {
-    // This test assumes a seeded test user exists in the database
-    // In CI, use a beforeAll fixture to seed the user
-    await page.goto('/login')
+  test('redirects to /quiz after successful login', async ({ page, request }) => {
+    // A unique user per run keeps the test independent of DB state left by previous runs
+    const testUserEmail = `e2e-${Date.now()}@example.com`
+    const testUserPassword = 'testpassword123'
 
-    await page.getByLabel('Email').fill(process.env.TEST_USER_EMAIL ?? 'test@example.com')
-    await page.getByLabel('Password').fill(process.env.TEST_USER_PASSWORD ?? 'testpassword123')
-    await page.getByRole('button', { name: 'Sign in' }).click()
+    const registerResponse = await request.post('/api/auth/register', {
+      data: { email: testUserEmail, password: testUserPassword },
+    })
+    expect(registerResponse.ok()).toBe(true)
 
-    // If credentials are valid, should land on /quiz
-    // Test will pass in a local env with a seeded user
-    await expect(page).toHaveURL(/\/(quiz|login)/)
+    await gotoHydrated(page, '/login')
+    await page.getByLabel('Email').fill(testUserEmail)
+    await page.getByLabel('Пароль').fill(testUserPassword)
+    await page.getByRole('button', { name: 'Увійти' }).click()
+
+    await expect(page).toHaveURL('/quiz')
   })
 })
