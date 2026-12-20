@@ -157,6 +157,23 @@ transform
 
 ---
 
+## `@include`
+
+Put `@include` after the rule's own declarations (blank line before it) and before nested selectors.
+Mixins from `_mixins.scss` can emit nested rules (`&:hover`, `@keyframes`), and declarations after a
+nested rule trigger Sass's mixed-declarations deprecation.
+
+```scss
+.auth-page__submit {
+  padding: 0.75rem;
+  font-size: 0.95rem;
+
+  @include button-primary;
+
+  &--wide { width: 100%; }
+}
+```
+
 ## Nested rules & modifiers
 
 Apply the same group order inside every nested block — including BEM modifiers, pseudo-classes, and media queries.

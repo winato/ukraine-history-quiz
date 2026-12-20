@@ -3,9 +3,13 @@ $color-primary:        #1d4ed8;
 $color-primary-dark:   #1e40af;
 $color-primary-subtle: #eff6ff;
 $color-primary-border: #bfdbfe;
+$color-primary-focus:  #93c5fd;
+$color-primary-light:  #3b82f6;
 
 // Colors — text
 $color-text-primary:   #111827;
+$color-text-body:      #374151;
+$color-text-subtle:    #4b5563;
 $color-text-secondary: #6b7280;
 $color-text-muted:     #9ca3af;
 
@@ -14,16 +18,24 @@ $color-surface:        #fff;
 $color-surface-hover:  #f9fafb;
 $color-border:         #e5e7eb;
 $color-border-dark:    #d1d5db;
+$color-border-translucent: rgba(229, 231, 235, 0.7);
 
 // Colors — feedback
 $color-success:        #16a34a;
+$color-success-text:   #15803d;
+$color-success-dark:   #166534;
 $color-success-bg:     #f0fdf4;
 $color-success-border: #bbf7d0;
+$color-success-subtle: #dcfce7;
 $color-warning:        #ca8a04;
+$color-warning-text:   #a16207;
+$color-warning-dark:   #b45309;
 $color-warning-bg:     #fefce8;
 $color-error:          #dc2626;
+$color-error-text:     #b91c1c;
 $color-error-bg:       #fef2f2;
 $color-error-border:   #fecaca;
+$color-error-subtle:   #fee2e2;
 
 // Colors — brand accents
 $color-ukraine-blue:   #1e40af;
@@ -33,6 +45,8 @@ $color-online:         #22c55e;
 $bg-gradient: linear-gradient(135deg, #eff6ff 0%, #fefce8 50%, #eff6ff 100%);
 $bg-radial-blue: radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.07) 0%, transparent 60%);
 $bg-radial-yellow: radial-gradient(ellipse at 80% 20%, rgba(234, 179, 8, 0.08) 0%, transparent 50%);
+$bg-radial-blue-strong: radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.08) 0%, transparent 60%);
+$bg-radial-yellow-strong: radial-gradient(ellipse at 80% 20%, rgba(234, 179, 8, 0.1) 0%, transparent 50%);
 
 // Typography
 $font-primary: 'Ubuntu', sans-serif;
@@ -50,6 +64,7 @@ $shadow-sm:     0 2px 8px rgba(0, 0, 0, 0.05);
 $shadow-md:     0 20px 60px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.05);
 $shadow-btn:    0 4px 14px rgba(29, 78, 216, 0.3);
 $shadow-btn-lg: 0 6px 18px rgba(29, 78, 216, 0.4);
+$shadow-focus:  0 0 0 3px rgba(59, 130, 246, 0.12);
 
 // Transitions
 $transition-fast: 0.15s ease;

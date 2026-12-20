@@ -135,17 +135,11 @@ const scoreColorClass = (percentage: number): string => {
 
 <style lang="scss" scoped>
 .dashboard {
-  position: relative;
-  min-height: 100vh;
-  background: linear-gradient(135deg, #eff6ff 0%, #fefce8 50%, #eff6ff 100%);
+
+  @include page-shell;
 
   &__bg {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.07) 0%, transparent 60%),
-      radial-gradient(ellipse at 80% 20%, rgba(234, 179, 8, 0.08) 0%, transparent 50%);
-    pointer-events: none;
+    @include page-glow;
   }
 
   &__user {
@@ -156,24 +150,24 @@ const scoreColorClass = (percentage: number): string => {
 
   &__email {
     font-size: 0.85rem;
-    color: #6b7280;
+    color: $color-text-secondary;
   }
 
   &__signout {
     padding: 0.4rem 0.9rem;
-    font-family: 'Ubuntu', sans-serif;
+    font-family: $font-primary;
     font-size: 0.85rem;
     font-weight: 500;
-    color: #374151;
-    background: #fff;
-    border: 1.5px solid #e5e7eb;
-    border-radius: 0.5rem;
+    color: $color-text-body;
+    background: $color-surface;
+    border: 1.5px solid $color-border;
+    border-radius: $radius-sm;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
 
     &:hover {
-      background: #f9fafb;
-      border-color: #d1d5db;
+      background: $color-surface-hover;
+      border-color: $color-border-dark;
     }
   }
 
@@ -186,8 +180,8 @@ const scoreColorClass = (percentage: number): string => {
 
   &__toolbar {
     display: flex;
-    align-items: center;
     justify-content: space-between;
+    align-items: center;
     margin-bottom: 1.5rem;
   }
 
@@ -196,28 +190,17 @@ const scoreColorClass = (percentage: number): string => {
     font-size: 1.25rem;
     font-weight: 700;
     letter-spacing: -0.01em;
-    color: #111827;
+    color: $color-text-primary;
   }
 
   &__btn-primary {
     display: inline-flex;
     align-items: center;
     padding: 0.65rem 1.4rem;
-    font-family: 'Ubuntu', sans-serif;
     font-size: 0.9rem;
-    font-weight: 500;
     text-decoration: none;
-    color: #fff;
-    background: #1d4ed8;
-    border-radius: 0.6rem;
-    box-shadow: 0 4px 14px rgba(29, 78, 216, 0.3);
-    transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
 
-    &:hover {
-      background: #1e40af;
-      box-shadow: 0 6px 18px rgba(29, 78, 216, 0.4);
-      transform: translateY(-1px);
-    }
+    @include button-primary;
   }
 
   &__skeletons {
@@ -228,41 +211,35 @@ const scoreColorClass = (percentage: number): string => {
 
   &__skeleton {
     height: 5rem;
-    border-radius: 0.875rem;
-    background: rgba(229, 231, 235, 0.7);
-    animation: pulse 1.5s ease-in-out infinite;
+    border-radius: $radius-lg;
+
+    @include skeleton;
   }
 
   &__error {
-    padding: 1.5rem;
-    font-size: 0.9rem;
-    text-align: center;
-    color: #dc2626;
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    border-radius: 0.875rem;
+    @include load-error;
   }
 
   &__empty {
     padding: 3rem;
     text-align: center;
-    background: #fff;
-    border: 2px dashed #e5e7eb;
-    border-radius: 1.25rem;
+    background: $color-surface;
+    border: 2px dashed $color-border;
+    border-radius: $radius-xl;
   }
 
   &__empty-title {
     margin: 0 0 0.5rem;
     font-size: 1.1rem;
     font-weight: 500;
-    color: #6b7280;
+    color: $color-text-secondary;
   }
 
   &__empty-hint {
     margin: 0;
     font-size: 0.875rem;
     font-weight: 300;
-    color: #9ca3af;
+    color: $color-text-muted;
   }
 
   &__list {
@@ -276,9 +253,9 @@ const scoreColorClass = (percentage: number): string => {
     align-items: center;
     gap: 0.5rem;
     padding-right: 1rem;
-    background: #fff;
-    border-radius: 0.875rem;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    background: $color-surface;
+    border-radius: $radius-lg;
+    box-shadow: $shadow-sm;
     transition: box-shadow 0.15s, transform 0.15s;
 
     &:hover {
@@ -298,20 +275,20 @@ const scoreColorClass = (percentage: number): string => {
 
   &__delete {
     padding: 0.4rem 0.75rem;
-    font-family: 'Ubuntu', sans-serif;
+    font-family: $font-primary;
     font-size: 0.8rem;
     font-weight: 500;
-    color: #dc2626;
+    color: $color-error;
     background: transparent;
     border: 1.5px solid transparent;
-    border-radius: 0.5rem;
+    border-radius: $radius-sm;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
 
     &:hover,
     &:focus-visible {
-      background: #fef2f2;
-      border-color: #fecaca;
+      background: $color-error-bg;
+      border-color: $color-error-border;
     }
   }
 
@@ -319,7 +296,7 @@ const scoreColorClass = (percentage: number): string => {
     margin: 0 0 0.25rem;
     font-size: 0.95rem;
     font-weight: 500;
-    color: #111827;
+    color: $color-text-primary;
   }
 
   &__attempt-meta {
@@ -333,34 +310,29 @@ const scoreColorClass = (percentage: number): string => {
   &__attempt-date {
     font-size: 0.8rem;
     font-weight: 300;
-    color: #9ca3af;
+    color: $color-text-muted;
   }
 
   &__badge {
     padding: 0.3rem 0.85rem;
     font-size: 0.85rem;
     font-weight: 700;
-    border-radius: 999px;
+    border-radius: $radius-full;
 
     &.score--high {
-      color: #16a34a;
-      background: #f0fdf4;
+      color: $color-success;
+      background: $color-success-bg;
     }
 
     &.score--mid {
-      color: #ca8a04;
-      background: #fefce8;
+      color: $color-warning;
+      background: $color-warning-bg;
     }
 
     &.score--low {
-      color: #dc2626;
-      background: #fef2f2;
+      color: $color-error;
+      background: $color-error-bg;
     }
   }
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
 }
 </style>

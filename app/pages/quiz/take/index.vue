@@ -288,24 +288,18 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
 
 <style lang="scss" scoped>
 .quiz {
-  position: relative;
-  min-height: 100vh;
-  background: linear-gradient(135deg, #eff6ff 0%, #fefce8 50%, #eff6ff 100%);
+
+  @include page-shell;
 
   &__bg {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.07) 0%, transparent 60%),
-      radial-gradient(ellipse at 80% 20%, rgba(234, 179, 8, 0.08) 0%, transparent 50%);
-    pointer-events: none;
+    @include page-glow;
   }
 
   &__back {
     font-size: 0.875rem;
     font-weight: 500;
-    color: #1d4ed8;
     text-decoration: none;
+    color: $color-primary;
     transition: opacity 0.15s;
 
     &:hover {
@@ -322,7 +316,7 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
   &__progress-label {
     font-size: 0.85rem;
     font-weight: 500;
-    color: #6b7280;
+    color: $color-text-secondary;
   }
 
   &__main {
@@ -340,8 +334,8 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
 
   &__skeleton {
     border-radius: 0.75rem;
-    background: rgba(229, 231, 235, 0.7);
-    animation: pulse 1.5s ease-in-out infinite;
+
+    @include skeleton;
 
     &--title {
       width: 75%;
@@ -354,13 +348,7 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
   }
 
   &__error {
-    padding: 1.5rem;
-    font-size: 0.9rem;
-    text-align: center;
-    color: #dc2626;
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    border-radius: 0.875rem;
+    @include load-error;
   }
 
   &__time-up {
@@ -371,22 +359,22 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
     margin-bottom: 1rem;
     padding: 1rem 1.25rem;
     text-align: center;
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    border-radius: 0.875rem;
+    background: $color-error-bg;
+    border: 1px solid $color-error-border;
+    border-radius: $radius-lg;
   }
 
   &__time-up-title {
     margin: 0;
     font-size: 1rem;
     font-weight: 700;
-    color: #b91c1c;
+    color: $color-error-text;
   }
 
   &__time-up-text {
     margin: 0;
     font-size: 0.875rem;
-    color: #374151;
+    color: $color-text-body;
   }
 
   &__submit-error {
@@ -397,18 +385,18 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
     gap: 0.75rem;
     margin: 1rem 0 0;
     font-size: 0.875rem;
-    color: #b91c1c;
+    color: $color-error-text;
   }
 
   &__btn-retry {
     padding: 0.45rem 1rem;
-    font-family: 'Ubuntu', sans-serif;
+    font-family: $font-primary;
     font-size: 0.85rem;
     font-weight: 500;
-    color: #fff;
-    background: #b91c1c;
+    color: $color-surface;
+    background: $color-error-text;
     border: none;
-    border-radius: 0.6rem;
+    border-radius: $radius-md;
     cursor: pointer;
     transition: background 0.15s;
 
@@ -419,9 +407,9 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
 
   &__card {
     padding: 2rem;
-    background: #fff;
-    border-radius: 1.25rem;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.07);
+    background: $color-surface;
+    border-radius: $radius-xl;
+    box-shadow: $shadow-card;
   }
 
   &__meta {
@@ -437,17 +425,17 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    border-radius: 999px;
+    border-radius: $radius-full;
 
-    &--easy   { background: #dcfce7; color: #15803d; }
-    &--medium { background: #fef9c3; color: #a16207; }
-    &--hard   { background: #fee2e2; color: #b91c1c; }
+    &--easy   { color: $color-success-text; background: $color-success-subtle; }
+    &--medium { color: $color-warning-text; background: #fef9c3; }
+    &--hard   { color: $color-error-text; background: $color-error-subtle; }
   }
 
   &__category {
     font-size: 0.8rem;
     font-weight: 300;
-    color: #9ca3af;
+    color: $color-text-muted;
   }
 
   &__question {
@@ -455,8 +443,8 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
     font-size: 1.05rem;
     font-weight: 500;
     line-height: 1.6;
-    color: #111827;
     white-space: pre-line;
+    color: $color-text-primary;
   }
 
   &__options {
@@ -471,20 +459,20 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
     gap: 0.75rem;
     width: 100%;
     padding: 0.75rem 1rem;
-    font-family: 'Ubuntu', sans-serif;
+    font-family: $font-primary;
     font-size: 0.9rem;
     font-weight: 400;
     text-align: left;
-    color: #374151;
-    background: #f9fafb;
-    border: 1.5px solid #e5e7eb;
+    color: $color-text-body;
+    background: $color-surface-hover;
+    border: 1.5px solid $color-border;
     border-radius: 0.75rem;
     cursor: pointer;
     transition: border-color 0.15s, background 0.15s, color 0.15s;
 
     &:hover:not(:disabled) {
-      background: #eff6ff;
-      border-color: #93c5fd;
+      background: $color-primary-subtle;
+      border-color: $color-primary-focus;
     }
 
     &:disabled {
@@ -493,36 +481,36 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
 
     &--selected {
       font-weight: 500;
-      color: #1e40af;
-      background: #eff6ff;
-      border-color: #1d4ed8;
+      color: $color-primary-dark;
+      background: $color-primary-subtle;
+      border-color: $color-primary;
 
       .quiz__option-letter {
-        background: #1d4ed8;
-        color: #fff;
+        color: $color-surface;
+        background: $color-primary;
       }
     }
   }
 
   &__option-letter {
     display: flex;
-    align-items: center;
-    justify-content: center;
     flex-shrink: 0;
+    justify-content: center;
+    align-items: center;
     width: 1.6rem;
     height: 1.6rem;
     font-size: 0.75rem;
     font-weight: 700;
-    color: #374151;
-    background: #e5e7eb;
+    color: $color-text-body;
+    background: $color-border;
     border-radius: 50%;
     transition: background 0.15s, color 0.15s;
   }
 
   &__nav {
     display: flex;
-    align-items: center;
     justify-content: space-between;
+    align-items: center;
     margin-top: 1.75rem;
   }
 
@@ -534,11 +522,11 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
 
   &__unanswered-hint {
     padding: 0;
-    font-family: 'Ubuntu', sans-serif;
+    font-family: $font-primary;
     font-size: 0.85rem;
     font-weight: 500;
     text-decoration: underline;
-    color: #b45309;
+    color: $color-warning-dark;
     background: none;
     border: none;
     cursor: pointer;
@@ -554,19 +542,19 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
 
   &__btn-secondary {
     padding: 0.6rem 1.2rem;
-    font-family: 'Ubuntu', sans-serif;
+    font-family: $font-primary;
     font-size: 0.875rem;
     font-weight: 500;
-    color: #374151;
-    background: #fff;
-    border: 1.5px solid #e5e7eb;
-    border-radius: 0.6rem;
+    color: $color-text-body;
+    background: $color-surface;
+    border: 1.5px solid $color-border;
+    border-radius: $radius-md;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
 
     &:hover:not(:disabled) {
-      background: #f9fafb;
-      border-color: #d1d5db;
+      background: $color-surface-hover;
+      border-color: $color-border-dark;
     }
 
     &:disabled {
@@ -577,44 +565,26 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
 
   &__btn-primary {
     padding: 0.65rem 1.5rem;
-    font-family: 'Ubuntu', sans-serif;
     font-size: 0.9rem;
-    font-weight: 500;
-    color: #fff;
-    background: #1d4ed8;
-    border: none;
-    border-radius: 0.6rem;
-    box-shadow: 0 4px 14px rgba(29, 78, 216, 0.3);
-    cursor: pointer;
-    transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
 
-    &:hover:not(:disabled) {
-      background: #1e40af;
-      box-shadow: 0 6px 18px rgba(29, 78, 216, 0.4);
-      transform: translateY(-1px);
-    }
-
-    &:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
+    @include button-primary;
   }
 
   &__btn-submit {
     padding: 0.65rem 1.5rem;
-    font-family: 'Ubuntu', sans-serif;
+    font-family: $font-primary;
     font-size: 0.9rem;
     font-weight: 500;
-    color: #fff;
-    background: #16a34a;
+    color: $color-surface;
+    background: $color-success;
     border: none;
-    border-radius: 0.6rem;
+    border-radius: $radius-md;
     box-shadow: 0 4px 14px rgba(22, 163, 74, 0.3);
     cursor: pointer;
     transition: background 0.15s, transform 0.15s;
 
     &:hover:not(:disabled) {
-      background: #15803d;
+      background: $color-success-text;
       transform: translateY(-1px);
     }
 
@@ -623,10 +593,5 @@ watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
       cursor: not-allowed;
     }
   }
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
 }
 </style>

@@ -115,24 +115,18 @@ const scoreColorClass = (percentage: number): string => {
 
 <style lang="scss" scoped>
 .results {
-  position: relative;
-  min-height: 100vh;
-  background: linear-gradient(135deg, #eff6ff 0%, #fefce8 50%, #eff6ff 100%);
+
+  @include page-shell;
 
   &__bg {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.07) 0%, transparent 60%),
-      radial-gradient(ellipse at 80% 20%, rgba(234, 179, 8, 0.08) 0%, transparent 50%);
-    pointer-events: none;
+    @include page-glow;
   }
 
   &__back {
     font-size: 0.875rem;
     font-weight: 500;
-    color: #1d4ed8;
     text-decoration: none;
+    color: $color-primary;
     transition: opacity 0.15s;
 
     &:hover {
@@ -143,7 +137,7 @@ const scoreColorClass = (percentage: number): string => {
   &__header-label {
     font-size: 0.85rem;
     font-weight: 500;
-    color: #6b7280;
+    color: $color-text-secondary;
   }
 
   &__main {
@@ -160,31 +154,25 @@ const scoreColorClass = (percentage: number): string => {
   }
 
   &__skeleton {
-    border-radius: 1.25rem;
-    background: rgba(229, 231, 235, 0.7);
-    animation: pulse 1.5s ease-in-out infinite;
+    border-radius: $radius-xl;
+
+    @include skeleton;
 
     &--summary { height: 10rem; }
     &--answer  { height: 6rem; }
   }
 
   &__error {
-    padding: 1.5rem;
-    font-size: 0.9rem;
-    text-align: center;
-    color: #dc2626;
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    border-radius: 0.875rem;
+    @include load-error;
   }
 
   &__summary {
+    margin-bottom: 2rem;
     padding: 2.5rem;
     text-align: center;
-    background: #fff;
-    border-radius: 1.25rem;
-    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.07);
-    margin-bottom: 2rem;
+    background: $color-surface;
+    border-radius: $radius-xl;
+    box-shadow: $shadow-card;
   }
 
   &__summary-label {
@@ -193,7 +181,7 @@ const scoreColorClass = (percentage: number): string => {
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #9ca3af;
+    color: $color-text-muted;
   }
 
   &__score {
@@ -203,29 +191,29 @@ const scoreColorClass = (percentage: number): string => {
     line-height: 1;
     letter-spacing: -0.03em;
 
-    &--high { color: #16a34a; }
-    &--mid  { color: #ca8a04; }
-    &--low  { color: #dc2626; }
+    &--high { color: $color-success; }
+    &--mid  { color: $color-warning; }
+    &--low  { color: $color-error; }
   }
 
   &__summary-detail {
     margin: 0 0 0.25rem;
     font-size: 0.95rem;
-    color: #6b7280;
+    color: $color-text-secondary;
   }
 
   &__timeout-note {
     margin: 0 0 0.25rem;
     font-size: 0.85rem;
     font-weight: 500;
-    color: #b45309;
+    color: $color-warning-dark;
   }
 
   &__summary-date {
     margin: 0 0 1.75rem;
     font-size: 0.8rem;
     font-weight: 300;
-    color: #9ca3af;
+    color: $color-text-muted;
   }
 
   &__summary-actions {
@@ -239,39 +227,28 @@ const scoreColorClass = (percentage: number): string => {
     display: inline-flex;
     align-items: center;
     padding: 0.65rem 1.4rem;
-    font-family: 'Ubuntu', sans-serif;
     font-size: 0.9rem;
-    font-weight: 500;
     text-decoration: none;
-    color: #fff;
-    background: #1d4ed8;
-    border-radius: 0.6rem;
-    box-shadow: 0 4px 14px rgba(29, 78, 216, 0.3);
-    transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
 
-    &:hover {
-      background: #1e40af;
-      box-shadow: 0 6px 18px rgba(29, 78, 216, 0.4);
-      transform: translateY(-1px);
-    }
+    @include button-primary;
   }
 
   &__btn-secondary {
     display: inline-flex;
     align-items: center;
     padding: 0.65rem 1.4rem;
-    font-family: 'Ubuntu', sans-serif;
+    font-family: $font-primary;
     font-size: 0.9rem;
     font-weight: 500;
     text-decoration: none;
-    color: #1d4ed8;
-    background: #fff;
-    border: 1.5px solid #bfdbfe;
-    border-radius: 0.6rem;
+    color: $color-primary;
+    background: $color-surface;
+    border: 1.5px solid $color-primary-border;
+    border-radius: $radius-md;
     transition: background 0.15s, transform 0.15s;
 
     &:hover {
-      background: #eff6ff;
+      background: $color-primary-subtle;
       transform: translateY(-1px);
     }
   }
@@ -287,18 +264,18 @@ const scoreColorClass = (percentage: number): string => {
     font-size: 1.1rem;
     font-weight: 700;
     letter-spacing: -0.01em;
-    color: #111827;
+    color: $color-text-primary;
   }
 
   &__answer {
     padding: 1.25rem;
-    background: #fff;
+    background: $color-surface;
     border: 2px solid transparent;
-    border-radius: 0.875rem;
+    border-radius: $radius-lg;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 
-    &--correct { border-color: #bbf7d0; }
-    &--wrong   { border-color: #fecaca; }
+    &--correct { border-color: $color-success-border; }
+    &--wrong   { border-color: $color-error-border; }
   }
 
   &__answer-header {
@@ -310,9 +287,9 @@ const scoreColorClass = (percentage: number): string => {
 
   &__answer-icon {
     display: flex;
-    align-items: center;
-    justify-content: center;
     flex-shrink: 0;
+    justify-content: center;
+    align-items: center;
     width: 1.4rem;
     height: 1.4rem;
     margin-top: 0.1rem;
@@ -320,8 +297,8 @@ const scoreColorClass = (percentage: number): string => {
     font-weight: 700;
     border-radius: 50%;
 
-    &--correct { background: #dcfce7; color: #15803d; }
-    &--wrong   { background: #fee2e2; color: #b91c1c; }
+    &--correct { color: $color-success-text; background: $color-success-subtle; }
+    &--wrong   { color: $color-error-text; background: $color-error-subtle; }
   }
 
   &__answer-question {
@@ -329,7 +306,7 @@ const scoreColorClass = (percentage: number): string => {
     font-size: 0.9rem;
     font-weight: 500;
     line-height: 1.5;
-    color: #111827;
+    color: $color-text-primary;
   }
 
   &__options {
@@ -345,28 +322,28 @@ const scoreColorClass = (percentage: number): string => {
     gap: 0.6rem;
     padding: 0.4rem 0.75rem;
     font-size: 0.85rem;
-    border-radius: 0.5rem;
+    border-radius: $radius-sm;
 
-    &--correct { background: #f0fdf4; color: #15803d; font-weight: 500; }
-    &--wrong   { background: #fef2f2; color: #b91c1c; }
-    &--neutral { color: #9ca3af; }
+    &--correct { font-weight: 500; color: $color-success-text; background: $color-success-bg; }
+    &--wrong   { color: $color-error-text; background: $color-error-bg; }
+    &--neutral { color: $color-text-muted; }
   }
 
   &__option-letter {
     display: flex;
-    align-items: center;
-    justify-content: center;
     flex-shrink: 0;
+    justify-content: center;
+    align-items: center;
     width: 1.3rem;
     height: 1.3rem;
     font-size: 0.7rem;
     font-weight: 700;
-    color: #374151;
-    background: #e5e7eb;
+    color: $color-text-body;
+    background: $color-border;
     border-radius: 50%;
 
-    .results__option--correct & { background: #bbf7d0; color: #15803d; }
-    .results__option--wrong &   { background: #fecaca; color: #b91c1c; }
+    .results__option--correct & { color: $color-success-text; background: $color-success-border; }
+    .results__option--wrong &   { color: $color-error-text; background: $color-error-border; }
   }
 
   &__option-strikethrough {
@@ -379,19 +356,14 @@ const scoreColorClass = (percentage: number): string => {
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.03em;
-    color: #16a34a;
+    color: $color-success;
   }
 
   &__no-answer {
     margin: 0.75rem 0 0;
     font-size: 0.8rem;
     font-weight: 500;
-    color: #b45309;
+    color: $color-warning-dark;
   }
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
 }
 </style>

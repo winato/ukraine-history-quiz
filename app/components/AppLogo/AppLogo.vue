@@ -30,7 +30,7 @@ const logoTarget = computed<AppLogoTarget>(() => (status.value === 'authenticate
     font-size: 1.05rem;
     font-weight: 700;
     letter-spacing: -0.01em;
-    color: #1e40af;
+    color: $color-ukraine-blue;
   }
 }
 </style>

@@ -102,21 +102,15 @@ const handleRegister = async (): Promise<void> => {
 
 <style lang="scss" scoped>
 .auth-page {
-  position: relative;
   display: flex;
-  align-items: center;
   justify-content: center;
-  min-height: 100vh;
+  align-items: center;
   padding: 1.5rem;
-  background: linear-gradient(135deg, #eff6ff 0%, #fefce8 50%, #eff6ff 100%);
+
+  @include page-shell;
 
   &__bg {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.08) 0%, transparent 60%),
-      radial-gradient(ellipse at 80% 20%, rgba(234, 179, 8, 0.1) 0%, transparent 50%);
-    pointer-events: none;
+    @include page-glow($bg-radial-blue-strong, $bg-radial-yellow-strong);
   }
 
   &__card {
@@ -124,9 +118,9 @@ const handleRegister = async (): Promise<void> => {
     width: 100%;
     max-width: 420px;
     padding: 2.5rem;
-    background: #fff;
-    border-radius: 1.25rem;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.05);
+    background: $color-surface;
+    border-radius: $radius-xl;
+    box-shadow: $shadow-md;
   }
 
   &__header {
@@ -143,14 +137,14 @@ const handleRegister = async (): Promise<void> => {
     font-size: 1.5rem;
     font-weight: 700;
     letter-spacing: -0.01em;
-    color: #111827;
+    color: $color-text-primary;
   }
 
   &__subtitle {
     margin: 0;
     font-size: 0.875rem;
     font-weight: 300;
-    color: #6b7280;
+    color: $color-text-secondary;
   }
 
   &__form {
@@ -168,76 +162,57 @@ const handleRegister = async (): Promise<void> => {
   &__label {
     font-size: 0.85rem;
     font-weight: 500;
-    color: #374151;
+    color: $color-text-body;
   }
 
   &__input {
     padding: 0.65rem 0.875rem;
-    font-family: 'Ubuntu', sans-serif;
+    font-family: $font-primary;
     font-size: 0.9rem;
-    color: #111827;
-    background: #fff;
-    border: 1.5px solid #e5e7eb;
-    border-radius: 0.6rem;
+    color: $color-text-primary;
+    background: $color-surface;
+    border: 1.5px solid $color-border;
+    border-radius: $radius-md;
     outline: none;
     transition: border-color 0.15s, box-shadow 0.15s;
 
     &::placeholder {
-      color: #9ca3af;
+      color: $color-text-muted;
     }
 
     &:focus {
-      border-color: #3b82f6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+      border-color: $color-primary-light;
+      box-shadow: $shadow-focus;
     }
   }
 
   &__error {
     padding: 0.65rem 0.875rem;
     font-size: 0.85rem;
-    color: #dc2626;
-    background: #fef2f2;
-    border: 1px solid #fecaca;
-    border-radius: 0.6rem;
+    border-radius: $radius-md;
+
+    @include alert-error;
   }
 
   &__btn-primary {
     margin-top: 0.25rem;
     padding: 0.75rem;
-    font-family: 'Ubuntu', sans-serif;
     font-size: 0.95rem;
-    font-weight: 500;
-    color: #fff;
-    background: #1d4ed8;
-    border: none;
-    border-radius: 0.6rem;
-    box-shadow: 0 4px 14px rgba(29, 78, 216, 0.3);
-    cursor: pointer;
-    transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
 
-    &:hover:not(:disabled) {
-      background: #1e40af;
-      box-shadow: 0 6px 18px rgba(29, 78, 216, 0.4);
-      transform: translateY(-1px);
-    }
-
-    &:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
+    @include button-primary($disabled-opacity: 0.6);
   }
 
   &__footer {
     margin: 1.5rem 0 0;
     font-size: 0.875rem;
     text-align: center;
-    color: #6b7280;
+    color: $color-text-secondary;
   }
 
   &__link {
     font-weight: 500;
-    color: #1d4ed8;
     text-decoration: none;
+    color: $color-primary;
 
     &:hover {
       text-decoration: underline;

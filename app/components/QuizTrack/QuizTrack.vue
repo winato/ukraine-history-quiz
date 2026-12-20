@@ -60,32 +60,32 @@ const segments = computed((): Array<QuizTrackSegment> =>
     padding: 0.5rem 0;
     background: none;
     border: none;
-    border-radius: 999px;
+    border-radius: $radius-full;
     cursor: pointer;
 
     &::before {
       display: block;
       height: 0.35rem;
-      background: #e5e7eb;
-      border-radius: 999px;
+      background: $color-border;
+      border-radius: $radius-full;
       transition: background 0.2s, box-shadow 0.2s;
       content: '';
     }
 
     &--answered::before {
-      background: #1d4ed8;
+      background: $color-primary;
     }
 
     &--active::before {
-      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #93c5fd;
+      box-shadow: 0 0 0 2px $color-surface, 0 0 0 4px $color-primary-focus;
     }
 
     &:hover:not(:disabled)::before {
-      background: #93c5fd;
+      background: $color-primary-focus;
     }
 
     &--answered:hover:not(:disabled)::before {
-      background: #1e40af;
+      background: $color-primary-dark;
     }
 
     &:disabled {
@@ -93,7 +93,7 @@ const segments = computed((): Array<QuizTrackSegment> =>
     }
 
     &:focus-visible {
-      outline: 2px solid #1d4ed8;
+      outline: 2px solid $color-primary;
       outline-offset: 2px;
     }
   }

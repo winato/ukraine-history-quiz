@@ -1,0 +1,67 @@
+@use 'variables' as *;
+
+// Full-height page with the blue-yellow gradient backdrop
+@mixin page-shell {
+  position: relative;
+  min-height: 100vh;
+  background: $bg-gradient;
+}
+
+// Radial glow layer placed over the page backdrop; guest pages use the stronger variant
+@mixin page-glow($blue-glow: $bg-radial-blue, $yellow-glow: $bg-radial-yellow) {
+  position: absolute;
+  inset: 0;
+  background: $blue-glow, $yellow-glow;
+  pointer-events: none;
+}
+
+// Size and layout (padding, display, font-size) stay with each button
+@mixin button-primary($disabled-opacity: 0.5) {
+  font-family: $font-primary;
+  font-weight: 500;
+  color: $color-surface;
+  background: $color-primary;
+  border: none;
+  border-radius: $radius-md;
+  box-shadow: $shadow-btn;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+
+  &:hover:not(:disabled) {
+    background: $color-primary-dark;
+    box-shadow: $shadow-btn-lg;
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: $disabled-opacity;
+    cursor: not-allowed;
+  }
+}
+
+@mixin alert-error {
+  color: $color-error;
+  background: $color-error-bg;
+  border: 1px solid $color-error-border;
+}
+
+// Centered error box shown when a page's data fails to load
+@mixin load-error {
+  padding: 1.5rem;
+  font-size: 0.9rem;
+  text-align: center;
+  border-radius: $radius-lg;
+
+  @include alert-error;
+}
+
+// Sass hoists the nested @keyframes to the stylesheet root, so each component gets it once
+@mixin skeleton {
+  background: $color-border-translucent;
+  animation: pulse 1.5s ease-in-out infinite;
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+}
