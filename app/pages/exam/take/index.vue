@@ -74,19 +74,16 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAttemptSubmit } from '~/composables/useAttemptSubmit'
-import { useCountdown } from '~/composables/useCountdown'
 import { useExamProgress } from '~/composables/useExamProgress'
 import { useExamVariants, useSaveExamAnswer, useStartExamAttempt, useSubmitExamAttempt } from '~/composables/useExam'
-import type { ExamAnswer, ExamAttemptSession, ExamAttemptSummary } from '~/api/generated/model'
+import { useTimedAttempt } from '~/composables/useTimedAttempt'
+import type { ExamAnswer, ExamAttemptSummary } from '~/api/generated/model'
+import { isApiError } from '~/utils/api-error'
 import { groupExamSections, type ExamSection } from '~/utils/exam'
 
 definePageMeta({ middleware: 'auth', title: 'Повний тест НМТ' })
-
-const ACTIVE_ATTEMPT_ON_OTHER_VARIANT_STATUS = 409
-const UNKNOWN_VARIANT_STATUS = 404
 
 const route = useRoute()
 const router = useRouter()
@@ -101,10 +98,9 @@ const {
 } = useStartExamAttempt()
 const { mutate: saveExamAnswer } = useSaveExamAnswer()
 const { mutateAsync: submitExamAttempt, isPending: isSubmitting } = useSubmitExamAttempt()
-const { remainingSeconds, isExpired, start: startCountdown, stop: stopCountdown } = useCountdown()
 
 const hasActiveAttemptConflict = computed(
-  (): boolean => hasStartFailed.value && startError.value?.status === ACTIVE_ATTEMPT_ON_OTHER_VARIANT_STATUS,
+  (): boolean => hasStartFailed.value && isApiError(startError.value, 'ACTIVE_ATTEMPT_CONFLICT'),
 )
 // Only needed to find the variant of the unfinished attempt when the user wants to go back to it
 const { data: examVariants } = useExamVariants(hasActiveAttemptConflict)
@@ -115,7 +111,7 @@ onMounted((): void => {
 })
 
 const loadErrorText = computed((): string | null => {
-  if (!variantSlug || (hasStartFailed.value && startError.value?.status === UNKNOWN_VARIANT_STATUS)) {
+  if (!variantSlug || (hasStartFailed.value && isApiError(startError.value, 'EXAM_VARIANT_NOT_FOUND'))) {
     return 'Такого варіанта тесту немає.'
   }
   return hasStartFailed.value ? 'Не вдалося почати тест. Спробуйте ще раз.' : null
@@ -169,35 +165,18 @@ const headerLabel = computed((): string => {
   return `Завдання ${currentTask.value.number} із ${tasks.value.length}`
 })
 
-// `expiresAt - serverNow` cancels the device's clock offset, so 0:00 lands just after the server deadline
-const toCountdownMilliseconds = (session: ExamAttemptSession): number =>
-  Date.parse(session.expiresAt) - Date.parse(session.serverNow)
-
-watch(
-  attemptSession,
-  (session: ExamAttemptSession | undefined): void => {
-    if (!session) return
-    restoreAnswers(session.savedAnswers)
-    startCountdown(toCountdownMilliseconds(session))
-  },
-  { immediate: true },
-)
-
-const { isSubmitInProgress, hasSubmitted, hasSubmitFailed, submitAttempt } = useAttemptSubmit({
-  attemptId: () => attemptSession.value?.id,
-  sendSubmit: (attemptId: string): Promise<ExamAttemptSummary> => {
-    // The submit body is the full snapshot; pending autosaves would only race it
-    flushPendingSaves()
-    return submitExamAttempt({ id: attemptId, data: { answers: toSubmitAnswers() } })
-  },
-  isSubmitting,
-  onSubmitted: async (summary: ExamAttemptSummary): Promise<void> => {
-    stopCountdown()
-    await router.push(`/exam/results/${summary.id}`)
-  },
-})
-
-const isLocked = computed((): boolean => isExpired.value || isSubmitInProgress.value || hasSubmitted.value)
+const { remainingSeconds, isExpired, isLocked, isSubmitInProgress, hasSubmitFailed, submitAttempt } =
+  useTimedAttempt({
+    session: attemptSession,
+    restoreAnswers,
+    sendSubmit: (attemptId: string): Promise<ExamAttemptSummary> => {
+      // The submit body is the full snapshot; pending autosaves would only race it
+      flushPendingSaves()
+      return submitExamAttempt({ id: attemptId, data: { answers: toSubmitAnswers() } })
+    },
+    isSubmitting,
+    toResultPath: (summary: ExamAttemptSummary): string => `/exam/results/${summary.id}`,
+  })
 
 const setAnswer = (answer: ExamAnswer): void => {
   if (!isLocked.value) setProgressAnswer(answer)
@@ -216,10 +195,6 @@ const confirmFinish = async (): Promise<void> => {
   isFinishDialogOpen.value = false
   await submitAttempt()
 }
-
-watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
-  if (hasTimeRunOut) await submitAttempt()
-})
 </script>
 
 <style lang="scss" scoped>

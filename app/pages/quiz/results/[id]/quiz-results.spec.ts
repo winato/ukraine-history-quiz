@@ -6,6 +6,7 @@ import AttemptModeBadge from '~/components/AttemptModeBadge/AttemptModeBadge.vue
 import AttemptAnswerReview from '~/components/AttemptAnswerReview/AttemptAnswerReview.vue'
 import GuestRegisterPrompt from '~/components/GuestRegisterPrompt/GuestRegisterPrompt.vue'
 import QuizResultsPage from './index.vue'
+import { buildApiError } from '~~/tests/unit/api-error'
 
 const attemptDetail = ref<TestAttemptDetail | undefined>(undefined)
 const isLoading = ref(false)
@@ -201,7 +202,7 @@ describe('QuizResultsPage', () => {
 
   it('shows the generic error for a signed-in user whose request answers 404', () => {
     isError.value = true
-    requestError.value = { status: 404 }
+    requestError.value = buildApiError(404, 'ATTEMPT_NOT_FOUND')
     const wrapper = mountPage()
     expect(wrapper.find('.results__error').exists()).toBe(true)
     expect(wrapper.find('.guest-prompt').exists()).toBe(false)
@@ -235,7 +236,7 @@ describe('QuizResultsPage', () => {
     it('tells the guest the result is no longer available when the request answers 404', () => {
       attemptDetail.value = undefined
       isError.value = true
-      requestError.value = { status: 404 }
+      requestError.value = buildApiError(404, 'ATTEMPT_NOT_FOUND')
       const wrapper = mountPage()
       expect(wrapper.find('.guest-prompt__title').text()).toBe('Результат більше недоступний')
       expect(wrapper.find('.results__error').exists()).toBe(false)

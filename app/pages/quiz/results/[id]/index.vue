@@ -76,6 +76,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useMistakesSummary, useTestAttemptDetail } from '~/composables/useQuiz'
+import { isApiError } from '~/utils/api-error'
 import { formatDate, toScoreLevel } from '~/utils/quiz'
 
 definePageMeta({ middleware: 'auth-or-guest', title: 'Результат тесту' })
@@ -91,7 +92,9 @@ const isGuest = computed((): boolean => status.value === 'unauthenticated')
 const { data: mistakesSummary } = useMistakesSummary(() => !isGuest.value)
 const resultPath = `/quiz/results/${attemptId}`
 // Guest results are deleted after 7 days; the server answers 404 for those (and for foreign attempts)
-const isResultExpired = computed((): boolean => isGuest.value && isError.value && error.value?.status === 404)
+const isResultExpired = computed(
+  (): boolean => isGuest.value && isError.value && isApiError(error.value, 'ATTEMPT_NOT_FOUND'),
+)
 
 const isTimedOut = computed((): boolean => attemptDetail.value?.finishReason === 'timeout')
 

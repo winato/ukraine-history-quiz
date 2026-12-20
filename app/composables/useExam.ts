@@ -12,6 +12,7 @@ import {
   useStartExamAttempt as useStartExamAttemptMutation,
   useSubmitExamAttempt as useSubmitExamAttemptMutation,
 } from '~/api/generated/endpoints'
+import { HISTORY_STALE_TIME_MS, historyInfiniteQueryOptions, removeDeletedAttempt } from '~/composables/attempt-cache'
 import type { ErrorType } from '~/api/fetcher'
 import type { ErrorResponse, ExamAttemptPage, ExamAttemptSummary } from '~/api/generated/model'
 import type { GetExamAttemptQueryResult, ListExamVariantsQueryResult } from '~/api/generated/endpoints'
@@ -29,7 +30,7 @@ export const useExamVariants = (
   isEnabled: MaybeRefOrGetter<boolean> = true,
 ): ReturnType<typeof useListExamVariants<ListExamVariantsQueryResult, ApiError>> =>
   useListExamVariants<ListExamVariantsQueryResult, ApiError>({
-    query: { staleTime: 30_000, enabled: (): boolean => toValue(isEnabled) },
+    query: { staleTime: HISTORY_STALE_TIME_MS, enabled: (): boolean => toValue(isEnabled) },
   })
 
 export const useStartExamAttempt = (): ReturnType<typeof useStartExamAttemptMutation<ApiError>> => {
@@ -49,20 +50,12 @@ export const useStartExamAttempt = (): ReturnType<typeof useStartExamAttemptMuta
 export const useSaveExamAnswer = (): ReturnType<typeof useSaveExamAnswerMutation<ApiError>> =>
   useSaveExamAnswerMutation<ApiError>()
 
-const flattenHistoryPages = ({ pages }: { readonly pages: ReadonlyArray<ExamAttemptPage> }): Array<ExamAttemptSummary> =>
-  pages.flatMap((page) => page.items)
-
 /** Completed exam attempts, newest first, 10 at a time: call `fetchNextPage` to append the next 10. */
 export const useExamHistory = (): ReturnType<
   typeof useListExamAttemptsInfinite<Array<ExamAttemptSummary>, ApiError>
 > =>
   useListExamAttemptsInfinite<Array<ExamAttemptSummary>, ApiError>(undefined, {
-    query: {
-      staleTime: 30_000,
-      initialPageParam: undefined,
-      getNextPageParam: (lastPage: ExamAttemptPage): string | undefined => lastPage.nextCursor ?? undefined,
-      select: flattenHistoryPages,
-    },
+    query: historyInfiniteQueryOptions<ExamAttemptSummary, ExamAttemptPage>(),
   })
 
 export const useExamAttemptDetail = (
@@ -90,17 +83,11 @@ export const useDeleteExamAttempt = (): ReturnType<typeof useDeleteExamAttemptMu
   return useDeleteExamAttemptMutation<ApiError>({
     mutation: {
       onSuccess: (_deleteResult: unknown, { id: attemptId }): void => {
-        queryClient.setQueryData(getListExamAttemptsInfiniteQueryKey(), (cachedHistory) =>
-          cachedHistory && {
-            ...cachedHistory,
-            pages: cachedHistory.pages.map((page) => ({
-              ...page,
-              items: page.items.filter((attempt) => attempt.id !== attemptId),
-            })),
-          },
-        )
-        queryClient.removeQueries({ queryKey: getGetExamAttemptQueryKey(attemptId), exact: true })
-        void queryClient.invalidateQueries({ queryKey: getListExamAttemptsInfiniteQueryKey(), exact: true })
+        removeDeletedAttempt(queryClient, {
+          historyQueryKey: getListExamAttemptsInfiniteQueryKey(),
+          detailQueryKey: getGetExamAttemptQueryKey(attemptId),
+          attemptId,
+        })
         // The best score may have been the deleted attempt's
         void queryClient.invalidateQueries({ queryKey: getListExamVariantsQueryKey(), exact: true })
       },
