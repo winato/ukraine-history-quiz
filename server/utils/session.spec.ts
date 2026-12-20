@@ -7,7 +7,7 @@ const mockGetServerSession = vi.fn()
 
 vi.mock('#auth', () => ({ getServerSession: mockGetServerSession }))
 
-const { requireSessionUserId } = await import('./session')
+const { getSessionUserId, requireSessionUserId } = await import('./session')
 
 const FAKE_EVENT = {} as H3Event
 
@@ -30,5 +30,23 @@ describe('requireSessionUserId', () => {
   it('responds 401 without a session', async () => {
     mockGetServerSession.mockResolvedValue(null)
     await expect(requireSessionUserId(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 401, statusMessage: 'Unauthorized' })
+  })
+})
+
+describe('getSessionUserId', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('returns null without a session instead of throwing', async () => {
+    mockGetServerSession.mockResolvedValue(null)
+    await expect(getSessionUserId(FAKE_EVENT)).resolves.toBeNull()
+  })
+
+  it('returns the session user id as an ObjectId', async () => {
+    const userId = new mongoose.Types.ObjectId()
+    mockGetServerSession.mockResolvedValue({ user: { id: userId.toString() } })
+
+    expect((await getSessionUserId(FAKE_EVENT))?.equals(userId)).toBe(true)
   })
 })

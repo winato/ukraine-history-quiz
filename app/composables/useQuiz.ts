@@ -3,6 +3,7 @@ import type { MaybeRefOrGetter } from 'vue'
 import {
   getGetTestAttemptQueryKey,
   getListTestAttemptsInfiniteQueryKey,
+  useCreateGuestSession as useCreateGuestSessionMutation,
   useDeleteTestAttempt as useDeleteTestAttemptMutation,
   useGetTestAttempt,
   useListTestAttemptsInfinite,
@@ -24,6 +25,10 @@ type ApiError = ErrorType<ErrorResponse>
 // window focus or remount (that could start a new attempt right after submitting the previous one)
 export const useStartTestAttempt = (): ReturnType<typeof useStartTestAttemptMutation<ApiError>> =>
   useStartTestAttemptMutation<ApiError>()
+
+// Sets the httpOnly guest cookie (or reuses it), which lets a signed-out visitor start and read one attempt
+export const useCreateGuestSession = (): ReturnType<typeof useCreateGuestSessionMutation<ApiError>> =>
+  useCreateGuestSessionMutation<ApiError>()
 
 export const useSaveTestAnswer = (): ReturnType<typeof useSaveTestAnswerMutation<ApiError>> =>
   useSaveTestAnswerMutation<ApiError>()

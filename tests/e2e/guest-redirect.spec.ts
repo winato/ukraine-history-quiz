@@ -1,6 +1,7 @@
-import { test, expect } from '@playwright/test'
+import { expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
+import { test } from './helpers/guest'
 
 const GUEST_CONTENT_SELECTOR = '.landing, .auth-page'
 const GUEST_ONLY_PATHS: ReadonlyArray<string> = ['/', '/login', '/register']
@@ -59,5 +60,26 @@ test.describe('Guest-only pages for a signed-in user', () => {
       expect(guestPageResponse.status()).toBe(302)
       expect(guestPageResponse.headers().location).toBe('/quiz')
     })
+  })
+})
+
+test.describe('Signed-out visitor', () => {
+  test('/quiz (history) still redirects to /login', async ({ page }) => {
+    await page.goto('/quiz')
+
+    await expect(page).toHaveURL(/\/login/)
+  })
+
+  test('/quiz/take stays open for guests', async ({ page }) => {
+    await gotoHydrated(page, '/quiz/take')
+
+    await expect(page).toHaveURL('/quiz/take')
+    await expect(page.getByText(/^Питання 1 із/)).toBeVisible()
+  })
+
+  test('/quiz/results/[id] stays open for guests', async ({ page }) => {
+    await gotoHydrated(page, '/quiz/results/aaaaaaaaaaaaaaaaaaaaaaaa')
+
+    await expect(page).toHaveURL('/quiz/results/aaaaaaaaaaaaaaaaaaaaaaaa')
   })
 })

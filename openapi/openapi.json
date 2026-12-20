@@ -7,11 +7,15 @@
   "tags": [
     {
       "name": "tests",
-      "description": "Test attempts of the current user"
+      "description": "Test attempts of the current user or guest"
     },
     {
       "name": "auth",
       "description": "Registration"
+    },
+    {
+      "name": "guest",
+      "description": "Guest mode: one quiz without registration"
     }
   ],
   "paths": {
@@ -55,7 +59,7 @@
             }
           },
           "401": {
-            "description": "No active session",
+            "description": "No user session (a guest cookie is not enough)",
             "content": {
               "application/json": {
                 "schema": {
@@ -74,7 +78,7 @@
           "tests"
         ],
         "summary": "Start a test attempt with 10 random questions, or resume the active one",
-        "description": "A user has at most one active attempt. The deadline is set once, at creation, and is never extended.",
+        "description": "A user or guest has at most one active attempt. The deadline is set once, at creation, and is never extended. A guest (cookie from `POST /api/guest/session`) gets one attempt: once it is completed, further starts answer 403.",
         "responses": {
           "200": {
             "description": "The active attempt, resumed with its saved answers",
@@ -97,7 +101,17 @@
             }
           },
           "401": {
-            "description": "No active session",
+            "description": "Neither a user session nor a guest cookie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Guest already completed an attempt: `message` asks to register",
             "content": {
               "application/json": {
                 "schema": {
@@ -162,7 +176,7 @@
             }
           },
           "401": {
-            "description": "No active session",
+            "description": "Neither a user session nor a guest cookie",
             "content": {
               "application/json": {
                 "schema": {
@@ -228,7 +242,7 @@
             }
           },
           "401": {
-            "description": "No active session",
+            "description": "No user session (a guest cookie is not enough)",
             "content": {
               "application/json": {
                 "schema": {
@@ -296,7 +310,7 @@
             }
           },
           "401": {
-            "description": "No active session",
+            "description": "Neither a user session nor a guest cookie",
             "content": {
               "application/json": {
                 "schema": {
@@ -382,7 +396,7 @@
             }
           },
           "401": {
-            "description": "No active session",
+            "description": "Neither a user session nor a guest cookie",
             "content": {
               "application/json": {
                 "schema": {
@@ -393,6 +407,48 @@
           },
           "404": {
             "description": "Attempt not found or owned by another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest/session": {
+      "post": {
+        "operationId": "createGuestSession",
+        "tags": [
+          "guest"
+        ],
+        "summary": "Get a guest identity (httpOnly cookie) to take one quiz without registration",
+        "description": "Reuses a valid guest cookie; otherwise sets a new one (7 days), at most 10 new guest sessions per IP per hour. Registering or signing in moves the guest attempts to the account and clears the cookie.",
+        "responses": {
+          "200": {
+            "description": "Guest cookie is set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestSession"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many guest sessions from this IP",
             "content": {
               "application/json": {
                 "schema": {
@@ -423,7 +479,7 @@
         },
         "responses": {
           "200": {
-            "description": "Created user",
+            "description": "Created user; attempts of a guest cookie are moved to it",
             "content": {
               "application/json": {
                 "schema": {
@@ -890,6 +946,21 @@
           "totalQuestions",
           "percentage",
           "finishReason"
+        ],
+        "additionalProperties": false
+      },
+      "GuestSession": {
+        "type": "object",
+        "properties": {
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z",
+            "description": "When the guest cookie expires"
+          }
+        },
+        "required": [
+          "expiresAt"
         ],
         "additionalProperties": false
       },

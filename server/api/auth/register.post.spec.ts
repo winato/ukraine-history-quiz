@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs'
 import mongoose from 'mongoose'
 import { registeredUserSchema } from '#shared/contract/auth'
 import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
+import { getFakeAttempts, insertFakeAttempt, resetFakeModels } from '~~/tests/unit/server/fake-models'
 
 interface StoredUser {
   readonly _id: mongoose.Types.ObjectId
@@ -17,6 +18,9 @@ const fakeUserModel = {
 }
 
 vi.mock('~~/server/utils/db', () => ({ connectToDatabase: mockConnectToDatabase }))
+vi.mock('~~/server/models/TestAttempt', async () => ({
+  TestAttempt: (await import('~~/tests/unit/server/fake-models')).fakeTestAttemptModel,
+}))
 vi.mock('~~/server/models/User', () => ({ User: fakeUserModel }))
 
 const { default: registerHandler } = await import('./register.post')
@@ -39,6 +43,8 @@ const storeCreatedUser = async (userInput: Omit<StoredUser, '_id'>): Promise<Sto
 describe('POST /api/auth/register', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    resetFakeModels()
+    nitroGlobals.getCookie.mockReset()
     fakeUserModel.exists.mockResolvedValue(null)
     fakeUserModel.create.mockImplementation(storeCreatedUser)
   })
@@ -95,5 +101,42 @@ describe('POST /api/auth/register', () => {
     fakeUserModel.create.mockRejectedValue(databaseError)
 
     await expect(register({ email: EMAIL, password: PASSWORD })).rejects.toBe(databaseError)
+  })
+
+  describe('with a guest cookie', () => {
+    const GUEST_ID = 'guest-1'
+
+    beforeEach(() => {
+      nitroGlobals.getCookie.mockReturnValue('sealed-cookie')
+      nitroGlobals.unsealSession.mockResolvedValue({ data: { guestId: GUEST_ID, expiresAt: '2026-03-08T10:00:00.000Z' } })
+    })
+
+    it('moves the guest\'s attempts to the new user and clears the cookie', async () => {
+      insertFakeAttempt({ guestId: GUEST_ID, status: 'completed' })
+      insertFakeAttempt({ guestId: 'guest-2', status: 'completed' })
+
+      const registeredUser = await register({ email: EMAIL, password: PASSWORD })
+
+      const [claimedAttempt, otherGuestAttempt] = getFakeAttempts()
+      expect(claimedAttempt?.userId?.toString()).toBe(registeredUser.id)
+      expect(claimedAttempt).not.toHaveProperty('guestId')
+      expect(otherGuestAttempt).toMatchObject({ guestId: 'guest-2' })
+      expect(nitroGlobals.deleteCookie).toHaveBeenCalledWith(FAKE_EVENT, 'uhq-guest', expect.anything())
+    })
+
+    it('claims nothing when the email is taken, so the guest keeps the cookie and attempts', async () => {
+      insertFakeAttempt({ guestId: GUEST_ID, status: 'completed' })
+      fakeUserModel.exists.mockResolvedValue({ _id: new mongoose.Types.ObjectId() })
+
+      await expect(register({ email: EMAIL, password: PASSWORD })).rejects.toMatchObject({ statusCode: 409 })
+
+      expect(getFakeAttempts()[0]).toMatchObject({ guestId: GUEST_ID })
+      expect(nitroGlobals.deleteCookie).not.toHaveBeenCalled()
+    })
+  })
+
+  it('leaves the cookies alone without a guest cookie', async () => {
+    await register({ email: EMAIL, password: PASSWORD })
+    expect(nitroGlobals.deleteCookie).not.toHaveBeenCalled()
   })
 })

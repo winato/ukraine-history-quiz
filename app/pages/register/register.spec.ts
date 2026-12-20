@@ -7,18 +7,21 @@ import RegisterPage from './index.vue'
 vi.stubGlobal('definePageMeta', vi.fn())
 vi.stubGlobal('$fetch', vi.fn().mockResolvedValue({}))
 vi.stubGlobal('navigateTo', vi.fn())
+const routeQuery: { callbackUrl?: unknown } = {}
+vi.stubGlobal('useRoute', () => ({ query: routeQuery }))
 
 const mountPage = () =>
   mount(RegisterPage, {
     global: {
       components: { AuthCard, FormField },
-      stubs: { NuxtLink: { template: '<a><slot /></a>' }, AppLogo: true },
+      stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' }, AppLogo: true },
     },
   })
 
 describe('RegisterPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    delete routeQuery.callbackUrl
     vi.mocked($fetch).mockResolvedValue({})
   })
 
@@ -144,5 +147,26 @@ describe('RegisterPage', () => {
     await fillAndSubmit(wrapper)
     await flushPromises()
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('keeps a safe callbackUrl in the login footer link and after registration', async () => {
+    routeQuery.callbackUrl = '/quiz/results/abc'
+    const expectedLoginLink = `/login?callbackUrl=${encodeURIComponent('/quiz/results/abc')}`
+    const wrapper = mountPage()
+    expect(wrapper.find('a[href^="/login"]').attributes('href')).toBe(expectedLoginLink)
+
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+    expect(vi.mocked(navigateTo)).toHaveBeenCalledWith(expectedLoginLink)
+  })
+
+  it('drops an unsafe callbackUrl', async () => {
+    routeQuery.callbackUrl = '//evil.example'
+    const wrapper = mountPage()
+    expect(wrapper.find('a[href^="/login"]').attributes('href')).toBe('/login')
+
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+    expect(vi.mocked(navigateTo)).toHaveBeenCalledWith('/login')
   })
 })

@@ -54,13 +54,13 @@ const assertOptionsInRange = (
   if (hasOutOfRangeOption) throw badSubmission('Option index out of range')
 }
 
-export default defineAttemptHandler(async (event, { userId, now }): Promise<SubmitTestResult> => {
+export default defineAttemptHandler(async (event, { owner, now }): Promise<SubmitTestResult> => {
   const { id: attemptId } = parseRouterParams(event, testAttemptIdParamsSchema, 'Invalid attempt ID')
   const { answers } = await parseRequestBody(event, submitTestPayloadSchema)
 
   // A late submit finds its attempt already timed out by `defineAttemptHandler` and gets that result,
   // whatever the body says
-  const attemptRecord = await findOwnedAttempt(attemptId, userId)
+  const attemptRecord = await findOwnedAttempt(attemptId, owner)
 
   // Idempotent: a double click, an auto-submit racing a manual one or a retry gets the stored result
   if (!isInProgress(attemptRecord)) return toSubmitTestResult(toCompletedAttempt(attemptRecord))
@@ -80,4 +80,4 @@ export default defineAttemptHandler(async (event, { userId, now }): Promise<Subm
   const finishReason = now > attempt.expiresAt ? 'timeout' : 'submitted'
   const completedAttempt = await completeAttempt({ attempt, questions, answers, finishReason, now })
   return toSubmitTestResult(completedAttempt)
-})
+}, { allowGuest: true })

@@ -8,7 +8,7 @@
     :error-message="loginErrorMessage"
     footer-text="Немає акаунту?"
     footer-link-label="Зареєструватись"
-    footer-link-to="/register"
+    :footer-link-to="registerLink"
     @submit="handleSubmit"
   >
     <FormField
@@ -33,11 +33,14 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { LoginFormState } from './login.types'
-import { toLoginErrorMessage } from './login.utils'
+import { toLoginErrorMessage, toSafeCallbackPath, withCallbackUrl } from './login.utils'
 
 definePageMeta({ auth: false, middleware: 'guest', title: 'Вхід' })
 
 const { signIn } = useAuth()
+const route = useRoute()
+
+const registerLink = withCallbackUrl('/register', route.query.callbackUrl)
 
 const formState = ref<LoginFormState>({ email: '', password: '' })
 const loginErrorMessage = ref<string | null>(null)
@@ -68,6 +71,6 @@ const handleSubmit = async (): Promise<void> => {
     loginErrorMessage.value = signInErrorMessage
     return
   }
-  await navigateTo('/quiz')
+  await navigateTo(toSafeCallbackPath(route.query.callbackUrl))
 }
 </script>

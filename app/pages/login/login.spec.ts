@@ -7,9 +7,12 @@ import LoginPage from './index.vue'
 
 const mockNavigateTo = vi.fn()
 const mockSignIn = vi.fn()
+const routeQuery: { callbackUrl?: unknown } = {}
+const mockUseRoute = vi.fn(() => ({ query: routeQuery }))
 
 vi.stubGlobal('definePageMeta', vi.fn())
 vi.stubGlobal('navigateTo', mockNavigateTo)
+vi.stubGlobal('useRoute', mockUseRoute)
 vi.stubGlobal('useAuth', () => ({
   signIn: mockSignIn,
 }))
@@ -18,13 +21,15 @@ const mountPage = () =>
   mount(LoginPage, {
     global: {
       components: { AuthCard, FormField },
-      stubs: { NuxtLink: { template: '<a><slot /></a>' }, AppLogo: true },
+      stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' }, AppLogo: true },
     },
   })
 
 describe('LoginPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mockUseRoute.mockImplementation(() => ({ query: routeQuery }))
+    delete routeQuery.callbackUrl
     mockSignIn.mockResolvedValue({ error: null })
   })
 
@@ -134,4 +139,38 @@ describe('LoginPage', () => {
 
     expect(wrapper.find('button[type="submit"]').attributes('disabled')).toBeUndefined()
   })
+
+  it('links the register footer to /register without a callbackUrl', () => {
+    const wrapper = mountPage()
+    expect(wrapper.find('a[href^="/register"]').attributes('href')).toBe('/register')
+  })
+
+  it('keeps a safe callbackUrl in the register footer link', () => {
+    routeQuery.callbackUrl = '/quiz/results/abc'
+    const wrapper = mountPage()
+    expect(wrapper.find('a[href^="/register"]').attributes('href')).toBe(
+      `/register?callbackUrl=${encodeURIComponent('/quiz/results/abc')}`,
+    )
+  })
+
+  it('navigates to a safe callbackUrl after sign in', async () => {
+    routeQuery.callbackUrl = '/quiz/results/abc'
+    const wrapper = mountPage()
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+
+    expect(mockNavigateTo).toHaveBeenCalledWith('/quiz/results/abc')
+  })
+
+  it.each(['//evil.example', 'https://evil.example', ['/quiz']])(
+    'ignores the unsafe callbackUrl %j after sign in',
+    async (callbackUrl: unknown) => {
+      routeQuery.callbackUrl = callbackUrl
+      const wrapper = mountPage()
+      await fillAndSubmit(wrapper)
+      await flushPromises()
+
+      expect(mockNavigateTo).toHaveBeenCalledWith('/quiz')
+    },
+  )
 })

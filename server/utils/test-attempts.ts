@@ -7,6 +7,7 @@ import type {
   TestAttemptSession,
   TestAttemptSummary,
 } from '#shared/contract/tests'
+import { ownerFilter, type AttemptOwner } from '~~/server/utils/attempt-owner'
 import { Question, type QuestionDocument } from '~~/server/models/Question'
 import { TestAttempt, type AnswerRecord, type TestAttemptRecord } from '~~/server/models/TestAttempt'
 
@@ -93,12 +94,9 @@ export const toCompletedAttempt = <Attempt extends GradedFields>(attempt: Attemp
   return { ...attempt, score, totalQuestions, completedAt }
 }
 
-/** Finds an attempt of the user; another user's attempt is a 404 too, so its existence isn't leaked. */
-export const findOwnedAttempt = async (
-  attemptId: string,
-  userId: mongoose.Types.ObjectId,
-): Promise<TestAttemptRecord> => {
-  const attempt = await TestAttempt.findOne({ _id: attemptId, userId }).lean<TestAttemptRecord>()
+/** Finds an attempt of the owner; anyone else's attempt is a 404 too, so its existence isn't leaked. */
+export const findOwnedAttempt = async (attemptId: string, owner: AttemptOwner): Promise<TestAttemptRecord> => {
+  const attempt = await TestAttempt.findOne({ _id: attemptId, ...ownerFilter(owner) }).lean<TestAttemptRecord>()
 
   if (!attempt) throw attemptNotFound()
 
@@ -184,10 +182,10 @@ export const timeOutAttempt = async (attempt: ActiveTestAttempt, now: Date): Pro
     now,
   })
 
-/** Grades the user's attempts past their deadline; `defineAttemptHandler` runs it before every attempt handler. */
-export const finalizeExpiredAttempts = async (userId: mongoose.Types.ObjectId, now: Date): Promise<void> => {
+/** Grades the owner's attempts past their deadline; `defineAttemptHandler` runs it before every attempt handler. */
+export const finalizeExpiredAttempts = async (owner: AttemptOwner, now: Date): Promise<void> => {
   const expiredAttempts = await TestAttempt.find({
-    userId,
+    ...ownerFilter(owner),
     status: 'in_progress',
     expiresAt: { $lt: getExpiryCutoff(now) },
   }).lean<Array<TestAttemptRecord>>()

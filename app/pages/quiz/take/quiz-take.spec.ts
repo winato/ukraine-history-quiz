@@ -2,6 +2,7 @@ import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ref } from 'vue'
 import type { QuestionResponse, SavedAnswer, TestAttemptSession } from '~/api/generated/model'
+import GuestRegisterPrompt from '~/components/GuestRegisterPrompt/GuestRegisterPrompt.vue'
 import QuizNav from '~/components/QuizNav/QuizNav.vue'
 import QuizQuestionCard from '~/components/QuizQuestionCard/QuizQuestionCard.vue'
 import QuizTimeUpNotice from '~/components/QuizTimeUpNotice/QuizTimeUpNotice.vue'
@@ -56,7 +57,10 @@ const buildAttemptSession = (
 
 const attemptSession = ref<TestAttemptSession | undefined>(undefined)
 const isError = ref(false)
+const startError = ref<unknown>(null)
 const isSubmitting = ref(false)
+const authStatus = ref<'authenticated' | 'unauthenticated'>('authenticated')
+const mockCreateGuestSession = vi.fn()
 const mockStartTestAttempt = vi.fn()
 const mockSaveTestAnswer = vi.fn()
 const mockSubmitTest = vi.fn()
@@ -65,18 +69,26 @@ const setQuestions = (questions: Array<QuestionResponse> | undefined): void => {
   attemptSession.value = questions ? buildAttemptSession(questions) : undefined
 }
 const mockRouterPush = vi.fn()
+const guestSessionIsError = ref(false)
+const guestSessionError = ref<unknown>(null)
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: mockRouterPush }),
 }))
 
 vi.mock('~/composables/useQuiz', () => ({
-  useStartTestAttempt: () => ({ mutate: mockStartTestAttempt, data: attemptSession, isError }),
+  useStartTestAttempt: () => ({ mutate: mockStartTestAttempt, data: attemptSession, isError, error: startError }),
+  useCreateGuestSession: () => ({
+    mutateAsync: mockCreateGuestSession,
+    isError: guestSessionIsError,
+    error: guestSessionError,
+  }),
   useSaveTestAnswer: () => ({ mutate: mockSaveTestAnswer }),
   useSubmitTest: () => ({ mutateAsync: mockSubmitTest, isPending: isSubmitting }),
 }))
 
 vi.stubGlobal('definePageMeta', vi.fn())
+vi.stubGlobal('useAuth', () => ({ status: authStatus }))
 
 // Pages left mounted keep watching the shared session ref and would start their own countdowns
 enableAutoUnmount(afterEach)
@@ -84,7 +96,7 @@ enableAutoUnmount(afterEach)
 const mountPage = () =>
   mount(QuizTakePage, {
     global: {
-      components: { QuizNav, QuizQuestionCard, QuizTimeUpNotice, QuizTimer, QuizTrack },
+      components: { GuestRegisterPrompt, QuizNav, QuizQuestionCard, QuizTimeUpNotice, QuizTimer, QuizTrack },
       stubs: {
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
         AppHeader: { template: '<header><slot name="left" /><slot name="right" /></header>' },
@@ -109,6 +121,11 @@ describe('QuizTakePage', () => {
     vi.clearAllMocks()
     setQuestions(QUESTIONS)
     isError.value = false
+    startError.value = null
+    guestSessionIsError.value = false
+    guestSessionError.value = null
+    authStatus.value = 'authenticated'
+    mockCreateGuestSession.mockResolvedValue({ expiresAt: '2026-03-08T10:00:00.000Z' })
     isSubmitting.value = false
     mockSubmitTest.mockResolvedValue({ id: 'attempt-1' })
   })
@@ -120,6 +137,92 @@ describe('QuizTakePage', () => {
   it('starts or resumes the attempt on mount', () => {
     mountPage()
     expect(mockStartTestAttempt).toHaveBeenCalledOnce()
+  })
+
+  it('does not create a guest session for a signed-in user and shows the back link', () => {
+    const wrapper = mountPage()
+    expect(mockCreateGuestSession).not.toHaveBeenCalled()
+    expect(wrapper.find('.quiz__back').attributes('href')).toBe('/quiz')
+  })
+
+  describe('as a guest', () => {
+    beforeEach(() => {
+      authStatus.value = 'unauthenticated'
+      setQuestions(undefined)
+    })
+
+    it('creates the guest session before starting the attempt', async () => {
+      const callOrder: Array<string> = []
+      mockCreateGuestSession.mockImplementation(async () => callOrder.push('session'))
+      mockStartTestAttempt.mockImplementation(() => callOrder.push('start'))
+      mountPage()
+      await flushPromises()
+
+      expect(callOrder).toEqual(['session', 'start'])
+    })
+
+    it('hides the back link', () => {
+      setQuestions(QUESTIONS)
+      const wrapper = mountPage()
+      expect(wrapper.find('.quiz__back').exists()).toBe(false)
+    })
+
+    it('still starts the attempt when the session call answers 409', async () => {
+      mockCreateGuestSession.mockRejectedValue({ status: 409 })
+      mountPage()
+      await flushPromises()
+
+      expect(mockStartTestAttempt).toHaveBeenCalledOnce()
+    })
+
+    it('does not start the attempt when the session call fails otherwise', async () => {
+      mockCreateGuestSession.mockRejectedValue({ status: 500 })
+      guestSessionIsError.value = true
+      guestSessionError.value = { status: 500 }
+      const wrapper = mountPage()
+      await flushPromises()
+
+      expect(mockStartTestAttempt).not.toHaveBeenCalled()
+      expect(wrapper.find('.quiz__error').exists()).toBe(true)
+      expect(wrapper.find('.guest-prompt').exists()).toBe(false)
+      expect(wrapper.find('.quiz__progress-label').text()).toBe('Тест недоступний')
+    })
+
+    it('tells a guest who already took the test to register on 403, with a state label in the header', async () => {
+      isError.value = true
+      startError.value = { status: 403, data: { message: 'Зареєструйтесь, щоб продовжити' } }
+      const wrapper = mountPage()
+      await flushPromises()
+
+      expect(wrapper.find('.guest-prompt__title').text()).toBe('Ви вже пройшли пробний тест')
+      expect(wrapper.find('.guest-prompt__text').text()).toBe(
+        'Без реєстрації тест можна пройти лише один раз. Зареєструйтесь або увійдіть, щоб проходити тести далі й бачити свій прогрес.',
+      )
+      expect(wrapper.find('.quiz__progress-label').text()).toBe('Пробний тест')
+      expect(wrapper.find('.quiz__error').exists()).toBe(false)
+    })
+
+    it('shows the too-many-attempts prompt with the server message when the session answers 429', async () => {
+      mockCreateGuestSession.mockRejectedValue({ status: 429 })
+      guestSessionIsError.value = true
+      guestSessionError.value = { status: 429, data: { message: 'Забагато запитів, спробуйте пізніше' } }
+      const wrapper = mountPage()
+      await flushPromises()
+
+      expect(wrapper.find('.guest-prompt__title').text()).toBe('Забагато спроб')
+      expect(wrapper.find('.guest-prompt__text').text()).toBe('Забагато запитів, спробуйте пізніше')
+      expect(mockStartTestAttempt).not.toHaveBeenCalled()
+    })
+
+    it('falls back to a default text when the 429 has no message', async () => {
+      mockCreateGuestSession.mockRejectedValue({ status: 429 })
+      guestSessionIsError.value = true
+      guestSessionError.value = { status: 429 }
+      const wrapper = mountPage()
+      await flushPromises()
+
+      expect(wrapper.find('.guest-prompt__text').text()).toBe('Спробуйте пізніше або зареєструйтесь.')
+    })
   })
 
   it('restores the saved answers of a resumed attempt', () => {
@@ -159,10 +262,10 @@ describe('QuizTakePage', () => {
     expect(wrapper.find('.quiz__error').exists()).toBe(true)
   })
 
-  it('shows a placeholder total in the header while questions are unknown', () => {
+  it('shows a loading label instead of a question number while questions are unknown', () => {
     setQuestions(undefined)
     const wrapper = mountPage()
-    expect(wrapper.find('.quiz__progress-label').text()).toBe('Питання 1 із …')
+    expect(wrapper.find('.quiz__progress-label').text()).toBe('Завантаження…')
   })
 
   it('renders the progress label', () => {

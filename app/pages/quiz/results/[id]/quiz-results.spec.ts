@@ -2,11 +2,15 @@ import { mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 import type { TestAttemptDetail } from '~/api/generated/model'
+import AttemptAnswerReview from '~/components/AttemptAnswerReview/AttemptAnswerReview.vue'
+import GuestRegisterPrompt from '~/components/GuestRegisterPrompt/GuestRegisterPrompt.vue'
 import QuizResultsPage from './index.vue'
 
 const attemptDetail = ref<TestAttemptDetail | undefined>(undefined)
 const isLoading = ref(false)
 const isError = ref(false)
+const requestError = ref<unknown>(null)
+const authStatus = ref<'authenticated' | 'unauthenticated'>('authenticated')
 const mockUseTestAttemptDetail = vi.fn()
 
 vi.mock('vue-router', () => ({
@@ -16,11 +20,12 @@ vi.mock('vue-router', () => ({
 vi.mock('~/composables/useQuiz', () => ({
   useTestAttemptDetail: (attemptId: string) => {
     mockUseTestAttemptDetail(attemptId)
-    return { data: attemptDetail, isLoading, isError }
+    return { data: attemptDetail, isLoading, isError, error: requestError }
   },
 }))
 
 vi.stubGlobal('definePageMeta', vi.fn())
+vi.stubGlobal('useAuth', () => ({ status: authStatus }))
 
 const buildAttemptDetail = (overrides: Partial<TestAttemptDetail> = {}): TestAttemptDetail => ({
   id: 'attempt-123',
@@ -51,6 +56,7 @@ const buildAttemptDetail = (overrides: Partial<TestAttemptDetail> = {}): TestAtt
 const mountPage = () =>
   mount(QuizResultsPage, {
     global: {
+      components: { AttemptAnswerReview, GuestRegisterPrompt },
       stubs: {
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
         AppHeader: { template: '<header><slot name="left" /><slot name="right" /></header>' },
@@ -64,6 +70,8 @@ describe('QuizResultsPage', () => {
     attemptDetail.value = buildAttemptDetail()
     isLoading.value = false
     isError.value = false
+    requestError.value = null
+    authStatus.value = 'authenticated'
   })
 
   it('queries the attempt by route id', () => {
@@ -124,41 +132,9 @@ describe('QuizResultsPage', () => {
     expect(wrapper.find('.results__btn-secondary').attributes('href')).toBe('/quiz')
   })
 
-  it('renders one review block per answer with numbered questions', () => {
-    const wrapper = mountPage()
-    const questionTexts = wrapper.findAll('.results__answer-question').map((question) => question.text())
-    expect(questionTexts).toEqual(['1. Коли Україна проголосила незалежність?', '2. Яка столиця України?'])
-  })
-
-  it('marks correct and wrong answers with modifiers', () => {
-    const wrapper = mountPage()
-    const [correctAnswer, wrongAnswer] = wrapper.findAll('.results__answer')
-    expect(correctAnswer?.classes()).toContain('results__answer--correct')
-    expect(correctAnswer?.find('.results__answer-icon').text()).toBe('✓')
-    expect(wrongAnswer?.classes()).toContain('results__answer--wrong')
-    expect(wrongAnswer?.find('.results__answer-icon').text()).toBe('✗')
-  })
-
-  it('highlights the correct option and the wrongly selected option', () => {
-    const wrapper = mountPage()
-    const wrongAnswerOptions = wrapper.findAll('.results__answer')[1]?.findAll('.results__option') ?? []
-    expect(wrongAnswerOptions[0]?.classes()).toContain('results__option--wrong')
-    expect(wrongAnswerOptions[0]?.find('.results__option-strikethrough').exists()).toBe(true)
-    expect(wrongAnswerOptions[2]?.classes()).toContain('results__option--correct')
-    expect(wrongAnswerOptions[2]?.find('.results__option-tag').text()).toBe('правильно')
-    expect(wrongAnswerOptions[1]?.classes()).toContain('results__option--neutral')
-  })
-
-  it('renders Ukrainian option letters', () => {
-    const wrapper = mountPage()
-    const optionLetters = wrapper.find('.results__answer').findAll('.results__option-letter').map((letter) => letter.text())
-    expect(optionLetters).toEqual(['А', 'Б', 'В', 'Г'])
-  })
-
   it('does not show the timeout note for a submitted attempt', () => {
     const wrapper = mountPage()
     expect(wrapper.find('.results__timeout-note').exists()).toBe(false)
-    expect(wrapper.find('.results__no-answer').exists()).toBe(false)
   })
 
   it('explains that only saved answers counted when time ran out', () => {
@@ -167,18 +143,65 @@ describe('QuizResultsPage', () => {
     expect(wrapper.find('.results__timeout-note').text()).toContain('Час вийшов')
   })
 
-  it('marks an unanswered question and highlights only its correct option', () => {
-    const [answeredQuestion, unansweredQuestion] = buildAttemptDetail().answers
-    if (!answeredQuestion || !unansweredQuestion) throw new Error('Fixture needs two answers')
-    attemptDetail.value = buildAttemptDetail({
-      finishReason: 'timeout',
-      answers: [answeredQuestion, { ...unansweredQuestion, selectedOptionIndex: null }],
-    })
+  it('renders the answer review for the attempt answers', () => {
     const wrapper = mountPage()
-    const unansweredBlock = wrapper.findAll('.results__answer')[1]
+    expect(wrapper.findAll('.attempt-review__answer')).toHaveLength(2)
+  })
 
-    expect(unansweredBlock?.find('.results__no-answer').text()).toBe('Без відповіді')
-    expect(unansweredBlock?.findAll('.results__option--wrong')).toHaveLength(0)
-    expect(unansweredBlock?.findAll('.results__option--correct')).toHaveLength(1)
+  it('does not show the guest banner to a signed-in user', () => {
+    const wrapper = mountPage()
+    expect(wrapper.find('.guest-prompt').exists()).toBe(false)
+  })
+
+  it('shows the generic error for a signed-in user whose request answers 404', () => {
+    isError.value = true
+    requestError.value = { status: 404 }
+    const wrapper = mountPage()
+    expect(wrapper.find('.results__error').exists()).toBe(true)
+    expect(wrapper.find('.guest-prompt').exists()).toBe(false)
+  })
+
+  describe('as a guest', () => {
+    beforeEach(() => {
+      authStatus.value = 'unauthenticated'
+    })
+
+    it('shows the register banner pointing back to this result', () => {
+      const wrapper = mountPage()
+      expect(wrapper.find('.guest-prompt__title').text()).toBe('Зареєструйтесь, щоб зберегти результат і бачити прогрес')
+      const registerHref = wrapper.find('.guest-prompt__btn-primary').attributes('href')
+      expect(registerHref).toBe(`/register?callbackUrl=${encodeURIComponent('/quiz/results/attempt-123')}`)
+    })
+
+    it('still shows the score and the answer review', () => {
+      const wrapper = mountPage()
+      expect(wrapper.find('.results__score').text()).toBe('85%')
+      expect(wrapper.findAll('.attempt-review__answer')).toHaveLength(2)
+    })
+
+    it('hides the history links and the retry button', () => {
+      const wrapper = mountPage()
+      expect(wrapper.find('.results__back').exists()).toBe(false)
+      expect(wrapper.find('.results__btn-primary').exists()).toBe(false)
+      expect(wrapper.find('.results__btn-secondary').exists()).toBe(false)
+    })
+
+    it('tells the guest the result is no longer available when the request answers 404', () => {
+      attemptDetail.value = undefined
+      isError.value = true
+      requestError.value = { status: 404 }
+      const wrapper = mountPage()
+      expect(wrapper.find('.guest-prompt__title').text()).toBe('Результат більше недоступний')
+      expect(wrapper.find('.results__error').exists()).toBe(false)
+    })
+
+    it('shows the generic error for other failures', () => {
+      attemptDetail.value = undefined
+      isError.value = true
+      requestError.value = { status: 500 }
+      const wrapper = mountPage()
+      expect(wrapper.find('.results__error').exists()).toBe(true)
+      expect(wrapper.find('.guest-prompt').exists()).toBe(false)
+    })
   })
 })

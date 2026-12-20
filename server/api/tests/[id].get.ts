@@ -24,10 +24,10 @@ const toAnswerDetail = (answer: AnswerRecord, question: QuestionRecord): AnswerD
   isCorrect: answer.isCorrect ?? false,
 })
 
-export default defineAttemptHandler(async (event, { userId }): Promise<TestAttemptDetail> => {
+export default defineAttemptHandler(async (event, { owner }): Promise<TestAttemptDetail> => {
   const { id: attemptId } = parseRouterParams(event, testAttemptIdParamsSchema, 'Invalid attempt ID')
 
-  const attemptRecord = await findOwnedAttempt(attemptId, userId)
+  const attemptRecord = await findOwnedAttempt(attemptId, owner)
 
   // The detail reveals correct answers, so it must not be readable before the attempt is finished
   if (isInProgress(attemptRecord)) {
@@ -45,4 +45,4 @@ export default defineAttemptHandler(async (event, { userId }): Promise<TestAttem
       return toAnswerDetail(answer, question)
     }),
   }
-})
+}, { allowGuest: true })

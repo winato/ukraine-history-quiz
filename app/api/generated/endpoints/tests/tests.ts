@@ -164,7 +164,7 @@ export const getStartTestAttemptUrl = () => {
 }
 
 /**
- * A user has at most one active attempt. The deadline is set once, at creation, and is never extended.
+ * A user or guest has at most one active attempt. The deadline is set once, at creation, and is never extended. A guest (cookie from `POST /api/guest/session`) gets one attempt: once it is completed, further starts answer 403.
  * @summary Start a test attempt with 10 random questions, or resume the active one
  */
 export const startTestAttempt = async ( options?: Parameters<typeof apiFetcher>[1]): Promise<TestAttemptSession> => {
@@ -217,7 +217,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
     /**
- * A user has at most one active attempt. The deadline is set once, at creation, and is never extended.
+ * A user or guest has at most one active attempt. The deadline is set once, at creation, and is never extended. A guest (cookie from `POST /api/guest/session`) gets one attempt: once it is completed, further starts answer 403.
  * @summary Start a test attempt with 10 random questions, or resume the active one
  */
 export const useStartTestAttempt = <TError = ErrorType<ErrorResponse>,

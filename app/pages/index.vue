@@ -43,7 +43,13 @@
           <NuxtLink to="/login" class="landing__btn landing__btn--secondary">
             Увійти
           </NuxtLink>
+          <NuxtLink to="/quiz/take" class="landing__btn landing__btn--ghost">
+            Спробувати без реєстрації
+          </NuxtLink>
         </div>
+        <p class="landing__notice">
+          Без реєстрації ми не збираємо особистих даних; результат зберігається 7 днів.
+        </p>
       </div>
 
       <div class="landing__card-preview" aria-hidden="true">
@@ -211,6 +217,17 @@ definePageMeta({ auth: false, middleware: 'guest' })
       }
     }
 
+    &--ghost {
+      color: $color-text-body;
+      background: transparent;
+      border: 1.5px solid $color-border-dark;
+
+      &:hover {
+        background: $color-surface;
+        transform: translateY(-1px);
+      }
+    }
+
     &--secondary {
       color: $color-primary;
       background: $color-surface;
@@ -223,6 +240,14 @@ definePageMeta({ auth: false, middleware: 'guest' })
         transform: translateY(-1px);
       }
     }
+  }
+
+  &__notice {
+    max-width: 480px;
+    margin: -0.5rem 0 0;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: $color-text-subtle;
   }
 
   &__card-preview {

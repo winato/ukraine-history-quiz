@@ -1,8 +1,9 @@
 import { AxeBuilder } from '@axe-core/playwright'
-import { test, expect } from '@playwright/test'
+import { expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
 import { submitAttemptViaApi } from './helpers/attempts'
+import { createGuestSessionViaApi, GUEST_BANNER_TITLE, test } from './helpers/guest'
 
 // WCAG 2.1 A/AA rules only: best-practice rules are advisory and would make the suite noisy
 const WCAG_TAGS: ReadonlyArray<string> = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
@@ -59,5 +60,37 @@ test.describe('accessibility', () => {
     await gotoHydrated(page, `/quiz/results/${attemptId}`)
     await expect(page.getByText('10 із 10 правильно')).toBeVisible()
     await expectNoAxeViolations(page)
+  })
+
+  test.describe('guest mode', () => {
+    test('landing shows the try-without-registration CTA and notice without violations', async ({ page }) => {
+      await gotoHydrated(page, '/')
+      await expect(page.getByRole('link', { name: 'Спробувати без реєстрації' })).toBeVisible()
+      await expect(page.getByText(/Без реєстрації ми не збираємо/)).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('guest results page with the registration banner has no WCAG violations', async ({ page }) => {
+      await createGuestSessionViaApi(page.request)
+      const attemptId = await submitAttemptViaApi(page.request)
+      await gotoHydrated(page, `/quiz/results/${attemptId}`)
+      await expect(page.getByRole('heading', { name: GUEST_BANNER_TITLE })).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('second-attempt prompt has no WCAG violations', async ({ page }) => {
+      await createGuestSessionViaApi(page.request)
+      await submitAttemptViaApi(page.request)
+      await gotoHydrated(page, '/quiz/take')
+      await expect(page.getByRole('heading', { name: 'Ви вже пройшли пробний тест' })).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('expired result state has no WCAG violations', async ({ page }) => {
+      await createGuestSessionViaApi(page.request)
+      await gotoHydrated(page, '/quiz/results/aaaaaaaaaaaaaaaaaaaaaaaa')
+      await expect(page.getByRole('heading', { name: 'Результат більше недоступний' })).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
   })
 })

@@ -8,7 +8,7 @@
     :error-message="errorMessage"
     footer-text="Вже є акаунт?"
     footer-link-label="Увійти"
-    footer-link-to="/login"
+    :footer-link-to="loginLink"
     @submit="handleRegister"
   >
     <FormField id="email" v-model="form.email" label="Email" type="email" placeholder="you@example.com" />
@@ -34,9 +34,13 @@
 import { reactive, ref } from 'vue'
 import { registerUser } from '~/api/generated/endpoints'
 import type { RegisterForm } from './register.types'
+import { withCallbackUrl } from '../login/login.utils'
 import { extractRegisterErrorMessage } from './register.utils'
 
 definePageMeta({ auth: false, middleware: 'guest', title: 'Реєстрація' })
+
+const route = useRoute()
+const loginLink = withCallbackUrl('/login', route.query.callbackUrl)
 
 const form = reactive<RegisterForm>({ email: '', password: '', confirmPassword: '' })
 const errorMessage = ref('')
@@ -54,7 +58,7 @@ const handleRegister = async (): Promise<void> => {
 
   try {
     await registerUser({ email: form.email, password: form.password })
-    await navigateTo('/login')
+    await navigateTo(loginLink)
   } catch (fetchError: unknown) {
     errorMessage.value = extractRegisterErrorMessage(fetchError)
   } finally {
