@@ -1,14 +1,7 @@
 import { getServerSession } from '#auth'
+import type { TestAttemptSummary } from '#shared/contract/tests'
 import { connectToDatabase } from '~~/server/utils/db'
 import { TestAttempt, type TestAttemptDocument } from '~~/server/models/TestAttempt'
-
-export interface TestAttemptSummary {
-  id: string
-  score: number
-  totalQuestions: number
-  percentage: number
-  completedAt: string
-}
 
 const toTestAttemptSummary = (attempt: TestAttemptDocument): TestAttemptSummary => ({
   id: attempt._id.toString(),
@@ -18,7 +11,7 @@ const toTestAttemptSummary = (attempt: TestAttemptDocument): TestAttemptSummary 
   completedAt: attempt.completedAt.toISOString(),
 })
 
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async (event): Promise<Array<TestAttemptSummary>> => {
   const session = await getServerSession(event)
 
   if (!session) {

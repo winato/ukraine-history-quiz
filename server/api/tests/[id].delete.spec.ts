@@ -9,14 +9,14 @@ interface HttpErrorInput {
 const mockGetServerSession = vi.fn()
 const mockDeleteOne = vi.fn()
 const mockSetResponseStatus = vi.fn()
-const mockGetRouterParam = vi.fn()
+const mockGetRouterParams = vi.fn()
 
 vi.mock('#auth', () => ({ getServerSession: mockGetServerSession }))
 vi.mock('~~/server/utils/db', () => ({ connectToDatabase: vi.fn() }))
 vi.mock('~~/server/models/TestAttempt', () => ({ TestAttempt: { deleteOne: mockDeleteOne } }))
 
 vi.stubGlobal('defineEventHandler', <Handler>(handler: Handler): Handler => handler)
-vi.stubGlobal('getRouterParam', mockGetRouterParam)
+vi.stubGlobal('getRouterParams', mockGetRouterParams)
 vi.stubGlobal('setResponseStatus', mockSetResponseStatus)
 vi.stubGlobal('createError', (errorInput: HttpErrorInput) =>
   Object.assign(new Error(errorInput.statusMessage), errorInput),
@@ -32,7 +32,7 @@ describe('DELETE /api/tests/:id', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockGetServerSession.mockResolvedValue({ user: { id: USER_ID } })
-    mockGetRouterParam.mockReturnValue(ATTEMPT_ID)
+    mockGetRouterParams.mockReturnValue({ id: ATTEMPT_ID })
     mockDeleteOne.mockResolvedValue({ deletedCount: 1 })
   })
 
@@ -43,7 +43,7 @@ describe('DELETE /api/tests/:id', () => {
   })
 
   it('rejects an invalid attempt ID with 400', async () => {
-    mockGetRouterParam.mockReturnValue('not-an-object-id')
+    mockGetRouterParams.mockReturnValue({ id: 'not-an-object-id' })
     await expect(deleteTestAttemptHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 400 })
     expect(mockDeleteOne).not.toHaveBeenCalled()
   })

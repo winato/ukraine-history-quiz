@@ -17,6 +17,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '#auth': resolve(import.meta.dirname, './tests/unit/stubs/nuxt-auth.ts'),
+      '#shared': resolve(import.meta.dirname, './shared'),
       '~~': resolve(import.meta.dirname, '.'),
       '~': resolve(import.meta.dirname, './app'),
       '@': resolve(import.meta.dirname, './app'),

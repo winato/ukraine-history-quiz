@@ -1,6 +1,8 @@
 import { getServerSession } from '#auth'
 import mongoose from 'mongoose'
+import { testAttemptIdParamsSchema } from '#shared/contract/tests'
 import { connectToDatabase } from '~~/server/utils/db'
+import { parseRouterParams } from '~~/server/utils/contract'
 import { TestAttempt } from '~~/server/models/TestAttempt'
 
 export default defineEventHandler(async (event): Promise<null> => {
@@ -10,11 +12,7 @@ export default defineEventHandler(async (event): Promise<null> => {
     throw createError({ statusCode: 401, statusMessage: 'Unauthorized' })
   }
 
-  const attemptId = getRouterParam(event, 'id')
-
-  if (!attemptId || !mongoose.Types.ObjectId.isValid(attemptId)) {
-    throw createError({ statusCode: 400, statusMessage: 'Invalid attempt ID' })
-  }
+  const { id: attemptId } = parseRouterParams(event, testAttemptIdParamsSchema, 'Invalid attempt ID')
 
   await connectToDatabase()
 
