@@ -60,18 +60,20 @@ Turn the current branch's work into a GitHub pull request against `main`.
      ```
      End the body with the PR attribution line from the current session's instructions.
 
-7. Create the PR, passing the body via heredoc:
+7. Create the PR with the `automerge` label, passing the body via heredoc:
    ```bash
-   gh pr create --base main --title "<title>" --body "$(cat <<'EOF'
+   gh pr create --base main --label automerge --title "<title>" --body "$(cat <<'EOF'
    <body>
    EOF
    )"
    ```
+   Every PR gets the `automerge` label by default: the `automerge.yml` workflow then squash-merges it once the required checks pass. Leave the label off only when the user says not to auto-merge (e.g. "без automerge", "don't merge", draft or WIP PRs).
 
-8. Report the PR URL in one line.
+8. Report the PR URL in one line, noting whether `automerge` is on.
 
 ## Rules
 
 - Base is ALWAYS `main`.
-- Never merge the PR, enable auto-merge, or force-push.
+- `automerge` label by default (see step 7); it is the only way auto-merge gets turned on.
+- Never merge the PR yourself, run `gh pr merge`, or force-push.
 - Never mention `@users` in the PR body unless the user asks.
