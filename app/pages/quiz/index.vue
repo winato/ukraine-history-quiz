@@ -86,7 +86,7 @@ import { useDeleteTestAttempt, useTestHistory } from '~/composables/useQuiz'
 import type { TestAttemptSummary } from '~/api/generated/model'
 import { formatDate, toScoreLevel } from '~/utils/quiz'
 
-definePageMeta({ middleware: 'auth' })
+definePageMeta({ middleware: 'auth', title: 'Мої результати' })
 
 const { data: testHistory, isLoading, isError } = useTestHistory()
 const { signOut, data: session } = useAuth()
@@ -314,18 +314,19 @@ const scoreColorClass = (percentage: number): string => `score--${toScoreLevel(p
     font-weight: 700;
     border-radius: $radius-full;
 
+    // `-text` shades: the badge is small text on a tinted background, which the base shades fail (WCAG AA)
     &.score--high {
-      color: $color-success;
+      color: $color-success-text;
       background: $color-success-bg;
     }
 
     &.score--mid {
-      color: $color-warning;
+      color: $color-warning-text;
       background: $color-warning-bg;
     }
 
     &.score--low {
-      color: $color-error;
+      color: $color-error-text;
       background: $color-error-bg;
     }
   }

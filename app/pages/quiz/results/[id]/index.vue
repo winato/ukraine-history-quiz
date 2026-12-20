@@ -97,7 +97,7 @@ import { useRoute } from 'vue-router'
 import { useTestAttemptDetail } from '~/composables/useQuiz'
 import { formatDate, toScoreLevel } from '~/utils/quiz'
 
-definePageMeta({ middleware: 'auth' })
+definePageMeta({ middleware: 'auth', title: 'Результат тесту' })
 
 const route = useRoute()
 const attemptId = route.params.id as string
@@ -189,7 +189,8 @@ const scoreColorClass = computed((): string =>
     letter-spacing: -0.03em;
 
     &--high { color: $color-success; }
-    &--mid  { color: $color-warning; }
+    // Large text needs 3:1; the base warning shade is 2.9:1 on white
+    &--mid  { color: $color-warning-text; }
     &--low  { color: $color-error; }
   }
 
@@ -353,7 +354,7 @@ const scoreColorClass = computed((): string =>
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.03em;
-    color: $color-success;
+    color: $color-success-text;
   }
 
   &__no-answer {

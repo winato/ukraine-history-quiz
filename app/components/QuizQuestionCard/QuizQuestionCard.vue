@@ -7,13 +7,15 @@
       <span class="quiz-question-card__category">{{ props.question.category }}</span>
     </div>
 
-    <h2 class="quiz-question-card__question">{{ props.question.text }}</h2>
+    <h2 :id="questionHeadingId" class="quiz-question-card__question">{{ props.question.text }}</h2>
 
-    <div class="quiz-question-card__options">
+    <div class="quiz-question-card__options" role="group" :aria-labelledby="questionHeadingId">
       <button
         v-for="option in options"
         :key="option.optionIndex"
+        type="button"
         :class="['quiz-question-card__option', { 'quiz-question-card__option--selected': option.isSelected }]"
+        :aria-pressed="option.isSelected"
         :disabled="props.isDisabled"
         @click="emit('select', option.optionIndex)"
       >
@@ -49,6 +51,9 @@ const props = defineProps<QuizQuestionCardProps>()
 const emit = defineEmits<{
   select: [optionIndex: number]
 }>()
+
+// Names the option group after the question, so a screen reader reads it before the options
+const questionHeadingId = computed((): string => `quiz-question-${props.question.id}`)
 
 const options = computed((): Array<QuizQuestionOption> =>
   props.question.options.map((option, optionIndex) => ({

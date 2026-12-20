@@ -11,7 +11,9 @@ $color-text-primary:   #111827;
 $color-text-body:      #374151;
 $color-text-subtle:    #4b5563;
 $color-text-secondary: #6b7280;
-$color-text-muted:     #9ca3af;
+// Was #9ca3af (2.5:1 on white). Anything lighter than `secondary` drops below WCAG AA's 4.5:1 on the tinted
+// surfaces (success/primary backgrounds), so muted text shares its color and differs by size and weight
+$color-text-muted:     $color-text-secondary;
 
 // Colors — surface
 $color-surface:        #fff;

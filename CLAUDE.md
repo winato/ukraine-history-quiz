@@ -19,18 +19,22 @@ user's global rules, so it isn't repeated here. `app/api/generated/` is exempt f
 | Styles | Scoped SCSS per component; tokens in `app/assets/scss/_variables.scss` and mixins (`page-shell`, `page-glow`, `button-primary`, `button-danger`, `alert-error`, `load-error`, `skeleton`) in `_mixins.scss`, both auto-injected. Use tokens, not hex literals |
 | Tests | Vitest 5 + Vue Test Utils + happy-dom, MSW 3; Playwright for e2e |
 
-`@nuxtjs/tailwindcss` is installed but not registered in `nuxt.config.ts` modules: styles are plain SCSS.
+Styles are plain SCSS (no Tailwind). Fonts: `@nuxt/fonts` self-hosts Ubuntu (weights in `nuxt.config.ts`), no Google CDN.
+Use the `-text` shades (`$color-success-text`, …) for small text on tinted backgrounds: base shades fail WCAG AA.
 
 ## Commands
 
 ```bash
 docker compose up -d     # MongoDB 7 on :27017 (container ukraine-quiz-mongo)
+NEXTAUTH_SECRET=… docker compose --profile app up -d --build   # + production build of the app on :3000
 npm run dev              # app on :3000, needs Mongo
 npm run dev:mocks        # app with MSW mocks in the browser, no Mongo, SSR off
 npm run seed             # scrape НМТ questions from zno.osvita.ua into Mongo
 npm run questions        # list questions in the DB
 npm run api:generate     # contract → openapi.json → app/api/generated (run after any contract change)
-npm run typecheck        # nuxi typecheck (app, server, shared; NOT tests/unit)
+npm run typecheck        # nuxi typecheck (app, server, shared; NOT tests/)
+npm run typecheck:tests  # tsc over tests/ (unit harness + Playwright), tsconfig.tests.json
+npm run lint             # ESLint (@nuxt/eslint) incl. the code style rules; lint:fix to autofix
 npm test                 # Vitest unit tests
 npm run test:e2e         # Playwright, starts its own dev server on :3001 with DB ukraine-quiz-e2e
 ```
@@ -56,7 +60,7 @@ app/
   plugins/              vue-query client; api-mocks (only in mock preview)
 server/
   api/                  route handlers (method suffix in filename, e.g. index.post.ts)
-  routes/               non-/api routes: /docs (Scalar UI), /_openapi.json
+  routes/               non-/api routes: /docs (Scalar UI), /_openapi.json, /health (Mongo ping, 503 when down)
   models/               Mongoose models: Question, TestAttempt, User
   utils/                db connection cache, contract validation, session user id, test-attempts
                         (deadline, grading, lazy finalization, contract mappers), api-docs guard
@@ -112,8 +116,10 @@ They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
   `userId` (`findOwnedAttempt`), so another user's attempt returns 404 (not 403) and existence isn't leaked.
 - Pages: `definePageMeta({ middleware: 'auth' })` for protected pages, `definePageMeta({ auth: false })`
   for public ones (nuxt-auth `globalAppMiddleware` is off).
-- A production server needs `AUTH_ORIGIN` (or it throws `AUTH_NO_ORIGIN` on start) plus
-  `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `MONGODB_URI`.
+- A production server needs `AUTH_ORIGIN` (or it throws `AUTH_NO_ORIGIN` on start) plus `NEXTAUTH_URL`,
+  `NUXT_NEXTAUTH_SECRET` and `NUXT_MONGODB_URI`. Runtime config is baked at build time: plain `MONGODB_URI` /
+  `NEXTAUTH_SECRET` are only read by `nuxt dev` / `nuxt build`, a built server (`.output`, Docker) needs the
+  `NUXT_` names. `Dockerfile` is multi-stage, runs as `node`, healthcheck on `/health`.
 
 ## Data
 
@@ -203,7 +209,7 @@ They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
   (gh token needs the `project` scope).
 - New work: `branch-creator` skill (branch from fresh `origin/main`). PRs: `create-pr` skill.
   PRs get the `automerge` label by default and squash-merge once required checks pass:
-  `typecheck`, `unit`, `e2e`, `contract`.
+  `typecheck`, `unit`, `e2e`, `contract`. CI also runs `lint` (job `lint`; `typecheck` runs `typecheck:tests` too).
 - Commands `/seed-db` and `/list-questions` in `.claude/commands/`.
 
 ## Skills
@@ -228,7 +234,7 @@ vendored skills. Vendored examples are generic: use them for API knowledge, neve
 | Server route, DB query | `backend-patterns` | Generic Express/Next.js examples: follow "How a request flows" and "Data" above (Nitro handlers, contract validation, `connectToDatabase`, `findOwnedAttempt`). No repository/service layers, Redis or job queues unless asked |
 | Build config | `vite` | No `vite.config.ts`: Vite options go under `vite:` in `nuxt.config.ts`; test config is `vitest.config.ts`. Nuxt ships Vite 8 (Rolldown), so its Vite 8 notes apply |
 | Shared state | `pinia` | Not installed yet. Server data stays in vue-query via `useQuiz.ts`; only add `@pinia/nuxt` + a store for real cross-route client state |
-| Simplify a diff | `antfu-simplify` (preferred over built-in `/simplify`) | Its "run checks" = `npm run typecheck` + `npm test` (no lint script). Keeps global style rules |
+| Simplify a diff | `antfu-simplify` (preferred over built-in `/simplify`) | Its "run checks" = `npm run typecheck` + `npm run typecheck:tests` + `npm run lint` + `npm test`. Keeps global style rules |
 | Review own branch | built-in `/code-review` | — |
 | Review someone else's PR / PR queue | `antfu-review`, only when asked by name | It assumes a human merges after `bot:reviewed`, but our PRs automerge: remove the `automerge` label before pushing fixes, unless the user says otherwise. `antfu-query`/`simple-english` it mentions aren't installed: ask via the question tool |
 | Repo/Actions security audit | `antfu-repo-security` | Read-only until confirmed. Workflows: `ci.yml`, `automerge.yml`, `pr-preview.yml` (writes to `gh-pages`) |
@@ -239,6 +245,8 @@ vendored skills. Vendored examples are generic: use them for API knowledge, neve
   expression and pass the same generic explicitly: `useListQuestions<ListQuestionsQueryResult>(...)`.
 - Don't pass a response generic to `$fetch` for API calls; use the generated functions.
 - MSW 3 renamed `onUnhandledRequest` to `onUnhandledFrame`; the old name is silently ignored.
-- `nuxi typecheck` doesn't cover `tests/unit/`, so type errors there only surface at runtime.
+- `nuxi typecheck` doesn't cover `tests/`: that's `npm run typecheck:tests`.
+- Page titles: `definePageMeta({ title })`, `app.vue` adds the site name (`PageMeta` augmented in `app/types/`).
+- `tests/e2e/accessibility.spec.ts` runs axe (WCAG 2.1 A/AA) on every page: a new page or state goes there too.
 - `server/api/auth/[...].ts` still has its own Zod credentials schema (`z.string().email()`); it's not
   part of the contract because next-auth owns that endpoint.

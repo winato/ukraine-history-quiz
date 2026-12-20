@@ -6,7 +6,7 @@ import { mockApiServer } from './msw/server'
 // Nuxt provides `$fetch` globally at runtime; here a real ofetch instance stands in for it so
 // requests from the generated API client go through the network layer that MSW intercepts.
 // Specs that only need a spy still replace it with `vi.stubGlobal('$fetch', ...)`.
-globalThis.$fetch = ofetch.create({ baseURL: 'http://localhost' }) as typeof globalThis.$fetch
+Object.assign(globalThis, { $fetch: ofetch.create({ baseURL: 'http://localhost' }) })
 
 beforeAll(() => {
   // A request without a mock is a bug in the spec, not something to let through to a real server

@@ -1,0 +1,19 @@
+{
+  // `nuxi typecheck` covers app/, server/ and shared/ (specs next to the code included), but not tests/:
+  // this config type-checks the unit test harness and the Playwright suite (`npm run typecheck:tests`)
+  "extends": "./.nuxt/tsconfig.server.json",
+  "compilerOptions": {
+    "noEmit": true,
+    // `dom`: Playwright specs pass callbacks to page.evaluate / waitForFunction that run in the browser
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "types": ["node", "vitest/globals"],
+    "tsBuildInfoFile": "./.nuxt/cache/typecheck/tsconfig.tests.tsbuildinfo"
+  },
+  "include": [
+    // Nitro auto-import globals (createError, useRuntimeConfig, …) used by the server code the specs import
+    ".nuxt/types/nitro-nuxt.d.ts",
+    ".nuxt/types/nitro.d.ts",
+    "tests/**/*.ts",
+    "playwright.config.ts"
+  ]
+}

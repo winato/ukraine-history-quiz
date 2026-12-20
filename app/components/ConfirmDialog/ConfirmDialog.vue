@@ -121,7 +121,7 @@ const handleCancel = (): void => {
     margin: -0.75rem 0 1.25rem;
     padding: 0.6rem 0.8rem;
     font-size: 0.85rem;
-    color: $color-error;
+    color: $color-error-text;
     background: $color-error-bg;
     border-radius: $radius-sm;
   }

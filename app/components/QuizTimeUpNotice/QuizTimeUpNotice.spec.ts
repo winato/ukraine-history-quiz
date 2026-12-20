@@ -10,6 +10,11 @@ describe('QuizTimeUpNotice', () => {
     expect(wrapper.find('button').exists()).toBe(false)
   })
 
+  it('is a status region, so its changing message is announced', () => {
+    const wrapper = mount(QuizTimeUpNotice, { props: { hasSubmitFailed: false } })
+    expect(wrapper.get('.quiz-time-up-notice').attributes('role')).toBe('status')
+  })
+
   it('after a failed submit offers a retry that emits retry', async () => {
     const wrapper = mount(QuizTimeUpNotice, { props: { hasSubmitFailed: true } })
     expect(wrapper.get('.quiz-time-up-notice__text').text()).toContain('Не вдалося відправити відповіді')
