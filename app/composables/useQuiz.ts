@@ -54,6 +54,10 @@ const submitTest = async (payload: SubmitTestPayload): Promise<SubmitTestResult>
   return submitResponse
 }
 
+const deleteTestAttempt = async (attemptId: string): Promise<void> => {
+  await $fetch(`/api/tests/${attemptId}`, { method: 'DELETE' })
+}
+
 export const useQuizQuestions = () =>
   useQuery({
     queryKey: ['quiz-questions'],
@@ -76,6 +80,21 @@ export const useSubmitTest = () => {
     mutationFn: submitTest,
     onSuccess: () => {
       // Invalidate history so it re-fetches after a new attempt is saved
+      queryClient.invalidateQueries({ queryKey: ['test-history'] })
+    },
+  })
+}
+
+export const useDeleteTestAttempt = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: deleteTestAttempt,
+    onSuccess: (_unused: void, attemptId: string) => {
+      queryClient.setQueryData<Array<TestAttemptSummary>>(['test-history'], (cachedHistory) =>
+        cachedHistory?.filter((attempt) => attempt.id !== attemptId),
+      )
+      queryClient.removeQueries({ queryKey: ['test-attempt', attemptId] })
       queryClient.invalidateQueries({ queryKey: ['test-history'] })
     },
   })

@@ -1,15 +1,19 @@
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
+import ConfirmDialog from '~/components/ConfirmDialog/ConfirmDialog.vue'
 import type { TestAttemptSummary } from '~/composables/useQuiz'
 
 const testHistory = ref<Array<TestAttemptSummary> | undefined>(undefined)
 const isLoading = ref(false)
 const isError = ref(false)
+const isDeleting = ref(false)
 const mockSignOut = vi.fn()
+const mockDeleteAttempt = vi.fn()
 
 vi.mock('~/composables/useQuiz', () => ({
   useTestHistory: () => ({ data: testHistory, isLoading, isError }),
+  useDeleteTestAttempt: () => ({ mutateAsync: mockDeleteAttempt, isPending: isDeleting }),
 }))
 
 vi.stubGlobal('definePageMeta', vi.fn())
@@ -29,7 +33,9 @@ const ATTEMPTS: Array<TestAttemptSummary> = [
 const mountPage = () =>
   mount(QuizDashboardPage, {
     global: {
+      components: { ConfirmDialog },
       stubs: {
+        Teleport: true,
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
         AppHeader: { template: '<header><slot name="left" /><slot name="right" /></header>' },
       },
@@ -42,7 +48,9 @@ describe('QuizDashboardPage', () => {
     testHistory.value = undefined
     isLoading.value = false
     isError.value = false
+    isDeleting.value = false
     mockSignOut.mockResolvedValue(undefined)
+    mockDeleteAttempt.mockResolvedValue(undefined)
   })
 
   it('renders the signed-in user email', () => {
@@ -120,5 +128,60 @@ describe('QuizDashboardPage', () => {
     const wrapper = mountPage()
     const attemptLink = wrapper.find(`[href="/quiz/results/${attemptId}"]`)
     expect(attemptLink.find('.dashboard__badge').classes()).toContain(expectedClass)
+  })
+
+  describe('deleting an attempt', () => {
+    const openDialogForFirstAttempt = async () => {
+      testHistory.value = ATTEMPTS
+      const wrapper = mountPage()
+      await wrapper.find('.dashboard__delete').trigger('click')
+      return wrapper
+    }
+
+    it('renders a delete button per attempt, outside the results link', () => {
+      testHistory.value = ATTEMPTS
+      const wrapper = mountPage()
+      expect(wrapper.findAll('.dashboard__delete')).toHaveLength(3)
+      expect(wrapper.find('.dashboard__attempt .dashboard__delete').exists()).toBe(false)
+    })
+
+    it('does not show the confirmation dialog initially', () => {
+      testHistory.value = ATTEMPTS
+      const wrapper = mountPage()
+      expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
+    })
+
+    it('opens a dialog warning that the attempt is deleted permanently', async () => {
+      const wrapper = await openDialogForFirstAttempt()
+      const dialogMessage = wrapper.find('.confirm-dialog__message').text()
+      expect(wrapper.find('[role="alertdialog"]').exists()).toBe(true)
+      expect(dialogMessage).toContain('17 / 20')
+      expect(dialogMessage).toContain('назавжди')
+      expect(mockDeleteAttempt).not.toHaveBeenCalled()
+    })
+
+    it('closes the dialog without deleting on cancel', async () => {
+      const wrapper = await openDialogForFirstAttempt()
+      await wrapper.find('.confirm-dialog__btn--cancel').trigger('click')
+      expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
+      expect(mockDeleteAttempt).not.toHaveBeenCalled()
+    })
+
+    it('deletes the selected attempt and closes the dialog on confirm', async () => {
+      const wrapper = await openDialogForFirstAttempt()
+      await wrapper.find('.confirm-dialog__btn--danger').trigger('click')
+      await flushPromises()
+      expect(mockDeleteAttempt).toHaveBeenCalledWith('attempt-high')
+      expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
+    })
+
+    it('keeps the dialog open with an error when the delete fails', async () => {
+      mockDeleteAttempt.mockRejectedValue(new Error('Network error'))
+      const wrapper = await openDialogForFirstAttempt()
+      await wrapper.find('.confirm-dialog__btn--danger').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('[role="alertdialog"]').exists()).toBe(true)
+      expect(wrapper.find('.confirm-dialog__error').text()).toContain('Не вдалося видалити')
+    })
   })
 })
