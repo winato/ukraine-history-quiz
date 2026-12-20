@@ -30,16 +30,20 @@ type GradedFields = Pick<TestAttemptRecord, 'score' | 'totalQuestions' | 'comple
 
 export type CompletedTestAttempt = TestAttemptRecord & Required<GradedFields>
 
+// Spelled out as a union, not derived via `typeof FIELDS[number]` from a `satisfies` literal: that pair of
+// constructs breaks Nitro's unimport scan, which then injects no auto-imports into this file
+type AttemptSummaryField = 'score' | 'totalQuestions' | 'completedAt' | 'startedAt' | 'finishReason'
+
 /** Fields the history list reads: it skips `answers` and `questionIds`, the bulk of each document. */
-export const ATTEMPT_SUMMARY_FIELDS = [
+export const ATTEMPT_SUMMARY_FIELDS: ReadonlyArray<AttemptSummaryField> = [
   'score',
   'totalQuestions',
   'completedAt',
   'startedAt',
   'finishReason',
-] as const satisfies ReadonlyArray<keyof TestAttemptRecord>
+]
 
-export type AttemptSummaryRecord = Pick<TestAttemptRecord, '_id' | (typeof ATTEMPT_SUMMARY_FIELDS)[number]>
+export type AttemptSummaryRecord = Pick<TestAttemptRecord, '_id' | AttemptSummaryField>
 
 type AttemptResult = AttemptSummaryRecord & Required<GradedFields>
 
