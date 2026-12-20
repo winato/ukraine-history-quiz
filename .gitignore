@@ -26,3 +26,6 @@ logs
 # Playwright
 test-results/
 playwright-report/
+
+# Working plans (local only; project docs in docs/ are committed)
+docs/plans/
