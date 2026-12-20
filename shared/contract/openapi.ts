@@ -13,6 +13,7 @@ import {
   testAttemptSessionSchema,
 } from './tests'
 import { registerPayloadSchema, registeredUserSchema } from './auth'
+import { guestSessionSchema } from './guest'
 
 const jsonResponse = (description: string, schema: ZodType): ZodOpenApiResponseObject => ({
   description,
@@ -22,7 +23,8 @@ const jsonResponse = (description: string, schema: ZodType): ZodOpenApiResponseO
 const errorResponse = (description: string): ZodOpenApiResponseObject =>
   jsonResponse(description, errorResponseSchema)
 
-const UNAUTHORIZED = errorResponse('No active session')
+const UNAUTHORIZED = errorResponse('No user session (a guest cookie is not enough)')
+const UNAUTHORIZED_OR_GUEST = errorResponse('Neither a user session nor a guest cookie')
 const INVALID_ATTEMPT_ID = errorResponse('Invalid attempt ID')
 const ATTEMPT_NOT_FOUND = errorResponse('Attempt not found or owned by another user')
 
@@ -37,8 +39,9 @@ export const openApiDocument = createDocument({
     version: '1.0.0',
   },
   tags: [
-    { name: 'tests', description: 'Test attempts of the current user' },
+    { name: 'tests', description: 'Test attempts of the current user or guest' },
     { name: 'auth', description: 'Registration' },
+    { name: 'guest', description: 'Guest mode: one quiz without registration' },
   ],
   paths: {
     '/api/tests': {
@@ -60,11 +63,14 @@ export const openApiDocument = createDocument({
         tags: ['tests'],
         summary: 'Start a test attempt with 10 random questions, or resume the active one',
         description:
-          'A user has at most one active attempt. The deadline is set once, at creation, and is never extended.',
+          'A user or guest has at most one active attempt. The deadline is set once, at creation, and is never ' +
+          'extended. A guest (cookie from `POST /api/guest/session`) gets one attempt: once it is completed, ' +
+          'further starts answer 403.',
         responses: {
           200: jsonResponse('The active attempt, resumed with its saved answers', testAttemptSessionSchema),
           201: jsonResponse('A new attempt', testAttemptSessionSchema),
-          401: UNAUTHORIZED,
+          401: UNAUTHORIZED_OR_GUEST,
+          403: errorResponse('Guest already completed an attempt: `message` asks to register'),
           503: errorResponse('No questions available'),
         },
       },
@@ -78,7 +84,7 @@ export const openApiDocument = createDocument({
         responses: {
           200: jsonResponse('Test attempt details', testAttemptDetailSchema),
           400: INVALID_ATTEMPT_ID,
-          401: UNAUTHORIZED,
+          401: UNAUTHORIZED_OR_GUEST,
           404: ATTEMPT_NOT_FOUND,
           409: errorResponse('Attempt still in progress'),
         },
@@ -109,7 +115,7 @@ export const openApiDocument = createDocument({
         responses: {
           204: { description: 'Saved' },
           400: errorResponse('Invalid body, foreign question or option index out of range'),
-          401: UNAUTHORIZED,
+          401: UNAUTHORIZED_OR_GUEST,
           404: ATTEMPT_NOT_FOUND,
           409: errorResponse('Attempt expired or already completed'),
         },
@@ -131,8 +137,23 @@ export const openApiDocument = createDocument({
         responses: {
           200: jsonResponse('Graded attempt', submitTestResultSchema),
           400: errorResponse('Invalid body, or answers do not cover exactly the issued questions'),
-          401: UNAUTHORIZED,
+          401: UNAUTHORIZED_OR_GUEST,
           404: ATTEMPT_NOT_FOUND,
+        },
+      },
+    },
+    '/api/guest/session': {
+      post: {
+        operationId: 'createGuestSession',
+        tags: ['guest'],
+        summary: 'Get a guest identity (httpOnly cookie) to take one quiz without registration',
+        description:
+          'Reuses a valid guest cookie; otherwise sets a new one (7 days), at most 10 new guest sessions per IP ' +
+          'per hour. Registering or signing in moves the guest attempts to the account and clears the cookie.',
+        responses: {
+          200: jsonResponse('Guest cookie is set', guestSessionSchema),
+          409: errorResponse('Already signed in'),
+          429: errorResponse('Too many guest sessions from this IP'),
         },
       },
     },
@@ -146,7 +167,7 @@ export const openApiDocument = createDocument({
           content: { 'application/json': { schema: registerPayloadSchema } },
         },
         responses: {
-          200: jsonResponse('Created user', registeredUserSchema),
+          200: jsonResponse('Created user; attempts of a guest cookie are moved to it', registeredUserSchema),
           400: errorResponse('Invalid email or password'),
           409: errorResponse('Email already registered'),
         },

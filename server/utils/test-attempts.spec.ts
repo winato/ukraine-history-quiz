@@ -20,6 +20,7 @@ const { finalizeExpiredAttempts, gradeAnswers } = await import('./test-attempts'
 
 const NOW = new Date('2026-03-01T10:00:00.000Z')
 const USER_ID = new mongoose.Types.ObjectId()
+const USER_OWNER = { kind: 'user', userId: USER_ID } as const
 const QUESTIONS = buildFakeQuestions(4)
 
 const secondsFromNow = (seconds: number): Date => new Date(NOW.getTime() + seconds * 1000)
@@ -72,7 +73,7 @@ describe('finalizeExpiredAttempts', () => {
       ],
     })
 
-    await finalizeExpiredAttempts(USER_ID, NOW)
+    await finalizeExpiredAttempts(USER_OWNER, NOW)
 
     const [finalizedAttempt] = getFakeAttempts()
     expect(finalizedAttempt).toMatchObject({
@@ -89,7 +90,7 @@ describe('finalizeExpiredAttempts', () => {
     insertActiveAttempt({ expiresAt: secondsFromNow(-4) })
     insertActiveAttempt({ userId: new mongoose.Types.ObjectId(), expiresAt: secondsFromNow(-60) })
 
-    await finalizeExpiredAttempts(USER_ID, NOW)
+    await finalizeExpiredAttempts(USER_OWNER, NOW)
 
     expect(getFakeAttempts().map((attempt) => attempt.status)).toEqual(['in_progress', 'in_progress'])
   })

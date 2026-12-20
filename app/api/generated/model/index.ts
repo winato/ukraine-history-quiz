@@ -10,6 +10,7 @@ export * from './answerDetailOptionsItem';
 export * from './attemptAnswer';
 export * from './errorResponse';
 export * from './finishReason';
+export * from './guestSession';
 export * from './listTestAttemptsParams';
 export * from './questionDifficulty';
 export * from './questionResponse';

@@ -4,11 +4,11 @@
 
     <AppHeader max-width="680px">
       <template #left>
-        <NuxtLink to="/quiz" class="quiz__back">← Назад</NuxtLink>
+        <NuxtLink v-if="!isGuest" to="/quiz" class="quiz__back">← Назад</NuxtLink>
       </template>
       <template #right>
         <div class="quiz__status">
-          <span class="quiz__progress-label">{{ progressLabel }}</span>
+          <span class="quiz__progress-label">{{ headerLabel }}</span>
           <QuizTimer v-if="remainingSeconds !== null" :remaining-seconds="remainingSeconds" />
         </div>
       </template>
@@ -19,6 +19,13 @@
         <div class="quiz__skeleton quiz__skeleton--title" />
         <div v-for="optionIndex in 4" :key="optionIndex" class="quiz__skeleton quiz__skeleton--option" />
       </div>
+
+      <GuestRegisterPrompt
+        v-else-if="guestPrompt"
+        :title="guestPrompt.title"
+        :text="guestPrompt.text"
+        callback-path="/quiz"
+      />
 
       <div v-else-if="isError" class="quiz__error">
         Не вдалося завантажити питання. Поверніться назад і спробуйте знову.
@@ -68,23 +75,60 @@ import { useRouter } from 'vue-router'
 import { useAttemptSubmit } from '~/composables/useAttemptSubmit'
 import { useCountdown } from '~/composables/useCountdown'
 import { useQuizProgress } from '~/composables/useQuizProgress'
-import { useSaveTestAnswer, useStartTestAttempt } from '~/composables/useQuiz'
+import { useCreateGuestSession, useSaveTestAnswer, useStartTestAttempt } from '~/composables/useQuiz'
 import type { SubmitTestResult, TestAttemptSession } from '~/api/generated/model'
 
-definePageMeta({ middleware: 'auth', title: 'Тест' })
+definePageMeta({ middleware: 'auth-or-guest', title: 'Тест' })
 
 const router = useRouter()
 
-const { mutate: startTestAttempt, data: attemptSession, isError } = useStartTestAttempt()
+const { status } = useAuth()
+const { mutate: startTestAttempt, data: attemptSession, isError: hasStartFailed, error: startError } = useStartTestAttempt()
+const { mutateAsync: createGuestSession, isError: hasGuestSessionFailed, error: guestSessionError } = useCreateGuestSession()
 const { mutate: saveTestAnswer } = useSaveTestAnswer()
 const { remainingSeconds, isExpired, start: startCountdown, stop: stopCountdown } = useCountdown()
 
+const isGuest = computed((): boolean => status.value === 'unauthenticated')
+
+const GUEST_LIMIT_TITLE = 'Ви вже пройшли пробний тест'
+const GUEST_LIMIT_TEXT =
+  'Без реєстрації тест можна пройти лише один раз. Зареєструйтесь або увійдіть, щоб проходити тести далі й бачити свій прогрес.'
+const TOO_MANY_REQUESTS_TEXT = 'Спробуйте пізніше або зареєструйтесь.'
+const GUEST_LIMIT_STATUS = 403
+const TOO_MANY_REQUESTS_STATUS = 429
+const ALREADY_SIGNED_IN_STATUS = 409
+
+// The guest cookie is httpOnly, so the client can't tell if it has one: the session call reuses a valid cookie.
+// 409 means a user session appeared meanwhile, which is fine to start with
+const ensureGuestSession = async (): Promise<boolean> => {
+  try {
+    await createGuestSession()
+    return true
+  } catch (sessionError: unknown) {
+    return (sessionError as { status?: number }).status === ALREADY_SIGNED_IN_STATUS
+  }
+}
+
 // Started on the client only: the server creates (or resumes) the attempt, so SSR must not trigger it
-onMounted(() => {
+onMounted(async (): Promise<void> => {
+  if (isGuest.value && !(await ensureGuestSession())) return
   startTestAttempt()
 })
 
+// Limit reached or too many guest sessions: the visitor is invited to register instead of seeing a load error
+const guestPrompt = computed((): { readonly title: string; readonly text: string } | null => {
+  if (hasStartFailed.value && startError.value?.status === GUEST_LIMIT_STATUS) {
+    // Own copy instead of the server's generic message: the visitor should learn why they can't start again
+    return { title: GUEST_LIMIT_TITLE, text: GUEST_LIMIT_TEXT }
+  }
+  if (hasGuestSessionFailed.value && guestSessionError.value?.status === TOO_MANY_REQUESTS_STATUS) {
+    return { title: 'Забагато спроб', text: guestSessionError.value.data?.message ?? TOO_MANY_REQUESTS_TEXT }
+  }
+  return null
+})
+
 const questions = computed(() => attemptSession.value?.questions)
+const isError = computed((): boolean => hasStartFailed.value || hasGuestSessionFailed.value)
 const isLoading = computed((): boolean => attemptSession.value === undefined && !isError.value)
 
 const {
@@ -106,9 +150,14 @@ const {
   toAttemptAnswers,
 } = useQuizProgress(questions)
 
-const progressLabel = computed(
-  (): string => `Питання ${currentQuestionIndex.value + 1} із ${questions.value?.length ?? '…'}`,
-)
+// Without an attempt there is no question to count: the header names the state instead. While loading,
+// a question number would flash even for a guest who is about to get the "already tried" prompt
+const headerLabel = computed((): string => {
+  if (guestPrompt.value) return 'Пробний тест'
+  if (isError.value) return 'Тест недоступний'
+  if (!questions.value) return 'Завантаження…'
+  return `Питання ${currentQuestionIndex.value + 1} із ${questions.value.length}`
+})
 
 // `expiresAt - serverNow` cancels out the device's clock offset. Counted from receipt, the client reaches
 // 0:00 one response latency after the server's deadline, never before it: the auto-submit then always lands

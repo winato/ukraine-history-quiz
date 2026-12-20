@@ -148,6 +148,20 @@ export const fakeTestAttemptModel = {
     })
     return { matchedCount: 1 }
   }),
+  // Only `{ $set, $unset }` updates, as the guest claim sends them; a spec can make it throw a duplicate-key error
+  updateMany: vi.fn(async (filter: Filter, update: { $set: Partial<TestAttemptRecord>; $unset?: Record<string, 1> }) => {
+    const matchedAttempts = findAttempts(filter)
+    const unsetFields = Object.keys(update.$unset ?? {})
+    matchedAttempts.forEach((matchedAttempt) =>
+      replaceAttempt(
+        Object.fromEntries(
+          Object.entries({ ...matchedAttempt, ...update.$set }).filter(([field]) => !unsetFields.includes(field)),
+        ) as unknown as TestAttemptRecord,
+      ),
+    )
+    return { matchedCount: matchedAttempts.length, modifiedCount: matchedAttempts.length }
+  }),
+  exists: vi.fn(async (filter: Filter) => findAttempts(filter)[0] ? { _id: findAttempts(filter)[0]!._id } : null),
   create: vi.fn(async (attemptInput: Omit<TestAttemptRecord, '_id'>) => {
     const createdAttempt: TestAttemptRecord = { _id: new mongoose.Types.ObjectId(), ...attemptInput }
     store.attempts = [...store.attempts, createdAttempt]
@@ -182,10 +196,12 @@ export const resetFakeModels = (questions: Array<QuestionRecord> = []): void => 
   store.questions = [...questions]
 }
 
+/** Owned by a random user unless `attempt` sets `userId` or `guestId`. */
 export const insertFakeAttempt = (attempt: Partial<TestAttemptRecord>): TestAttemptRecord => {
+  const hasOwner = attempt.userId !== undefined || attempt.guestId !== undefined
   const storedAttempt: TestAttemptRecord = {
     _id: new mongoose.Types.ObjectId(),
-    userId: new mongoose.Types.ObjectId(),
+    ...(hasOwner ? {} : { userId: new mongoose.Types.ObjectId() }),
     answers: [],
     ...attempt,
   }

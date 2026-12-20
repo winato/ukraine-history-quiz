@@ -6,6 +6,10 @@ import { HttpResponse, http } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import { createApp, effectScope } from 'vue'
 import {
+  getCreateGuestSessionMockHandler,
+  getCreateGuestSessionResponseMock,
+} from '~/api/generated/endpoints/guest/guest.msw'
+import {
   getDeleteTestAttemptMockHandler,
   getListTestAttemptsMockHandler,
   getListTestAttemptsResponseMock,
@@ -17,6 +21,7 @@ import {
 import type { QuestionResponse } from '~/api/generated/model'
 import { mockApiServer } from '~~/tests/unit/msw/server'
 import {
+  useCreateGuestSession,
   useDeleteTestAttempt,
   useSaveTestAnswer,
   useStartTestAttempt,
@@ -83,6 +88,28 @@ describe('useQuiz composables over the generated client', () => {
 
     expect(startMutation.error.value?.statusCode).toBe(401)
     expect(startMutation.error.value?.data).toEqual({ statusCode: 401, message: 'Unauthorized' })
+  })
+
+  it('creates a guest session through the contract endpoint', async () => {
+    const guestSession = getCreateGuestSessionResponseMock({ expiresAt: '2026-03-08T10:00:00.000Z' })
+    mockApiServer.use(getCreateGuestSessionMockHandler(guestSession))
+    const sessionMutation = createComposableRunner().runComposable(useCreateGuestSession)
+
+    await sessionMutation.mutateAsync()
+
+    expect(sessionMutation.data.value).toEqual(guestSession)
+  })
+
+  it.each([409, 429])('exposes the HTTP status %i and message of a rejected guest session', async (statusCode: number) => {
+    mockApiServer.use(
+      http.post('*/api/guest/session', () => HttpResponse.json({ statusCode, message: 'Rejected' }, { status: statusCode })),
+    )
+    const sessionMutation = createComposableRunner().runComposable(useCreateGuestSession)
+
+    await expect(sessionMutation.mutateAsync()).rejects.toBeDefined()
+
+    expect(sessionMutation.error.value?.status).toBe(statusCode)
+    expect(sessionMutation.error.value?.data?.message).toBe('Rejected')
   })
 
   it('puts one answer of the attempt', async () => {

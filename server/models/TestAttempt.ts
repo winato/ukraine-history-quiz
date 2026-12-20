@@ -21,7 +21,9 @@ export interface AnswerRecord {
  */
 export interface TestAttemptRecord {
   _id: mongoose.Types.ObjectId
-  userId: mongoose.Types.ObjectId
+  // Exactly one of userId / guestId is set: a guest's attempt gets userId (and loses guestId) when claimed
+  userId?: mongoose.Types.ObjectId
+  guestId?: string
   status?: AttemptStatus
   finishReason?: FinishReason
   questionIds?: Array<mongoose.Types.ObjectId>
@@ -46,7 +48,8 @@ const answerRecordSchema = new Schema<AnswerRecord>(
 
 const testAttemptSchema = new Schema<TestAttemptDocument>(
   {
-    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User' },
+    guestId: { type: String },
     status: { type: String, enum: [...ATTEMPT_STATUSES], required: true },
     finishReason: { type: String, enum: [...FINISH_REASONS] },
     questionIds: { type: [{ type: Schema.Types.ObjectId, ref: 'Question' }], required: true },
@@ -63,12 +66,50 @@ const testAttemptSchema = new Schema<TestAttemptDocument>(
   },
 )
 
+const GUEST_ATTEMPT_TTL_SECONDS = 7 * 24 * 60 * 60
+
+// A function expression, not an arrow: Mongoose passes the document as `this`
+testAttemptSchema.pre('validate', function (this: TestAttemptDocument) {
+  const hasUser = this.userId !== undefined && this.userId !== null
+  const hasGuest = this.guestId !== undefined && this.guestId !== null
+  if (hasUser === hasGuest) this.invalidate('userId', 'An attempt needs exactly one of userId and guestId')
+})
+
 // `_id` matches the history sort, which breaks ties between equal `completedAt` with it
 testAttemptSchema.index({ userId: 1, status: 1, completedAt: -1, _id: -1 })
-// At most one active attempt per user, even when two `start` requests race
+// At most one active attempt per user, even when two `start` requests race. `$exists` keeps guest attempts
+// (no userId) out of it, or they would all collide on a missing key
 testAttemptSchema.index(
   { userId: 1 },
-  { unique: true, partialFilterExpression: { status: 'in_progress' } },
+  {
+    name: 'userId_active_attempt_unique',
+    unique: true,
+    partialFilterExpression: { status: 'in_progress', userId: { $exists: true } },
+  },
+)
+// The same for guests
+testAttemptSchema.index(
+  { guestId: 1 },
+  {
+    name: 'guestId_active_attempt_unique',
+    unique: true,
+    partialFilterExpression: { status: 'in_progress', guestId: { $exists: true } },
+  },
+)
+// Guest lookups: owner filter, "already completed one" check, claiming
+testAttemptSchema.index(
+  { guestId: 1, status: 1 },
+  { name: 'guestId_status', partialFilterExpression: { guestId: { $exists: true } } },
+)
+// Unclaimed guest attempts are removed a week after they started; claiming unsets guestId, so the TTL
+// index stops matching a claimed attempt
+testAttemptSchema.index(
+  { startedAt: 1 },
+  {
+    name: 'guest_attempts_ttl',
+    expireAfterSeconds: GUEST_ATTEMPT_TTL_SECONDS,
+    partialFilterExpression: { guestId: { $exists: true } },
+  },
 )
 
 export const TestAttempt: Model<TestAttemptDocument> =

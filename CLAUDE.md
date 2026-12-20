@@ -121,8 +121,16 @@ via `select`; `HistoryLoadMore` triggers `fetchNextPage` from an IntersectionObs
   callback guards against sidebase sending the literal string `"undefined"` as callbackUrl.
 - `/api/auth/register` is ours (in the contract); everything else under `/api/auth/*` is next-auth
   and is not in the contract.
-- In handlers, user id: `await requireSessionUserId(event)` (an ObjectId). Always scope attempt queries by
-  `userId` (`findOwnedAttempt`), so another user's attempt returns 404 (not 403) and existence isn't leaked.
+- In handlers, user id: `await requireSessionUserId(event)` (an ObjectId). Attempt handlers get an `owner`
+  (`{ kind: 'user', userId } | { kind: 'guest', guestId }`, `server/utils/attempt-owner.ts`) and scope every query
+  with `ownerFilter(owner)` (`findOwnedAttempt`), so another owner's attempt returns 404 (not 403) and existence isn't leaked.
+- Guest mode: `POST /api/guest/session` sets the sealed httpOnly cookie `uhq-guest` (7 days, `server/utils/guest-session.ts`;
+  read with `getCookie` + `unsealSession`, because h3 `useSession` writes a cookie on every call), rate limited
+  in memory per IP (`server/utils/rate-limit.ts`). Only handlers declared with `defineAttemptHandler(handler, { allowGuest: true })`
+  accept guests (start, answers, submit, detail); history and delete are user-only. One completed attempt per guest
+  (403 on start). Guest attempts move to the account on register and on the first attempt request that carries
+  both a session and the cookie (`claimGuestAttempts`); the cookie is then cleared. Pages: `middleware: 'auth-or-guest'`
+  for `/quiz/take` and `/quiz/results/[id]`; login/register pass a sanitised `callbackUrl` (`login.utils.ts`).
 - Pages: `definePageMeta({ middleware: 'auth' })` for protected pages, `definePageMeta({ auth: false })`
   for public ones (nuxt-auth `globalAppMiddleware` is off).
 - A production server needs `AUTH_ORIGIN` (or it throws `AUTH_NO_ORIGIN` on start) plus `NEXTAUTH_URL`,
@@ -134,11 +142,13 @@ via `select`; `HistoryLoadMore` triggers `fetchNextPage` from an IntersectionObs
 
 - `Question`: text, options `{ text, isCorrect }` (≥2, exactly one correct, validated in the schema),
   category, difficulty (from `DIFFICULTIES` in the contract).
-- `TestAttempt`: userId, `status` (`in_progress` | `completed`), `finishReason` (`submitted` | `timeout`),
+- `TestAttempt`: exactly one of userId / guestId (pre-validate), `status` (`in_progress` | `completed`), `finishReason` (`submitted` | `timeout`),
   `questionIds` (issued set, display order), `startedAt`, `expiresAt` (set once, never extended), answers
   `{ questionId, selectedOptionIndex: number | null, isCorrect? }`, and on completion score, totalQuestions,
   completedAt. Percentage isn't stored; it's computed in mappers. Legacy documents have no status/questionIds:
   treat them as completed and `submitted` (`status: { $ne: 'in_progress' }`, `TestAttemptRecord` fields optional).
+  A TTL index removes unclaimed guest attempts 7 days after `startedAt`. Index changes on existing DBs:
+  `npm run db:sync-indexes`.
 - Attempt lifecycle: `POST /api/tests/start` (one active attempt per user, partial unique index; resumes it) →
   `PUT /api/tests/{id}/answers` (autosave, atomic pipeline update) → `POST /api/tests/{id}/submit`.
   Duration = `runtimeConfig.quizDurationSeconds` (`NUXT_QUIZ_DURATION_SECONDS`, default 600),

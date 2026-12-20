@@ -14,7 +14,7 @@ import {
 } from '~~/server/utils/test-attempts'
 import { TestAttempt } from '~~/server/models/TestAttempt'
 
-export default defineAttemptHandler(async (event, { userId }): Promise<TestAttemptPage> => {
+export default defineAttemptHandler(async (event, { owner }): Promise<TestAttemptPage> => {
   const { cursor: encodedCursor } = parseRequestQuery(event, testAttemptListQuerySchema, 'Invalid cursor')
   const cursor = encodedCursor === undefined ? undefined : decodeHistoryCursor(encodedCursor)
   if (cursor === null) throw createError({ statusCode: 400, statusMessage: 'Invalid cursor' })
@@ -22,7 +22,7 @@ export default defineAttemptHandler(async (event, { userId }): Promise<TestAttem
   // `$ne` rather than `'completed'`: legacy documents have no status and are always completed.
   // One extra document tells whether another page exists without a separate count query
   const storedAttempts = await TestAttempt.find({
-    userId,
+    userId: owner.userId,
     status: { $ne: 'in_progress' },
     ...(cursor ? afterHistoryCursor(cursor) : {}),
   })

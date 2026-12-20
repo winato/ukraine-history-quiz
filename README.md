@@ -123,6 +123,24 @@ grace it ignores the body and grades the saved answers (`finishReason: timeout`)
 every attempt endpoint first finalizes the user's expired attempts. An attempt's review
 (`GET /api/tests/{id}`) answers 409 until it is completed, because it shows the correct answers.
 
+### Guest attempts
+
+A visitor can take one quiz without an account. `POST /api/guest/session` sets an httpOnly sealed cookie
+(`uhq-guest`, 7 days) holding a random guest id; start, answers, submit and the review accept it in place of a
+session, while history and delete stay signed-in only. A guest with a completed attempt gets 403 on `start`.
+Registering, or the first attempt request after signing in, moves the guest's attempts to the account and
+clears the cookie. Unclaimed guest attempts are removed by a TTL index 7 days after they started.
+
+Guest session creation is limited to 10 per IP per hour. The counter lives in memory: it resets on restart
+and is per instance, and it trusts `X-Forwarded-For`, so run the app behind a proxy that sets that header.
+
+Databases created before guest mode still have the old one-active-attempt index on `userId`, which makes
+guest attempts collide. Replace it once with:
+
+```bash
+npm run db:sync-indexes
+```
+
 ### Using it
 
 - **Frontend:** use the hooks through [`app/composables/useQuiz.ts`](app/composables/useQuiz.ts), which adds caching policy and cache updates. Types come from `~/api/generated/model`.

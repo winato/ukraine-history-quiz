@@ -50,4 +50,18 @@ describe('LandingPage', () => {
     expect(wrapper.findAll('.landing__preview-option')).toHaveLength(4)
     expect(wrapper.findAll('.landing__preview-option--correct')).toHaveLength(1)
   })
+
+  it('offers to try the quiz without registration', () => {
+    const wrapper = mountPage()
+    const guestLink = wrapper.find('.landing__btn--ghost')
+    expect(guestLink.attributes('href')).toBe('/quiz/take')
+    expect(guestLink.text()).toBe('Спробувати без реєстрації')
+  })
+
+  it('explains what is stored for guests', () => {
+    const wrapper = mountPage()
+    expect(wrapper.find('.landing__notice').text()).toBe(
+      'Без реєстрації ми не збираємо особистих даних; результат зберігається 7 днів.',
+    )
+  })
 })

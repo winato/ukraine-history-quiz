@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'msw'
 import { getAuthMock } from '~/api/generated/endpoints/auth/auth.msw'
+import { getGuestMock } from '~/api/generated/endpoints/guest/guest.msw'
 import {
   getListTestAttemptsMockHandler,
   getListTestAttemptsResponseMock,
@@ -43,4 +44,5 @@ export const createApiMockHandlers = (): Array<RequestHandler> => [
   getListTestAttemptsMockHandler(buildHistoryPage),
   ...getTestsMock(),
   ...getAuthMock(),
+  ...getGuestMock(),
 ]

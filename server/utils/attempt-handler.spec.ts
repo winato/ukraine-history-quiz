@@ -48,13 +48,13 @@ describe('defineAttemptHandler', () => {
     expect(mockInnerHandler).not.toHaveBeenCalled()
   })
 
-  it('passes the event, the session user id and the request time to the handler and returns its result', async () => {
+  it('passes the event, the user owner and the request time to the handler and returns its result', async () => {
     expect(await attemptHandler(FAKE_EVENT)).toBe('handled')
 
     expect(mockConnectToDatabase).toHaveBeenCalledOnce()
     const [event, context] = mockInnerHandler.mock.calls[0] ?? []
     expect(event).toBe(FAKE_EVENT)
-    expect(context?.userId.equals(USER_ID)).toBe(true)
+    expect(context?.owner).toEqual({ kind: 'user', userId: USER_ID })
     expect(context?.now).toEqual(NOW)
   })
 

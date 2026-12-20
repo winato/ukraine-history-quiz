@@ -22,11 +22,11 @@ const notAcceptingAnswers = (attempt: TestAttemptRecord): Error =>
     statusMessage: attempt.finishReason === 'timeout' ? 'Attempt expired' : 'Attempt already completed',
   })
 
-export default defineAttemptHandler(async (event, { userId, now }): Promise<null> => {
+export default defineAttemptHandler(async (event, { owner, now }): Promise<null> => {
   const { id: attemptId } = parseRouterParams(event, testAttemptIdParamsSchema, 'Invalid attempt ID')
   const { questionId, selectedOptionIndex } = await parseRequestBody(event, saveTestAnswerPayloadSchema)
 
-  const attemptRecord = await findOwnedAttempt(attemptId, userId)
+  const attemptRecord = await findOwnedAttempt(attemptId, owner)
   if (!isInProgress(attemptRecord)) throw notAcceptingAnswers(attemptRecord)
 
   const attempt = toActiveAttempt(attemptRecord)
@@ -68,7 +68,7 @@ export default defineAttemptHandler(async (event, { userId, now }): Promise<null
 
   if (matchedCount === 0) {
     // The deadline passed or a submit completed it between the read and the update
-    const currentAttempt = await findOwnedAttempt(attemptId, userId)
+    const currentAttempt = await findOwnedAttempt(attemptId, owner)
     const completedAttempt = isInProgress(currentAttempt)
       ? await timeOutAttempt(toActiveAttempt(currentAttempt), now)
       : currentAttempt
@@ -77,4 +77,4 @@ export default defineAttemptHandler(async (event, { userId, now }): Promise<null
 
   setResponseStatus(event, 204)
   return null
-})
+}, { allowGuest: true })

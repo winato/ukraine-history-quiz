@@ -4,7 +4,7 @@
 
     <AppHeader max-width="680px">
       <template #left>
-        <NuxtLink to="/quiz" class="results__back">← Всі тести</NuxtLink>
+        <NuxtLink v-if="!isGuest" to="/quiz" class="results__back">← Всі тести</NuxtLink>
       </template>
       <template #right>
         <span class="results__header-label">Результати тесту</span>
@@ -21,11 +21,25 @@
         />
       </div>
 
+      <GuestRegisterPrompt
+        v-else-if="isResultExpired"
+        title="Результат більше недоступний"
+        text="Результати без реєстрації зберігаються 7 днів. Зареєструйтесь, щоб зберігати результати і бачити прогрес."
+        callback-path="/quiz"
+      />
+
       <div v-else-if="isError" class="results__error">
         Не вдалося завантажити результати. Поверніться назад і спробуйте знову.
       </div>
 
       <div v-else-if="attemptDetail">
+        <GuestRegisterPrompt
+          v-if="isGuest"
+          title="Зареєструйтесь, щоб зберегти результат і бачити прогрес"
+          text="Після реєстрації цей результат з'явиться в історії ваших тестів."
+          :callback-path="resultPath"
+        />
+
         <div class="results__summary">
           <p class="results__summary-label">Ваш результат</p>
           <p :class="['results__score', scoreColorClass]">
@@ -39,53 +53,13 @@
           </p>
           <p class="results__summary-date">{{ formatDate(attemptDetail.completedAt) }}</p>
 
-          <div class="results__summary-actions">
+          <div v-if="!isGuest" class="results__summary-actions">
             <NuxtLink to="/quiz/take" class="results__btn-primary">Пройти знову</NuxtLink>
             <NuxtLink to="/quiz" class="results__btn-secondary">Всі тести</NuxtLink>
           </div>
         </div>
 
-        <div class="results__review">
-          <h2 class="results__review-title">Розбір відповідей</h2>
-
-          <div
-            v-for="(answer, answerIndex) in attemptDetail.answers"
-            :key="answerIndex"
-            :class="['results__answer', answer.isCorrect ? 'results__answer--correct' : 'results__answer--wrong']"
-          >
-            <div class="results__answer-header">
-              <span :class="['results__answer-icon', answer.isCorrect ? 'results__answer-icon--correct' : 'results__answer-icon--wrong']">
-                {{ answer.isCorrect ? '✓' : '✗' }}
-              </span>
-              <p class="results__answer-question">{{ answerIndex + 1 }}. {{ answer.questionText }}</p>
-            </div>
-
-            <div class="results__options">
-              <div
-                v-for="(option, optionIndex) in answer.options"
-                :key="optionIndex"
-                :class="[
-                  'results__option',
-                  optionIndex === answer.correctOptionIndex
-                    ? 'results__option--correct'
-                    : optionIndex === answer.selectedOptionIndex && !answer.isCorrect
-                      ? 'results__option--wrong'
-                      : 'results__option--neutral',
-                ]"
-              >
-                <span class="results__option-letter">{{ ['А', 'Б', 'В', 'Г'][optionIndex] }}</span>
-                <span :class="optionIndex === answer.selectedOptionIndex && !answer.isCorrect ? 'results__option-strikethrough' : ''">
-                  {{ option.text }}
-                </span>
-                <span v-if="optionIndex === answer.correctOptionIndex" class="results__option-tag">
-                  правильно
-                </span>
-              </div>
-            </div>
-
-            <p v-if="answer.selectedOptionIndex === null" class="results__no-answer">Без відповіді</p>
-          </div>
-        </div>
+        <AttemptAnswerReview :answers="attemptDetail.answers" />
       </div>
     </main>
   </div>
@@ -97,12 +71,18 @@ import { useRoute } from 'vue-router'
 import { useTestAttemptDetail } from '~/composables/useQuiz'
 import { formatDate, toScoreLevel } from '~/utils/quiz'
 
-definePageMeta({ middleware: 'auth', title: 'Результат тесту' })
+definePageMeta({ middleware: 'auth-or-guest', title: 'Результат тесту' })
 
 const route = useRoute()
 const attemptId = route.params.id as string
 
-const { data: attemptDetail, isLoading, isError } = useTestAttemptDetail(attemptId)
+const { status } = useAuth()
+const { data: attemptDetail, isLoading, isError, error } = useTestAttemptDetail(attemptId)
+
+const isGuest = computed((): boolean => status.value === 'unauthenticated')
+const resultPath = `/quiz/results/${attemptId}`
+// Guest results are deleted after 7 days; the server answers 404 for those (and for foreign attempts)
+const isResultExpired = computed((): boolean => isGuest.value && isError.value && error.value?.status === 404)
 
 const isTimedOut = computed((): boolean => attemptDetail.value?.finishReason === 'timeout')
 
@@ -249,119 +229,6 @@ const scoreColorClass = computed((): string =>
       background: $color-primary-subtle;
       transform: translateY(-1px);
     }
-  }
-
-  &__review {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  &__review-title {
-    margin: 0 0 0.25rem;
-    font-size: 1.1rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: $color-text-primary;
-  }
-
-  &__answer {
-    padding: 1.25rem;
-    background: $color-surface;
-    border: 2px solid transparent;
-    border-radius: $radius-lg;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-
-    &--correct { border-color: $color-success-border; }
-    &--wrong   { border-color: $color-error-border; }
-  }
-
-  &__answer-header {
-    display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    margin-bottom: 0.875rem;
-  }
-
-  &__answer-icon {
-    display: flex;
-    flex-shrink: 0;
-    justify-content: center;
-    align-items: center;
-    width: 1.4rem;
-    height: 1.4rem;
-    margin-top: 0.1rem;
-    font-size: 0.72rem;
-    font-weight: 700;
-    border-radius: 50%;
-
-    &--correct { color: $color-success-text; background: $color-success-subtle; }
-    &--wrong   { color: $color-error-text; background: $color-error-subtle; }
-  }
-
-  &__answer-question {
-    margin: 0;
-    font-size: 0.9rem;
-    font-weight: 500;
-    line-height: 1.5;
-    color: $color-text-primary;
-  }
-
-  &__options {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-    padding-left: 2.15rem;
-  }
-
-  &__option {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    padding: 0.4rem 0.75rem;
-    font-size: 0.85rem;
-    border-radius: $radius-sm;
-
-    &--correct { font-weight: 500; color: $color-success-text; background: $color-success-bg; }
-    &--wrong   { color: $color-error-text; background: $color-error-bg; }
-    &--neutral { color: $color-text-muted; }
-  }
-
-  &__option-letter {
-    display: flex;
-    flex-shrink: 0;
-    justify-content: center;
-    align-items: center;
-    width: 1.3rem;
-    height: 1.3rem;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: $color-text-body;
-    background: $color-border;
-    border-radius: 50%;
-
-    .results__option--correct & { color: $color-success-text; background: $color-success-border; }
-    .results__option--wrong &   { color: $color-error-text; background: $color-error-border; }
-  }
-
-  &__option-strikethrough {
-    text-decoration: line-through;
-    opacity: 0.7;
-  }
-
-  &__option-tag {
-    margin-left: auto;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.03em;
-    color: $color-success-text;
-  }
-
-  &__no-answer {
-    margin: 0.75rem 0 0;
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: $color-warning-dark;
   }
 }
 </style>
