@@ -84,7 +84,7 @@
 import { computed, ref } from 'vue'
 import { useDeleteTestAttempt, useTestHistory } from '~/composables/useQuiz'
 import type { TestAttemptSummary } from '~/api/generated/model'
-import { formatDate } from '~/utils/quiz'
+import { formatDate, toScoreLevel } from '~/utils/quiz'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -126,11 +126,7 @@ const handleSignOut = async (): Promise<void> => {
   await signOut({ callbackUrl: '/login' })
 }
 
-const scoreColorClass = (percentage: number): string => {
-  if (percentage >= 80) return 'score--high'
-  if (percentage >= 50) return 'score--mid'
-  return 'score--low'
-}
+const scoreColorClass = (percentage: number): string => `score--${toScoreLevel(percentage)}`
 </script>
 
 <style lang="scss" scoped>
