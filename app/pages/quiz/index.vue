@@ -62,6 +62,7 @@
 
 <script setup lang="ts">
 import { useTestHistory } from '~/composables/useQuiz'
+import { formatDate } from '~/utils/quiz'
 
 definePageMeta({ middleware: 'auth' })
 
@@ -71,15 +72,6 @@ const { signOut, data: session } = useAuth()
 const handleSignOut = async (): Promise<void> => {
   await signOut({ callbackUrl: '/login' })
 }
-
-const formatDate = (isoString: string): string =>
-  new Intl.DateTimeFormat('uk-UA', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(isoString))
 
 const scoreColorClass = (percentage: number): string => {
   if (percentage >= 80) return 'score--high'

@@ -69,13 +69,10 @@
 </template>
 
 <script setup lang="ts">
-definePageMeta({ auth: false })
+import { reactive, ref } from 'vue'
+import type { RegisterForm } from './register.types'
 
-interface RegisterForm {
-  email: string
-  password: string
-  confirmPassword: string
-}
+definePageMeta({ auth: false })
 
 const form = reactive<RegisterForm>({ email: '', password: '', confirmPassword: '' })
 const errorMessage = ref('')

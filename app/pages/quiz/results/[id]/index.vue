@@ -88,6 +88,8 @@
 
 <script setup lang="ts">
 import { useQuery } from '@tanstack/vue-query'
+import { useRoute } from 'vue-router'
+import { formatDate } from '~/utils/quiz'
 import type { TestAttemptDetail } from '~~/server/api/tests/[id].get'
 
 definePageMeta({ middleware: 'auth' })
@@ -108,15 +110,6 @@ const scoreColorClass = (percentage: number): string => {
   if (percentage >= 50) return 'results__score--mid'
   return 'results__score--low'
 }
-
-const formatDate = (isoString: string): string =>
-  new Intl.DateTimeFormat('uk-UA', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(isoString))
 </script>
 
 <style lang="scss" scoped>
