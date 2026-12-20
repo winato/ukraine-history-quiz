@@ -71,6 +71,7 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import type { RegisterForm } from './register.types'
+import { extractRegisterErrorMessage } from './register.utils'
 
 definePageMeta({ auth: false })
 
@@ -95,8 +96,7 @@ const handleRegister = async (): Promise<void> => {
     })
     await navigateTo('/login')
   } catch (fetchError: unknown) {
-    const message = fetchError instanceof Error ? fetchError.message : 'Помилка реєстрації'
-    errorMessage.value = message
+    errorMessage.value = extractRegisterErrorMessage(fetchError)
   } finally {
     isLoading.value = false
   }
