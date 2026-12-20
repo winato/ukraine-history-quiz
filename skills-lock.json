@@ -19,6 +19,12 @@
       "skillPath": "skills/antfu-simplify/SKILL.md",
       "computedHash": "d48dc27f87a7e1027ad2a8a5aa9cb9c171e3f5f31fa83deb71cfed242407c478"
     },
+    "backend-patterns": {
+      "source": "affaan-m/ECC",
+      "sourceType": "github",
+      "skillPath": "skills/backend-patterns/SKILL.md",
+      "computedHash": "45bf0c6abd0549b56142690f49437bc59c7b4f55b62dc7717ef295ec6ed6617f"
+    },
     "pinia": {
       "source": "antfu/skills",
       "sourceType": "github",
