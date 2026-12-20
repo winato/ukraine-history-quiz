@@ -97,7 +97,7 @@ const handleCancel = (): void => {
     width: 100%;
     max-width: 420px;
     padding: 1.75rem;
-    background: #fff;
+    background: $color-surface;
     border-radius: 1rem;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
     outline: none;
@@ -107,23 +107,23 @@ const handleCancel = (): void => {
     margin: 0 0 0.75rem;
     font-size: 1.15rem;
     font-weight: 700;
-    color: #111827;
+    color: $color-text-primary;
   }
 
   &__message {
     margin: 0 0 1.5rem;
     font-size: 0.9rem;
     line-height: 1.5;
-    color: #4b5563;
+    color: $color-text-subtle;
   }
 
   &__error {
     margin: -0.75rem 0 1.25rem;
     padding: 0.6rem 0.8rem;
     font-size: 0.85rem;
-    color: #dc2626;
-    background: #fef2f2;
-    border-radius: 0.5rem;
+    color: $color-error;
+    background: $color-error-bg;
+    border-radius: $radius-sm;
   }
 
   &__actions {
@@ -134,10 +134,10 @@ const handleCancel = (): void => {
 
   &__btn {
     padding: 0.6rem 1.2rem;
-    font-family: 'Ubuntu', sans-serif;
+    font-family: $font-primary;
     font-size: 0.9rem;
     font-weight: 500;
-    border-radius: 0.6rem;
+    border-radius: $radius-md;
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
 
@@ -147,24 +147,24 @@ const handleCancel = (): void => {
     }
 
     &--cancel {
-      color: #374151;
-      background: #fff;
-      border: 1.5px solid #e5e7eb;
+      color: $color-text-body;
+      background: $color-surface;
+      border: 1.5px solid $color-border;
 
       &:hover:not(:disabled) {
-        background: #f9fafb;
-        border-color: #d1d5db;
+        background: $color-surface-hover;
+        border-color: $color-border-dark;
       }
     }
 
     &--danger {
-      color: #fff;
-      background: #dc2626;
-      border: 1.5px solid #dc2626;
+      color: $color-surface;
+      background: $color-error;
+      border: 1.5px solid $color-error;
 
       &:hover:not(:disabled) {
-        background: #b91c1c;
-        border-color: #b91c1c;
+        background: $color-error-text;
+        border-color: $color-error-text;
       }
     }
   }

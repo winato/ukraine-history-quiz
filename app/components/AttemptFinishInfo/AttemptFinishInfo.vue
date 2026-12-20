@@ -41,15 +41,15 @@ const duration = computed((): AttemptDurationDisplay | null => {
   // Text colours keep at least 4.5:1 contrast on their background (WCAG AA)
   &--duration {
     font-weight: 400;
-    color: #6b7280;
+    color: $color-text-secondary;
   }
 
   &--timeout {
     padding: 0.1rem 0.55rem;
     font-weight: 500;
-    color: #a16207;
-    background: #fefce8;
-    border-radius: 999px;
+    color: $color-warning-text;
+    background: $color-warning-bg;
+    border-radius: $radius-full;
   }
 
   &__spoken {

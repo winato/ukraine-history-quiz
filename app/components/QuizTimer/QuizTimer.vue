@@ -68,18 +68,18 @@ watch(isTimeUp, (hasTimeRunOut: boolean): void => {
   font-size: 0.9rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  border-radius: 999px;
+  border-radius: $radius-full;
   transition: background 0.3s, color 0.3s;
 
   // Text colours keep at least 4.5:1 contrast on their tint (WCAG AA)
   &--normal {
-    color: #1d4ed8;
-    background: #eff6ff;
+    color: $color-primary;
+    background: $color-primary-subtle;
   }
 
   &--warning {
-    color: #a16207;
-    background: #fefce8;
+    color: $color-warning-text;
+    background: $color-warning-bg;
   }
 
   &--danger {
@@ -88,8 +88,8 @@ watch(isTimeUp, (hasTimeRunOut: boolean): void => {
   }
 
   &--critical {
-    color: #b91c1c;
-    background: #fef2f2;
+    color: $color-error-text;
+    background: $color-error-bg;
   }
 
   &__announcement {

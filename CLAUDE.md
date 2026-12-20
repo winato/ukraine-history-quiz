@@ -16,7 +16,7 @@ user's global rules, so it isn't repeated here. `app/api/generated/` is exempt f
 | API contract | Zod 4 → zod-openapi → `openapi/openapi.json` → orval |
 | Backend | Nitro routes in `server/api/`, MongoDB via Mongoose 8 |
 | Auth | `@sidebase/nuxt-auth` (authjs provider) + next-auth credentials, JWT sessions |
-| Styles | Scoped SCSS per component; globals in `app/assets/scss/_variables.scss` (auto-injected) |
+| Styles | Scoped SCSS per component; tokens in `app/assets/scss/_variables.scss` and mixins (`page-shell`, `page-glow`, `button-primary`, `alert-error`, `load-error`, `skeleton`) in `_mixins.scss`, both auto-injected. Use tokens, not hex literals |
 | Tests | Vitest 5 + Vue Test Utils + happy-dom, MSW 3; Playwright for e2e |
 
 `@nuxtjs/tailwindcss` is installed but not registered in `nuxt.config.ts` modules: styles are plain SCSS.

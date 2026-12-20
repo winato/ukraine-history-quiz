@@ -83,19 +83,13 @@ definePageMeta({ auth: false, middleware: 'guest' })
 
 <style lang="scss" scoped>
 .landing {
-  position: relative;
   overflow: hidden;
-  min-height: 100vh;
-  font-family: 'Ubuntu', sans-serif;
-  background: linear-gradient(135deg, #eff6ff 0%, #fefce8 50%, #eff6ff 100%);
+  font-family: $font-primary;
+
+  @include page-shell;
 
   &__bg {
-    position: absolute;
-    inset: 0;
-    background:
-      radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.08) 0%, transparent 60%),
-      radial-gradient(ellipse at 80% 20%, rgba(234, 179, 8, 0.1) 0%, transparent 50%);
-    pointer-events: none;
+    @include page-glow($bg-radial-blue-strong, $bg-radial-yellow-strong);
   }
 
   &__header {
@@ -110,16 +104,16 @@ definePageMeta({ auth: false, middleware: 'guest' })
   &__main {
     position: relative;
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4rem;
     align-items: center;
+    gap: 4rem;
+    grid-template-columns: 1fr 1fr;
     max-width: 1200px;
     margin: 0 auto;
     padding: 3rem 2rem 5rem;
 
     @media (max-width: 900px) {
-      grid-template-columns: 1fr;
       gap: 3rem;
+      grid-template-columns: 1fr;
       padding: 2rem 1.5rem 4rem;
     }
   }
@@ -138,10 +132,10 @@ definePageMeta({ auth: false, middleware: 'guest' })
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: #1d4ed8;
+    color: $color-primary;
     background: rgba(59, 130, 246, 0.1);
     border: 1px solid rgba(59, 130, 246, 0.2);
-    border-radius: 999px;
+    border-radius: $radius-full;
   }
 
   &__title {
@@ -150,11 +144,11 @@ definePageMeta({ auth: false, middleware: 'guest' })
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.02em;
-    color: #111827;
+    color: $color-text-primary;
   }
 
   &__title-accent {
-    color: #1d4ed8;
+    color: $color-primary;
   }
 
   &__description {
@@ -163,7 +157,7 @@ definePageMeta({ auth: false, middleware: 'guest' })
     font-size: 1rem;
     font-weight: 300;
     line-height: 1.7;
-    color: #4b5563;
+    color: $color-text-subtle;
   }
 
   &__features {
@@ -178,7 +172,7 @@ definePageMeta({ auth: false, middleware: 'guest' })
     gap: 0.6rem;
     font-size: 0.9rem;
     font-weight: 400;
-    color: #374151;
+    color: $color-text-body;
   }
 
   &__feature-icon {
@@ -194,37 +188,37 @@ definePageMeta({ auth: false, middleware: 'guest' })
 
   &__btn {
     display: inline-flex;
-    align-items: center;
     justify-content: center;
+    align-items: center;
     padding: 0.75rem 2rem;
-    font-family: 'Ubuntu', sans-serif;
+    font-family: $font-primary;
     font-size: 0.95rem;
     font-weight: 500;
     text-decoration: none;
-    border-radius: 0.6rem;
+    border-radius: $radius-md;
     cursor: pointer;
     transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 
     &--primary {
-      color: #fff;
-      background: #1d4ed8;
+      color: $color-surface;
+      background: $color-primary;
       box-shadow: 0 4px 14px rgba(29, 78, 216, 0.35);
 
       &:hover {
-        background: #1e40af;
+        background: $color-primary-dark;
         box-shadow: 0 6px 20px rgba(29, 78, 216, 0.45);
         transform: translateY(-1px);
       }
     }
 
     &--secondary {
-      color: #1d4ed8;
-      background: #fff;
-      border: 1.5px solid #bfdbfe;
+      color: $color-primary;
+      background: $color-surface;
+      border: 1.5px solid $color-primary-border;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 
       &:hover {
-        background: #eff6ff;
+        background: $color-primary-subtle;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         transform: translateY(-1px);
       }
@@ -244,8 +238,8 @@ definePageMeta({ auth: false, middleware: 'guest' })
     width: 100%;
     max-width: 420px;
     padding: 1.75rem;
-    background: #fff;
-    border-radius: 1.25rem;
+    background: $color-surface;
+    border-radius: $radius-xl;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1), 0 4px 16px rgba(0, 0, 0, 0.06);
     transform: rotate(1.5deg);
   }
@@ -256,7 +250,7 @@ definePageMeta({ auth: false, middleware: 'guest' })
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #6b7280;
+    color: $color-text-secondary;
   }
 
   &__preview-question {
@@ -264,7 +258,7 @@ definePageMeta({ auth: false, middleware: 'guest' })
     font-size: 0.95rem;
     font-weight: 500;
     line-height: 1.5;
-    color: #111827;
+    color: $color-text-primary;
   }
 
   &__preview-options {
@@ -279,42 +273,42 @@ definePageMeta({ auth: false, middleware: 'guest' })
     gap: 0.6rem;
     padding: 0.5rem 0.75rem;
     font-size: 0.82rem;
-    color: #374151;
-    background: #f9fafb;
-    border: 1px solid #e5e7eb;
-    border-radius: 0.5rem;
+    color: $color-text-body;
+    background: $color-surface-hover;
+    border: 1px solid $color-border;
+    border-radius: $radius-sm;
 
     &--correct {
       font-weight: 500;
-      color: #166534;
-      background: #f0fdf4;
+      color: $color-success-dark;
+      background: $color-success-bg;
       border-color: #86efac;
 
       .landing__preview-letter {
-        background: #bbf7d0;
-        color: #166534;
+        color: $color-success-dark;
+        background: $color-success-border;
       }
     }
   }
 
   &__preview-letter {
     display: flex;
-    align-items: center;
-    justify-content: center;
     flex-shrink: 0;
+    justify-content: center;
+    align-items: center;
     width: 1.4rem;
     height: 1.4rem;
     font-size: 0.72rem;
     font-weight: 700;
-    color: #374151;
-    background: #e5e7eb;
+    color: $color-text-body;
+    background: $color-border;
     border-radius: 50%;
   }
 
   &__preview-check {
     margin-left: auto;
     font-size: 0.85rem;
-    color: #16a34a;
+    color: $color-success;
   }
 }
 </style>
