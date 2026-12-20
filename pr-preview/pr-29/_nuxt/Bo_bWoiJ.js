@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{t as e}from"./xrvrZUQ7.js";var t=e({extractRegisterErrorMessage:()=>i}),n=`Помилка реєстрації`,r=e=>{if(typeof e!=`object`||!e||!(`data`in e))return!1;let{data:t}=e;return typeof t==`object`&&!!t&&`message`in t&&typeof t.message==`string`},i=e=>r(e)?e.data.message:e instanceof Error?e.message:n;export{t as n,i as t};
