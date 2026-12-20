@@ -7,11 +7,12 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     globals: true,
-    include: ['app/**/*.spec.ts', 'server/**/*.spec.ts'],
+    include: ['app/**/*.spec.ts', 'server/**/*.spec.ts', 'tests/unit/**/*.spec.ts'],
+    setupFiles: ['./tests/unit/setup.ts'],
     coverage: {
       reporter: ['text', 'lcov'],
-      include: ['app/**', 'server/**'],
-      exclude: ['server/api/auth/**'],
+      include: ['app/**', 'server/**', 'shared/**'],
+      exclude: ['server/api/auth/**', 'app/api/generated/**'],
     },
   },
   resolve: {
