@@ -211,7 +211,7 @@ They share a prefix, so `useQuiz.ts` invalidates the list with `exact: true`.
 Project skills live in `.claude/skills/`. Our own: `start-ticket`, `branch-creator`, `create-pr`,
 `fe-architect`, `scss-order`. Vendored (pinned in `skills-lock.json`, don't edit; override here
 instead): `vue`, `vite`, `pinia`, `antfu-simplify`, `antfu-review`, `antfu-repo-security`
-(antfu/skills). Also vendored, outside the lock: `playwright-cli`.
+(antfu/skills), `backend-patterns` (affaan-m/ECC). Also vendored, outside the lock: `playwright-cli`.
 
 **Precedence when skills disagree:** this file → user's global rules (code style) → our skills →
 vendored skills. Vendored examples are generic: use them for API knowledge, never for style or layout.
@@ -225,6 +225,7 @@ vendored skills. Vendored examples are generic: use them for API knowledge, neve
 | Any SCSS | `scss-order` | — |
 | Unit tests | Testing section below | — |
 | E2E tests, browser checks | `playwright-cli` | Run suites with `PLAYWRIGHT_HTML_OPEN=never npm run test:e2e` (not bare `npx playwright test`: the npm script/config sets the :3001 server and e2e DB). For manual checks open `http://localhost:3000` (`npm run dev`, needs Mongo) or use `npm run dev:mocks` (no Mongo). Generated test code must use `gotoHydrated`, `registerViaApi`, `helpers/attempts.ts` |
+| Server route, DB query | `backend-patterns` | Generic Express/Next.js examples: follow "How a request flows" and "Data" above (Nitro handlers, contract validation, `connectToDatabase`, `findOwnedAttempt`). No repository/service layers, Redis or job queues unless asked |
 | Build config | `vite` | No `vite.config.ts`: Vite options go under `vite:` in `nuxt.config.ts`; test config is `vitest.config.ts`. Nuxt ships Vite 8 (Rolldown), so its Vite 8 notes apply |
 | Shared state | `pinia` | Not installed yet. Server data stays in vue-query via `useQuiz.ts`; only add `@pinia/nuxt` + a store for real cross-route client state |
 | Simplify a diff | `antfu-simplify` (preferred over built-in `/simplify`) | Its "run checks" = `npm run typecheck` + `npm test` (no lint script). Keeps global style rules |
