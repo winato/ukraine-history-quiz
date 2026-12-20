@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{$ as e,H as t,K as n,tt as r,xt as i,z as a}from"#entry";import{t as o}from"./BmP83cE4.js";var s={class:`app-header`},c=Object.assign(o(n({__name:`AppHeader`,props:{maxWidth:{}},setup(n){let o=n;return(n,c)=>(e(),t(`header`,s,[a(`div`,{class:`app-header__inner`,style:i({maxWidth:o.maxWidth??`900px`})},[r(n.$slots,`left`,{},void 0,!0),r(n.$slots,`right`,{},void 0,!0)],4)]))}}),[[`__scopeId`,`data-v-603fd0d5`]]),{__name:`AppHeader`});export{c as t};
