@@ -43,4 +43,4 @@ Whenever the user asks to do work in a new branch, create it from the **latest `
 ## Rules
 
 - Base is ALWAYS `origin/main`, freshly fetched.
-- Do not push or open a PR unless the user asks.
+- Do not push or open a PR unless the user asks. If they asked for a PR too, finish the work and then use the `create-pr` skill.
