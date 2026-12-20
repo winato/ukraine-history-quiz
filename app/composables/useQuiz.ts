@@ -13,6 +13,7 @@ import {
   useStartTestAttempt as useStartTestAttemptMutation,
   useSubmitTest as useSubmitTestMutation,
 } from '~/api/generated/endpoints'
+import { HISTORY_STALE_TIME_MS, historyInfiniteQueryOptions, removeDeletedAttempt } from '~/composables/attempt-cache'
 import type { ErrorType } from '~/api/fetcher'
 import type { ErrorResponse, TestAttemptPage, TestAttemptSummary } from '~/api/generated/model'
 import type { GetMistakesSummaryQueryResult, GetTestAttemptQueryResult } from '~/api/generated/endpoints'
@@ -35,20 +36,12 @@ export const useCreateGuestSession = (): ReturnType<typeof useCreateGuestSession
 export const useSaveTestAnswer = (): ReturnType<typeof useSaveTestAnswerMutation<ApiError>> =>
   useSaveTestAnswerMutation<ApiError>()
 
-const flattenHistoryPages = ({ pages }: { readonly pages: ReadonlyArray<TestAttemptPage> }): Array<TestAttemptSummary> =>
-  pages.flatMap((page) => page.items)
-
 /** Completed attempts, newest first, loaded 10 at a time: call `fetchNextPage` to append the next 10. */
 export const useTestHistory = (): ReturnType<
   typeof useListTestAttemptsInfinite<Array<TestAttemptSummary>, ApiError>
 > =>
   useListTestAttemptsInfinite<Array<TestAttemptSummary>, ApiError>(undefined, {
-    query: {
-      staleTime: 30_000,
-      initialPageParam: undefined,
-      getNextPageParam: (lastPage: TestAttemptPage): string | undefined => lastPage.nextCursor ?? undefined,
-      select: flattenHistoryPages,
-    },
+    query: historyInfiniteQueryOptions<TestAttemptSummary, TestAttemptPage>(),
   })
 
 export const useTestAttemptDetail = (
@@ -64,7 +57,7 @@ export const useMistakesSummary = (
   isEnabled: MaybeRefOrGetter<boolean> = true,
 ): ReturnType<typeof useGetMistakesSummary<GetMistakesSummaryQueryResult, ApiError>> =>
   useGetMistakesSummary<GetMistakesSummaryQueryResult, ApiError>({
-    query: { staleTime: 30_000, enabled: (): boolean => toValue(isEnabled) },
+    query: { staleTime: HISTORY_STALE_TIME_MS, enabled: (): boolean => toValue(isEnabled) },
   })
 
 export const useSubmitTest = (): ReturnType<typeof useSubmitTestMutation<ApiError>> => {
@@ -88,17 +81,11 @@ export const useDeleteTestAttempt = (): ReturnType<typeof useDeleteTestAttemptMu
   return useDeleteTestAttemptMutation<ApiError>({
     mutation: {
       onSuccess: (_deleteResult: unknown, { id: attemptId }): void => {
-        queryClient.setQueryData(getListTestAttemptsInfiniteQueryKey(), (cachedHistory) =>
-          cachedHistory && {
-            ...cachedHistory,
-            pages: cachedHistory.pages.map((page) => ({
-              ...page,
-              items: page.items.filter((attempt) => attempt.id !== attemptId),
-            })),
-          },
-        )
-        queryClient.removeQueries({ queryKey: getGetTestAttemptQueryKey(attemptId), exact: true })
-        void queryClient.invalidateQueries({ queryKey: getListTestAttemptsInfiniteQueryKey(), exact: true })
+        removeDeletedAttempt(queryClient, {
+          historyQueryKey: getListTestAttemptsInfiniteQueryKey(),
+          detailQueryKey: getGetTestAttemptQueryKey(attemptId),
+          attemptId,
+        })
         // Mistakes are recomputed from the attempts that remain
         void queryClient.invalidateQueries({ queryKey: getGetMistakesSummaryQueryKey(), exact: true })
       },

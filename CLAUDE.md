@@ -49,13 +49,21 @@ app/
   api/fetcher.ts        orval mutator: runs requests through Nuxt $fetch, defines ErrorType
   api/generated/        GENERATED: model/ types, endpoints/<tag>/ request fns + hooks + *.msw.ts
   api/mocks/            MSW handler sets (contract + hand-written next-auth, quiz/exam start) and browser worker
-  composables/useQuiz.ts  the only place FE touches API hooks: caching policy + cache updates
+  composables/useQuiz.ts  the only place FE touches API hooks (with useExam.ts): caching policy + cache updates
+  composables/attempt-cache.ts  shared by useQuiz/useExam: `historyInfiniteQueryOptions`, `removeDeletedAttempt`,
+                        `HISTORY_STALE_TIME_MS`
   composables/useCountdown.ts  deadline-based countdown (recomputed from Date.now(), not decremented)
   composables/useQuizProgress.ts  /quiz/take client state: current question, picked options, answers for submit
   composables/useAttemptSubmit.ts  single submit path (manual, auto at 0:00, retry) with a same-tick guard;
-                        generic over the submit call, shared by /quiz/take and /exam/take
+                        generic over the submit call
+  composables/useTimedAttempt.ts  take-page lifecycle for quiz and exam: restore saved answers, countdown from
+                        `expiresAt - serverNow`, `isLocked`, auto-submit at 0:00, navigate to the result
+  composables/useQuizStart.ts  /quiz/take start: guest session + start + mode conflict as one `startState`
+                        (`loading | guestLimit | tooManyRequests | noMistakes | conflict | error | ready`)
   composables/useExam.ts  exam counterpart of useQuiz.ts: variants, start, autosave, history, detail, submit, delete
   composables/useExamProgress.ts  /exam/take client state: current task, answers, debounced per-task autosave
+  utils/api-error.ts    `isApiError(error, code)` / `getApiErrorCode`: the client branches on `data.code`, never on
+                        HTTP status (specs build errors with `buildApiError` from `tests/unit/api-error.ts`)
   utils/exam.ts         pure exam helpers: answer state, sections, letters, Ukrainian points plural
   pages/                file routes: / (landing), /login, /register, /dashboard (mode cards, signed-in home,
                         guests too), /quiz (quiz intro + history),

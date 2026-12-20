@@ -10,6 +10,7 @@ import QuizTimeUpNotice from '~/components/QuizTimeUpNotice/QuizTimeUpNotice.vue
 import QuizTimer from '~/components/QuizTimer/QuizTimer.vue'
 import QuizTrack from '~/components/QuizTrack/QuizTrack.vue'
 import QuizTakePage from './index.vue'
+import { buildApiError } from '~~/tests/unit/api-error'
 
 const QUESTIONS: Array<QuestionResponse> = [
   {
@@ -158,7 +159,7 @@ describe('QuizTakePage', () => {
       routeQuery.value = { mode: 'mistakes' }
       setQuestions(undefined)
       isError.value = true
-      startError.value = { status: 409 }
+      startError.value = buildApiError(409, 'ACTIVE_ATTEMPT_CONFLICT')
       isStartPending.value = false
     })
 
@@ -221,7 +222,7 @@ describe('QuizTakePage', () => {
       routeQuery.value = { mode: 'mistakes' }
       setQuestions(undefined)
       isError.value = true
-      startError.value = { status: 422 }
+      startError.value = buildApiError(422, 'NO_MISTAKES')
       const wrapper = mountPage()
 
       expect(wrapper.find('.quiz__notice-text').text()).toContain('Помилок немає')
@@ -258,8 +259,8 @@ describe('QuizTakePage', () => {
       expect(wrapper.find('.quiz__back').exists()).toBe(false)
     })
 
-    it('still starts the attempt when the session call answers 409', async () => {
-      mockCreateGuestSession.mockRejectedValue({ status: 409 })
+    it('still starts the attempt when the session call answers ALREADY_SIGNED_IN', async () => {
+      mockCreateGuestSession.mockRejectedValue(buildApiError(409, 'ALREADY_SIGNED_IN'))
       mountPage()
       await flushPromises()
 
@@ -281,7 +282,7 @@ describe('QuizTakePage', () => {
 
     it('tells a guest who already took the test to register on 403, with a state label in the header', async () => {
       isError.value = true
-      startError.value = { status: 403, data: { message: 'Зареєструйтесь, щоб продовжити' } }
+      startError.value = buildApiError(403, 'GUEST_LIMIT_REACHED', 'Зареєструйтесь, щоб продовжити')
       const wrapper = mountPage()
       await flushPromises()
 
@@ -294,9 +295,9 @@ describe('QuizTakePage', () => {
     })
 
     it('shows the too-many-attempts prompt with the server message when the session answers 429', async () => {
-      mockCreateGuestSession.mockRejectedValue({ status: 429 })
+      mockCreateGuestSession.mockRejectedValue(buildApiError(429, 'TOO_MANY_REQUESTS'))
       guestSessionIsError.value = true
-      guestSessionError.value = { status: 429, data: { message: 'Забагато запитів, спробуйте пізніше' } }
+      guestSessionError.value = buildApiError(429, 'TOO_MANY_REQUESTS', 'Забагато запитів, спробуйте пізніше')
       const wrapper = mountPage()
       await flushPromises()
 
@@ -306,9 +307,9 @@ describe('QuizTakePage', () => {
     })
 
     it('falls back to a default text when the 429 has no message', async () => {
-      mockCreateGuestSession.mockRejectedValue({ status: 429 })
+      mockCreateGuestSession.mockRejectedValue(buildApiError(429, 'TOO_MANY_REQUESTS'))
       guestSessionIsError.value = true
-      guestSessionError.value = { status: 429 }
+      guestSessionError.value = { status: 429, data: { statusCode: 429, data: { code: 'TOO_MANY_REQUESTS' } } }
       const wrapper = mountPage()
       await flushPromises()
 

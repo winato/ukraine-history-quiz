@@ -14,6 +14,7 @@ import ExamTaskStem from '~/components/ExamTaskStem/ExamTaskStem.vue'
 import QuizTimeUpNotice from '~/components/QuizTimeUpNotice/QuizTimeUpNotice.vue'
 import QuizTimer from '~/components/QuizTimer/QuizTimer.vue'
 import ExamTakePage from './index.vue'
+import { buildApiError } from '~~/tests/unit/api-error'
 
 const STEM = [{ kind: 'text' as const, text: 'Умова завдання' }]
 const TASKS: Array<ExamTask> = [
@@ -146,7 +147,7 @@ describe('/exam/take', () => {
   it('reports an unknown variant', async () => {
     const wrapper = mountPage()
     isStartError.value = true
-    startError.value = { status: 404 }
+    startError.value = buildApiError(404, 'EXAM_VARIANT_NOT_FOUND')
     await flushPromises()
     expect(wrapper.text()).toContain('Такого варіанта тесту немає.')
   })
@@ -237,7 +238,7 @@ describe('/exam/take', () => {
     const showConflict = async (): Promise<ReturnType<typeof mountPage>> => {
       const wrapper = mountPage()
       isStartError.value = true
-      startError.value = { status: 409 }
+      startError.value = buildApiError(409, 'ACTIVE_ATTEMPT_CONFLICT')
       examVariants.value = [
         { slug: 'nmt-2026-demo', title: 'НМТ 2026', year: 2026, taskCount: 30, maxPoints: 54, durationSeconds: 3600 },
         {
