@@ -11,8 +11,8 @@ import type { AppLogoTarget } from './AppLogo.types'
 
 const { status } = useAuth()
 
-// Signed-in users belong on /quiz; linking them to / would render the landing page before guest middleware redirects
-const logoTarget = computed<AppLogoTarget>(() => (status.value === 'authenticated' ? '/quiz' : '/'))
+// Signed-in users belong on /dashboard; linking them to / would render the landing page before guest middleware redirects
+const logoTarget = computed<AppLogoTarget>(() => (status.value === 'authenticated' ? '/dashboard' : '/'))
 </script>
 
 <style lang="scss" scoped>

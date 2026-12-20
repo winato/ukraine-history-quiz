@@ -57,7 +57,8 @@ app/
   composables/useExam.ts  exam counterpart of useQuiz.ts: variants, start, autosave, history, detail, submit, delete
   composables/useExamProgress.ts  /exam/take client state: current task, answers, debounced per-task autosave
   utils/exam.ts         pure exam helpers: answer state, sections, letters, Ukrainian points plural
-  pages/                file routes: / (landing), /login, /register, /quiz (history),
+  pages/                file routes: / (landing), /login, /register, /dashboard (mode cards, signed-in home,
+                        guests too), /quiz (quiz intro + history),
                         /quiz/take, /quiz/results/[id], /exam (variants + history), /exam/take?variant=,
                         /exam/results/[id]
   components/<Name>/    <Name>.vue + <Name>.types.ts + <Name>.spec.ts (fe-architect skill)

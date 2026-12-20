@@ -39,8 +39,8 @@ test.describe('accessibility', () => {
     await loginViaUi(page, credentials)
     // One finished attempt, so the score badge and the delete button are scanned, not just the empty state
     await submitAttemptViaApi(page.request)
-    await page.reload()
-    await expect(page.getByRole('heading', { name: 'Ваша історія тестів' })).toBeVisible()
+    await gotoHydrated(page, '/quiz')
+    await expect(page.getByRole('heading', { name: 'Ваші результати' })).toBeVisible()
     await expect(page.getByText('100%').first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Робота над помилками (0)' })).toBeDisabled()
     await expectNoAxeViolations(page)
@@ -51,9 +51,26 @@ test.describe('accessibility', () => {
     await loginViaUi(page, credentials)
     // The 100% attempt above covers the disabled mistakes button and its hint; this one the enabled link
     await submitAttemptWithMistakesViaApi(page.request, 2)
-    await page.reload()
+    await gotoHydrated(page, '/quiz')
     await expect(page.getByRole('link', { name: 'Робота над помилками (2)' })).toBeVisible()
     await expectNoAxeViolations(page)
+  })
+
+  test.describe('mode cards on /dashboard', () => {
+    test('with the mistakes card disabled has no WCAG violations', async ({ page }) => {
+      await loginViaUi(page, await registerViaApi(page.request))
+      await expect(page.getByRole('heading', { name: 'Як будемо тренуватися?' })).toBeVisible()
+      await expect(page.getByText("Тут з'являться питання, на які ви відповіли неправильно")).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
+    test('with mistakes to practise has no WCAG violations', async ({ page }) => {
+      await loginViaUi(page, await registerViaApi(page.request))
+      await submitAttemptWithMistakesViaApi(page.request, 2)
+      await page.reload()
+      await expect(page.getByText('Помилок: 2')).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
   })
 
   test('choice about an unfinished attempt of the other kind has no WCAG violations', async ({ page }) => {
@@ -119,6 +136,12 @@ test.describe('accessibility', () => {
   })
 
   test.describe('guest mode', () => {
+    test('mode cards for a guest have no WCAG violations', async ({ page }) => {
+      await gotoHydrated(page, '/dashboard')
+      await expect(page.getByRole('link', { name: 'Увійти' })).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
     test('landing shows the try-without-registration CTA and notice without violations', async ({ page }) => {
       await gotoHydrated(page, '/')
       await expect(page.getByRole('link', { name: 'Спробувати без реєстрації' })).toBeVisible()

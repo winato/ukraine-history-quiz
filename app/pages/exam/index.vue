@@ -4,7 +4,7 @@
 
     <AppHeader>
       <template #left>
-        <NuxtLink to="/quiz" class="exam-dashboard__back">← Мої тести</NuxtLink>
+        <NuxtLink to="/dashboard" class="exam-dashboard__back">← Режими</NuxtLink>
       </template>
       <template #right>
         <span class="exam-dashboard__header-label">Повний тест НМТ</span>

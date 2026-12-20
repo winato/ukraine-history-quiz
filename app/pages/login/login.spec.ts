@@ -68,7 +68,7 @@ describe('LoginPage', () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(true)
   })
 
-  it('redirects to /quiz on successful sign in', async () => {
+  it('redirects to /dashboard on successful sign in', async () => {
     mockSignIn.mockResolvedValue({ error: null })
     const wrapper = mountPage()
 
@@ -78,7 +78,7 @@ describe('LoginPage', () => {
     await wrapper.vm.$nextTick()
     await wrapper.vm.$nextTick()
 
-    expect(mockNavigateTo).toHaveBeenCalledWith('/quiz')
+    expect(mockNavigateTo).toHaveBeenCalledWith('/dashboard')
   })
 
   it('calls signIn with credentials and redirect disabled', async () => {
@@ -170,7 +170,7 @@ describe('LoginPage', () => {
       await fillAndSubmit(wrapper)
       await flushPromises()
 
-      expect(mockNavigateTo).toHaveBeenCalledWith('/quiz')
+      expect(mockNavigateTo).toHaveBeenCalledWith('/dashboard')
     },
   )
 })

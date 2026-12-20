@@ -27,7 +27,7 @@ test.describe('Login', () => {
     await expect(page).toHaveURL('/login')
   })
 
-  test('redirects to /quiz after successful login and shows the user email', async ({
+  test('redirects to /dashboard after successful login and shows the user email', async ({
     page,
     request,
   }) => {
@@ -38,7 +38,7 @@ test.describe('Login', () => {
     await expect(page.getByText(credentials.email)).toBeVisible()
   })
 
-  test('redirects an already authenticated user from /login to /quiz', async ({
+  test('redirects an already authenticated user from /login to /dashboard', async ({
     page,
     request,
   }) => {
@@ -47,6 +47,6 @@ test.describe('Login', () => {
 
     await page.goto('/login')
 
-    await expect(page).toHaveURL('/quiz')
+    await expect(page).toHaveURL('/dashboard')
   })
 })

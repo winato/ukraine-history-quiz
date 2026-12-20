@@ -1,54 +1,54 @@
 <template>
-  <div class="dashboard">
-    <div class="dashboard__bg" />
+  <div class="quiz-page">
+    <div class="quiz-page__bg" />
 
     <AppHeader>
       <template #left>
-        <AppLogo />
+        <NuxtLink to="/dashboard" class="quiz-page__back">← Режими</NuxtLink>
       </template>
       <template #right>
-        <div class="dashboard__user">
-          <span class="dashboard__email">{{ session?.user?.email }}</span>
-          <button class="dashboard__signout" @click="handleSignOut">Вийти</button>
-        </div>
+        <span class="quiz-page__header-label">Швидкий квіз</span>
       </template>
     </AppHeader>
 
-    <main class="dashboard__main">
-      <div class="dashboard__toolbar">
-        <h2 class="dashboard__section-title">Ваша історія тестів</h2>
-        <div class="dashboard__actions">
-          <MistakesPracticeButton
-            :mistake-count="mistakesSummary?.count"
-            :has-load-failed="hasMistakesSummaryFailed"
-          />
-          <NuxtLink to="/exam" class="dashboard__btn-secondary">Повний тест НМТ</NuxtLink>
-          <NuxtLink to="/quiz/take" class="dashboard__btn-primary">Швидкий квіз</NuxtLink>
-        </div>
+    <main class="quiz-page__main">
+      <h1 class="quiz-page__title">Швидкий квіз з історії України</h1>
+      <p class="quiz-page__intro">
+        10 випадкових питань з НМТ за 10 хвилин. Таймер не зупиняється: коли час вийде, квіз завершиться з
+        відповідями, які ви встигли дати.
+      </p>
+      <div class="quiz-page__actions">
+        <NuxtLink to="/quiz/take" class="quiz-page__btn-primary">Почати квіз</NuxtLink>
+        <MistakesPracticeButton
+          :mistake-count="mistakesSummary?.count"
+          :has-load-failed="hasMistakesSummaryFailed"
+        />
       </div>
 
-      <div v-if="isLoading" class="dashboard__skeletons">
-        <div v-for="skeletonIndex in 3" :key="skeletonIndex" class="dashboard__skeleton" />
+      <h2 class="quiz-page__section-title">Ваші результати</h2>
+
+      <div v-if="isLoading" class="quiz-page__skeletons">
+        <div v-for="skeletonIndex in 3" :key="skeletonIndex" class="quiz-page__skeleton" />
       </div>
 
-      <div v-else-if="hasHistoryLoadFailed" class="dashboard__error">
+      <div v-else-if="hasHistoryLoadFailed" class="quiz-page__error">
         Не вдалося завантажити історію. Спробуйте оновити сторінку.
       </div>
 
-      <div v-else-if="!testHistory || testHistory.length === 0" class="dashboard__empty">
-        <p class="dashboard__empty-title">Ще немає тестів</p>
-        <p class="dashboard__empty-hint">Пройдіть перший тест, щоб побачити результати тут.</p>
+      <div v-else-if="!testHistory || testHistory.length === 0" class="quiz-page__empty">
+        <p class="quiz-page__empty-title">Ще немає тестів</p>
+        <p class="quiz-page__empty-hint">Пройдіть перший тест, щоб побачити результати тут.</p>
       </div>
 
-      <div v-else class="dashboard__list">
-        <div v-for="attempt in testHistory" :key="attempt.id" class="dashboard__attempt-item">
-          <NuxtLink :to="`/quiz/results/${attempt.id}`" class="dashboard__attempt">
+      <div v-else class="quiz-page__list">
+        <div v-for="attempt in testHistory" :key="attempt.id" class="quiz-page__attempt-item">
+          <NuxtLink :to="`/quiz/results/${attempt.id}`" class="quiz-page__attempt">
             <div>
-              <p class="dashboard__attempt-score">
+              <p class="quiz-page__attempt-score">
                 {{ attempt.score }} / {{ attempt.totalQuestions }} правильно
               </p>
-              <p class="dashboard__attempt-meta">
-                <span class="dashboard__attempt-date">{{ formatDate(attempt.completedAt) }}</span>
+              <p class="quiz-page__attempt-meta">
+                <span class="quiz-page__attempt-date">{{ formatDate(attempt.completedAt) }}</span>
                 <AttemptModeBadge :mode="attempt.mode" />
                 <AttemptFinishInfo
                   :finish-reason="attempt.finishReason"
@@ -57,13 +57,13 @@
                 />
               </p>
             </div>
-            <span :class="['dashboard__badge', scoreColorClass(attempt.percentage)]">
+            <span :class="['quiz-page__badge', scoreColorClass(attempt.percentage)]">
               {{ attempt.percentage }}%
             </span>
           </NuxtLink>
           <button
             type="button"
-            class="dashboard__delete"
+            class="quiz-page__delete"
             :aria-label="`Видалити результат від ${formatDate(attempt.completedAt)}`"
             @click="openDeleteDialog(attempt)"
           >
@@ -98,7 +98,7 @@ import { useDeleteTestAttempt, useMistakesSummary, useTestHistory } from '~/comp
 import type { TestAttemptSummary } from '~/api/generated/model'
 import { formatDate, toScoreLevel } from '~/utils/quiz'
 
-definePageMeta({ middleware: 'auth', title: 'Мої результати' })
+definePageMeta({ middleware: 'auth', title: 'Швидкий квіз' })
 
 const {
   data: testHistory,
@@ -110,7 +110,6 @@ const {
   fetchNextPage,
 } = useTestHistory()
 const { data: mistakesSummary, isError: hasMistakesSummaryFailed } = useMistakesSummary()
-const { signOut, data: session } = useAuth()
 const { mutateAsync: deleteAttempt, isPending: isDeleting } = useDeleteTestAttempt()
 
 // A failed next page or background refetch also sets `isError`; the loaded attempts stay on screen then
@@ -151,48 +150,33 @@ const loadNextHistoryPage = async (): Promise<void> => {
   await fetchNextPage()
 }
 
-const handleSignOut = async (): Promise<void> => {
-  await signOut({ callbackUrl: '/login' })
-}
-
 const scoreColorClass = (percentage: number): string => `score--${toScoreLevel(percentage)}`
 </script>
 
 <style lang="scss" scoped>
-.dashboard {
+.quiz-page {
   @include page-shell;
 
   &__bg {
     @include page-glow;
   }
 
-  &__user {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-  }
-
-  &__email {
-    font-size: 0.85rem;
-    color: $color-text-secondary;
-  }
-
-  &__signout {
-    padding: 0.4rem 0.9rem;
-    font-family: $font-primary;
-    font-size: 0.85rem;
+  &__back {
+    font-size: 0.875rem;
     font-weight: 500;
-    color: $color-text-body;
-    background: $color-surface;
-    border: 1.5px solid $color-border;
-    border-radius: $radius-sm;
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
+    text-decoration: none;
+    color: $color-primary;
+    transition: opacity 0.15s;
 
     &:hover {
-      background: $color-surface-hover;
-      border-color: $color-border-dark;
+      opacity: 0.75;
     }
+  }
+
+  &__header-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: $color-text-secondary;
   }
 
   &__main {
@@ -202,25 +186,32 @@ const scoreColorClass = (percentage: number): string => `score--${toScoreLevel(p
     padding: 2.5rem 1.5rem;
   }
 
-  &__toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
+  &__title {
+    margin: 0 0 0.5rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: $color-text-primary;
+  }
+
+  &__intro {
+    max-width: 40rem;
+    margin: 0 0 1.25rem;
+    font-size: 0.95rem;
+    line-height: 1.6;
+    color: $color-text-body;
   }
 
   &__actions {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
     align-items: flex-start;
     gap: 0.75rem;
+    margin-bottom: 2.5rem;
   }
 
   &__section-title {
-    margin: 0;
+    margin: 0 0 1rem;
     font-size: 1.25rem;
     font-weight: 700;
     letter-spacing: -0.01em;
@@ -235,25 +226,6 @@ const scoreColorClass = (percentage: number): string => `score--${toScoreLevel(p
     text-decoration: none;
 
     @include button-primary;
-  }
-
-  &__btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.65rem 1.4rem;
-    font-family: $font-primary;
-    font-size: 0.9rem;
-    font-weight: 500;
-    text-decoration: none;
-    color: $color-primary;
-    background: $color-surface;
-    border: 1.5px solid $color-primary-border;
-    border-radius: $radius-md;
-    transition: background 0.15s;
-
-    &:hover {
-      background: $color-primary-subtle;
-    }
   }
 
   &__skeletons {

@@ -21,10 +21,10 @@ describe('guest middleware', () => {
     authStatus.value = 'unauthenticated'
   })
 
-  it('redirects an authenticated user to /quiz', () => {
+  it('redirects an authenticated user to /dashboard', () => {
     authStatus.value = 'authenticated'
-    expect(runGuestMiddleware()).toBe('redirect:/quiz')
-    expect(mockNavigateTo).toHaveBeenCalledWith('/quiz')
+    expect(runGuestMiddleware()).toBe('redirect:/dashboard')
+    expect(mockNavigateTo).toHaveBeenCalledWith('/dashboard')
   })
 
   it('lets an unauthenticated user through', () => {

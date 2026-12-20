@@ -7,14 +7,14 @@ describe('toSafeCallbackPath', () => {
   })
 
   it.each(['//evil.example', '/\\evil.example', 'https://evil.example', 'javascript:alert(1)', 'quiz', ''])(
-    'falls back to /quiz for %j',
+    'falls back to /dashboard for %j',
     (callbackUrl: string) => {
-      expect(toSafeCallbackPath(callbackUrl)).toBe('/quiz')
+      expect(toSafeCallbackPath(callbackUrl)).toBe('/dashboard')
     },
   )
 
-  it.each([undefined, null, 42, ['/quiz'], { path: '/quiz' }])('falls back to /quiz for non-string %j', (callbackUrl: unknown) => {
-    expect(toSafeCallbackPath(callbackUrl)).toBe('/quiz')
+  it.each([undefined, null, 42, ['/quiz'], { path: '/quiz' }])('falls back to /dashboard for non-string %j', (callbackUrl: unknown) => {
+    expect(toSafeCallbackPath(callbackUrl)).toBe('/dashboard')
   })
 })
 

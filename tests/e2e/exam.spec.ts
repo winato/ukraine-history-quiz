@@ -35,6 +35,8 @@ test('a full exam: one task of each type, resume after reload, submit with blank
   test.setTimeout(60_000)
   await loginViaUi(page, await registerViaApi(request))
   await page.getByRole('link', { name: 'Повний тест НМТ' }).click()
+  await expect(page).toHaveURL('/exam')
+  await expect(page.getByRole('link', { name: '← Режими' })).toHaveAttribute('href', '/dashboard')
   await page.getByRole('link', { name: 'Почати', exact: true }).first().click()
   // Variants are listed newest first, so the first card is 2026
   await expect(page).toHaveURL(new RegExp(`/exam/take\\?variant=${EXAM_VARIANT_2026}$`))

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { submitAttemptViaApi } from './helpers/attempts'
-import { loginViaUi, registerViaApi } from './helpers/auth'
+import { gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
 
 const openDeleteDialog = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: /^Видалити результат від/ }).click()
@@ -13,9 +13,9 @@ test('deletes an old result only after confirmation', async ({ page, request }) 
   await loginViaUi(page, credentials)
   // Shares the browser context's cookies, so the attempt is saved for the logged-in user
   const attemptId = await submitAttemptViaApi(page.request)
-  await page.reload()
+  await gotoHydrated(page, '/quiz')
 
-  const attemptRow = page.locator('.dashboard__attempt-item')
+  const attemptRow = page.locator('.quiz-page__attempt-item')
   await expect(attemptRow).toHaveCount(1)
 
   await test.step('cancel keeps the result', async () => {
