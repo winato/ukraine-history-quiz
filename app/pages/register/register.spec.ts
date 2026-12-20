@@ -31,11 +31,10 @@ describe('RegisterPage', () => {
 
   it('shows error when passwords do not match', async () => {
     const wrapper = mountPage()
-    const inputs = wrapper.findAll('input')
 
-    await inputs[0].setValue('test@example.com')
-    await inputs[1].setValue('password123')
-    await inputs[2].setValue('different456')
+    await wrapper.get('#email').setValue('test@example.com')
+    await wrapper.get('#password').setValue('password123')
+    await wrapper.get('#confirmPassword').setValue('different456')
     await wrapper.find('form').trigger('submit')
 
     expect(wrapper.find('[role="alert"]').text()).toBe('Паролі не співпадають')
@@ -48,11 +47,10 @@ describe('RegisterPage', () => {
 
   it('calls $fetch with correct payload on valid submission', async () => {
     const wrapper = mountPage()
-    const inputs = wrapper.findAll('input')
 
-    await inputs[0].setValue('test@example.com')
-    await inputs[1].setValue('password123')
-    await inputs[2].setValue('password123')
+    await wrapper.get('#email').setValue('test@example.com')
+    await wrapper.get('#password').setValue('password123')
+    await wrapper.get('#confirmPassword').setValue('password123')
     await wrapper.find('form').trigger('submit')
     await wrapper.vm.$nextTick()
 

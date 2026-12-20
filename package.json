@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "seed": "npx tsx server/scripts/seed.ts",
-    "questions": "npx tsx server/scripts/list-questions.ts"
+    "questions": "npx tsx server/scripts/list-questions.ts",
+    "typecheck": "nuxi typecheck"
   },
   "dependencies": {
     "@sidebase/nuxt-auth": "^0.9.4",
@@ -35,7 +36,8 @@
     "happy-dom": "^17.6.1",
     "sass": "^1.109.0",
     "tsx": "^4.23.16",
-    "typescript": "^7.1.2",
-    "vitest": "^3.2.4"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.4.3"
   }
 }

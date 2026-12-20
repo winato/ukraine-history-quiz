@@ -90,7 +90,7 @@
 import { useQuery } from '@tanstack/vue-query'
 import { useRoute } from 'vue-router'
 import { formatDate } from '~/utils/quiz'
-import type { TestAttemptDetail } from '~/server/api/tests/[id].get'
+import type { TestAttemptDetail } from '~~/server/api/tests/[id].get'
 
 definePageMeta({ middleware: 'auth' })
 

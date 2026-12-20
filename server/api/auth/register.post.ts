@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   const parsed = registerSchema.safeParse(body)
 
   if (!parsed.success) {
-    throw createError({ statusCode: 400, message: parsed.error.issues[0].message })
+    throw createError({ statusCode: 400, message: parsed.error.issues[0]?.message ?? 'Invalid request body' })
   }
 
   const { email, password } = parsed.data
