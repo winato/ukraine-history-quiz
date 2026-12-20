@@ -228,7 +228,7 @@ via `select`; `HistoryLoadMore` triggers `fetchNextPage` from an IntersectionObs
 ## Skills
 
 Project skills live in `.claude/skills/`. Our own: `start-ticket`, `branch-creator`, `create-pr`,
-`fe-architect`, `scss-order`. Vendored (pinned in `skills-lock.json`, don't edit; override here
+`fe-architect`, `scss-order`, `product-manager`. Vendored (pinned in `skills-lock.json`, don't edit; override here
 instead): `vue`, `vite`, `pinia`, `antfu-simplify`, `antfu-review`, `antfu-repo-security`
 (antfu/skills), `backend-patterns` (affaan-m/ECC). Also vendored, outside the lock: `playwright-cli`.
 
@@ -237,6 +237,7 @@ vendored skills. Vendored examples are generic: use them for API knowledge, neve
 
 | Task | Skill | Project overrides |
 | --- | --- | --- |
+| PRD, user stories, task backlog | `product-manager` | Write `prd.md` / `task-backlog.md` to `docs/plans/`. The stack is fixed (Stack section above): use it for PRD Section 6 instead of placeholders. Backend/frontend tasks follow the `be-dev` / `fe-dev` split |
 | Start a GitHub issue | `start-ticket` | — |
 | New branch | `branch-creator` | — |
 | Open a PR | `create-pr` | Attach `playwright-cli` screenshots (`gh pr create --attach`) only for visible UI changes |

@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "name": "product-manager",
+  "owner": "shining319",
+  "repo": "claude-code-single-person-workflow",
+  "path": "plugins/product-development-suite/skills/product-manager",
+  "branch": "master",
+  "sha": "52d17a0f8d699023103b44cda78550668d072655",
+  "source": "manual"
+}
