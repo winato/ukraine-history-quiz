@@ -39,35 +39,84 @@
       </div>
 
       <div v-else class="dashboard__list">
-        <NuxtLink
-          v-for="attempt in testHistory"
-          :key="attempt.id"
-          :to="`/quiz/results/${attempt.id}`"
-          class="dashboard__attempt"
-        >
-          <div>
-            <p class="dashboard__attempt-score">
-              {{ attempt.score }} / {{ attempt.totalQuestions }} правильно
-            </p>
-            <p class="dashboard__attempt-date">{{ formatDate(attempt.completedAt) }}</p>
-          </div>
-          <span :class="['dashboard__badge', scoreColorClass(attempt.percentage)]">
-            {{ attempt.percentage }}%
-          </span>
-        </NuxtLink>
+        <div v-for="attempt in testHistory" :key="attempt.id" class="dashboard__attempt-item">
+          <NuxtLink :to="`/quiz/results/${attempt.id}`" class="dashboard__attempt">
+            <div>
+              <p class="dashboard__attempt-score">
+                {{ attempt.score }} / {{ attempt.totalQuestions }} правильно
+              </p>
+              <p class="dashboard__attempt-date">{{ formatDate(attempt.completedAt) }}</p>
+            </div>
+            <span :class="['dashboard__badge', scoreColorClass(attempt.percentage)]">
+              {{ attempt.percentage }}%
+            </span>
+          </NuxtLink>
+          <button
+            type="button"
+            class="dashboard__delete"
+            :aria-label="`Видалити результат від ${formatDate(attempt.completedAt)}`"
+            @click="openDeleteDialog(attempt)"
+          >
+            Видалити
+          </button>
+        </div>
       </div>
     </main>
+
+    <ConfirmDialog
+      :is-open="attemptPendingDelete !== null"
+      title="Видалити результат?"
+      :message="deleteDialogMessage"
+      confirm-label="Видалити назавжди"
+      :is-pending="isDeleting"
+      :error-message="deleteErrorMessage"
+      @confirm="confirmDelete"
+      @cancel="closeDeleteDialog"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { useTestHistory } from '~/composables/useQuiz'
+import { computed, ref } from 'vue'
+import { useDeleteTestAttempt, useTestHistory } from '~/composables/useQuiz'
+import type { TestAttemptSummary } from '~/composables/useQuiz'
 import { formatDate } from '~/utils/quiz'
 
 definePageMeta({ middleware: 'auth' })
 
 const { data: testHistory, isLoading, isError } = useTestHistory()
 const { signOut, data: session } = useAuth()
+const { mutateAsync: deleteAttempt, isPending: isDeleting } = useDeleteTestAttempt()
+
+const attemptPendingDelete = ref<TestAttemptSummary | null>(null)
+const deleteErrorMessage = ref<string | undefined>(undefined)
+
+const deleteDialogMessage = computed((): string => {
+  const attempt = attemptPendingDelete.value
+  if (!attempt) return ''
+  return `Результат ${attempt.score} / ${attempt.totalQuestions} від ${formatDate(attempt.completedAt)} буде видалено назавжди. Цю дію неможливо скасувати.`
+})
+
+const openDeleteDialog = (attempt: TestAttemptSummary): void => {
+  deleteErrorMessage.value = undefined
+  attemptPendingDelete.value = attempt
+}
+
+const closeDeleteDialog = (): void => {
+  attemptPendingDelete.value = null
+}
+
+const confirmDelete = async (): Promise<void> => {
+  const attempt = attemptPendingDelete.value
+  if (!attempt) return
+
+  try {
+    await deleteAttempt(attempt.id)
+    closeDeleteDialog()
+  } catch {
+    deleteErrorMessage.value = 'Не вдалося видалити результат. Спробуйте ще раз.'
+  }
+}
 
 const handleSignOut = async (): Promise<void> => {
   await signOut({ callbackUrl: '/login' })
@@ -235,12 +284,11 @@ const scoreColorClass = (percentage: number): string => {
     gap: 0.75rem;
   }
 
-  &__attempt {
+  &__attempt-item {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 1.25rem 1.5rem;
-    text-decoration: none;
+    gap: 0.5rem;
+    padding-right: 1rem;
     background: #fff;
     border-radius: 0.875rem;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
@@ -249,6 +297,34 @@ const scoreColorClass = (percentage: number): string => {
     &:hover {
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.09);
       transform: translateY(-1px);
+    }
+  }
+
+  &__attempt {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.25rem 0.5rem 1.25rem 1.5rem;
+    text-decoration: none;
+  }
+
+  &__delete {
+    padding: 0.4rem 0.75rem;
+    font-family: 'Ubuntu', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #dc2626;
+    background: transparent;
+    border: 1.5px solid transparent;
+    border-radius: 0.5rem;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+
+    &:hover,
+    &:focus-visible {
+      background: #fef2f2;
+      border-color: #fecaca;
     }
   }
 
