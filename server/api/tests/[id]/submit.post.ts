@@ -81,6 +81,9 @@ export default defineEventHandler(async (event): Promise<SubmitTestResult> => {
   const questions = await loadIssuedQuestions(attempt.questionIds)
   assertOptionsInRange(questions, answers)
 
-  const completedAttempt = await completeAttempt({ attempt, questions, answers, finishReason: 'submitted', now })
+  // Inside the grace period the body still counts (it is the client's auto-submit at 0:00, delayed by the
+  // network), but the attempt ran out of time, so it is recorded as a timeout ending at its deadline
+  const finishReason = now > attempt.expiresAt ? 'timeout' : 'submitted'
+  const completedAttempt = await completeAttempt({ attempt, questions, answers, finishReason, now })
   return toSubmitTestResult(completedAttempt)
 })

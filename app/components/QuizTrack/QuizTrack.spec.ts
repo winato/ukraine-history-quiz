@@ -65,4 +65,13 @@ describe('QuizTrack', () => {
       undefined,
     ])
   })
+
+  it('disables every segment and emits nothing when disabled', async () => {
+    const wrapper = mountTrack({ isDisabled: true })
+    const segmentButtons = wrapper.findAll('button')
+    await segmentButtons[2]?.trigger('click')
+
+    expect(segmentButtons.every((segmentButton) => segmentButton.attributes('disabled') !== undefined)).toBe(true)
+    expect(wrapper.emitted('select')).toBeUndefined()
+  })
 })

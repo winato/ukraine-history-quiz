@@ -111,8 +111,17 @@ describe('POST /api/tests/:id/submit', () => {
     expect(storedAttempt?.answers.at(-1)).toMatchObject({ selectedOptionIndex: null, isCorrect: false })
   })
 
-  it('accepts a submit within the grace period', async () => {
-    const submitResult = await submit(insertActiveAttempt({ expiresAt: secondsFromNow(-4) }), answerEvery(0))
+  it('grades the body of a submit within the grace period as a timeout ending at the deadline', async () => {
+    const attempt = insertActiveAttempt({ expiresAt: secondsFromNow(-4) })
+
+    const submitResult = await submit(attempt, answerEvery(0))
+
+    expect(submitResult).toMatchObject({ score: 10, finishReason: 'timeout' })
+    expect(getFakeAttempts()[0]).toMatchObject({ completedAt: attempt.expiresAt })
+  })
+
+  it('records a submit exactly at the deadline as submitted', async () => {
+    const submitResult = await submit(insertActiveAttempt({ expiresAt: NOW }), answerEvery(0))
     expect(submitResult).toMatchObject({ score: 10, finishReason: 'submitted' })
   })
 

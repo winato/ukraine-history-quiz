@@ -2,6 +2,7 @@ export interface QuizTrackProps {
   readonly questionIds: ReadonlyArray<string>
   readonly answeredQuestionIds: ReadonlySet<string>
   readonly currentIndex: number
+  readonly isDisabled?: boolean
 }
 
 export type QuizTrackEmits = {

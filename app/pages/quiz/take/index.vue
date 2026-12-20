@@ -7,9 +7,12 @@
         <NuxtLink to="/quiz" class="quiz__back">← Назад</NuxtLink>
       </template>
       <template #right>
-        <span class="quiz__progress-label">
-          Питання {{ currentQuestionIndex + 1 }} із {{ questions?.length ?? '…' }}
-        </span>
+        <div class="quiz__status">
+          <span class="quiz__progress-label">
+            Питання {{ currentQuestionIndex + 1 }} із {{ questions?.length ?? '…' }}
+          </span>
+          <QuizTimer v-if="remainingSeconds !== null" :remaining-seconds="remainingSeconds" />
+        </div>
       </template>
     </AppHeader>
 
@@ -24,10 +27,22 @@
       </div>
 
       <div v-else-if="currentQuestion">
+        <div v-if="isExpired" class="quiz__time-up">
+          <p class="quiz__time-up-title">Час вийшов</p>
+          <p v-if="hasSubmitFailed" class="quiz__time-up-text">
+            Не вдалося відправити відповіді. Вони збережені, спробуйте ще раз.
+          </p>
+          <p v-else class="quiz__time-up-text">Відправляємо ваші відповіді…</p>
+          <button v-if="hasSubmitFailed" type="button" class="quiz__btn-retry" @click="handleRetrySubmit">
+            Спробувати знову
+          </button>
+        </div>
+
         <QuizTrack
           :question-ids="questionIds"
           :answered-question-ids="answeredQuestionIds"
           :current-index="currentQuestionIndex"
+          :is-disabled="isLocked"
           @select="handleQuestionSelect"
         />
 
@@ -46,6 +61,7 @@
               v-for="(option, optionIndex) in currentQuestion.options"
               :key="optionIndex"
               :class="['quiz__option', selectedAnswers[currentQuestion.id] === optionIndex ? 'quiz__option--selected' : '']"
+              :disabled="isLocked"
               @click="handleOptionSelect(currentQuestion.id, optionIndex)"
             >
               <span class="quiz__option-letter">{{ ['А', 'Б', 'В', 'Г'][optionIndex] }}</span>
@@ -56,8 +72,9 @@
           <div class="quiz__nav">
             <button
               v-if="currentQuestionIndex > 0"
+              :disabled="isLocked"
               class="quiz__btn-secondary"
-              @click="currentQuestionIndex -= 1"
+              @click="handlePrevious"
             >
               Назад
             </button>
@@ -65,7 +82,7 @@
 
             <button
               v-if="!isLastQuestion"
-              :disabled="!hasAnsweredCurrentQuestion"
+              :disabled="!hasAnsweredCurrentQuestion || isLocked"
               class="quiz__btn-primary"
               @click="handleNext"
             >
@@ -76,6 +93,7 @@
               <button
                 v-if="unansweredQuestionCount > 0"
                 type="button"
+                :disabled="isLocked"
                 class="quiz__unanswered-hint"
                 @click="handleUnansweredHintClick"
               >
@@ -83,15 +101,20 @@
               </button>
 
               <button
-                :disabled="!hasAnsweredAllQuestions || isSubmitting"
+                :disabled="!hasAnsweredAllQuestions || isLocked"
                 class="quiz__btn-submit"
                 @click="handleSubmit"
               >
-                <span v-if="isSubmitting">Відправляємо…</span>
+                <span v-if="isSubmitInProgress">Відправляємо…</span>
                 <span v-else>Завершити тест</span>
               </button>
             </div>
           </div>
+
+          <p v-if="hasSubmitFailed && !isExpired" class="quiz__submit-error" role="alert">
+            Не вдалося завершити тест.
+            <button type="button" class="quiz__btn-retry" @click="handleRetrySubmit">Спробувати знову</button>
+          </p>
         </div>
       </div>
     </main>
@@ -101,6 +124,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { useCountdown } from '~/composables/useCountdown'
 import { useSaveTestAnswer, useStartTestAttempt, useSubmitTest } from '~/composables/useQuiz'
 import type { AttemptAnswer, SavedAnswer, TestAttemptSession } from '~/api/generated/model'
 
@@ -111,6 +135,7 @@ const router = useRouter()
 const { mutate: startTestAttempt, data: attemptSession, isError } = useStartTestAttempt()
 const { mutate: saveTestAnswer } = useSaveTestAnswer()
 const { mutateAsync: submitTest, isPending: isSubmitting } = useSubmitTest()
+const { remainingSeconds, isExpired, start: startCountdown, stop: stopCountdown } = useCountdown()
 
 // Started on the client only: the server creates (or resumes) the attempt, so SSR must not trigger it
 onMounted(() => {
@@ -130,11 +155,19 @@ const toSelectedAnswers = (savedAnswers: ReadonlyArray<SavedAnswer>): Record<str
     {},
   )
 
-// A resumed attempt (after a reload) comes back with the answers saved so far
+// `expiresAt - serverNow` cancels out the device's clock offset. Counted from receipt, the client reaches
+// 0:00 one response latency after the server's deadline, never before it: the auto-submit then always lands
+// in the grace period and is recorded as a timeout, instead of racing the deadline
+const toCountdownMilliseconds = (session: TestAttemptSession): number =>
+  Date.parse(session.expiresAt) - Date.parse(session.serverNow)
+
+// A resumed attempt (after a reload) comes back with the answers saved so far and its remaining time
 watch(
   attemptSession,
   (session: TestAttemptSession | undefined): void => {
-    if (session) selectedAnswers.value = toSelectedAnswers(session.savedAnswers)
+    if (!session) return
+    selectedAnswers.value = toSelectedAnswers(session.savedAnswers)
+    startCountdown(toCountdownMilliseconds(session))
   },
   { immediate: true },
 )
@@ -164,7 +197,17 @@ const hasAnsweredAllQuestions = computed(
   (): boolean => questionIds.value.length > 0 && unansweredQuestionCount.value === 0,
 )
 
+// Set synchronously when a submit starts, unlike the mutation's `isPending`, so a manual submit and the
+// auto-submit at 0:00 in the same tick can't both go out
+const isSubmitRequestPending = ref(false)
+const hasSubmitted = ref(false)
+const hasSubmitFailed = ref(false)
+
+const isSubmitInProgress = computed((): boolean => isSubmitting.value || isSubmitRequestPending.value)
+const isLocked = computed((): boolean => isExpired.value || isSubmitInProgress.value || hasSubmitted.value)
+
 const handleOptionSelect = (questionId: string, optionIndex: number): void => {
+  if (isLocked.value) return
   selectedAnswers.value = { ...selectedAnswers.value, [questionId]: optionIndex }
   if (!attemptSession.value) return
   // Saved as the user answers, so a timed-out attempt is graded from them. A failed save is not retried:
@@ -185,6 +228,12 @@ const handleUnansweredHintClick = (): void => {
   }
 }
 
+const handlePrevious = (): void => {
+  if (currentQuestionIndex.value > 0) {
+    currentQuestionIndex.value -= 1
+  }
+}
+
 const handleNext = (): void => {
   if (!isLastQuestion.value) {
     currentQuestionIndex.value += 1
@@ -197,15 +246,44 @@ const toAttemptAnswer = (questionId: string): AttemptAnswer => ({
   selectedOptionIndex: selectedAnswers.value[questionId] ?? null,
 })
 
-const handleSubmit = async (): Promise<void> => {
-  if (!attemptSession.value || !hasAnsweredAllQuestions.value) return
+// One path for the manual submit, the auto-submit at 0:00 and retries. After the deadline the server
+// still answers with the graded result (`finishReason: 'timeout'`), so success always opens the results
+const submitAttempt = async (): Promise<void> => {
+  if (!attemptSession.value || isSubmitInProgress.value || hasSubmitted.value) return
 
-  const submitResult = await submitTest({
-    id: attemptSession.value.id,
-    data: { answers: questionIds.value.map(toAttemptAnswer) },
-  })
-  router.push(`/quiz/results/${submitResult.id}`)
+  isSubmitRequestPending.value = true
+  hasSubmitFailed.value = false
+  try {
+    const submitResult = await submitTest({
+      id: attemptSession.value.id,
+      data: { answers: questionIds.value.map(toAttemptAnswer) },
+    })
+    hasSubmitted.value = true
+    stopCountdown()
+    await router.push(`/quiz/results/${submitResult.id}`)
+  } catch (submitError: unknown) {
+    // The answers stay on the page (and the saved ones on the server); the user retries from the error.
+    // A navigation failure after a successful submit is not a submit error, so it is rethrown
+    if (hasSubmitted.value) throw submitError
+    hasSubmitFailed.value = true
+  } finally {
+    isSubmitRequestPending.value = false
+  }
 }
+
+// Only the timeout submits with gaps: a manual submit still needs every question answered
+const handleSubmit = async (): Promise<void> => {
+  if (!hasAnsweredAllQuestions.value || isExpired.value) return
+  await submitAttempt()
+}
+
+const handleRetrySubmit = async (): Promise<void> => {
+  await submitAttempt()
+}
+
+watch(isExpired, async (hasTimeRunOut: boolean): Promise<void> => {
+  if (hasTimeRunOut) await submitAttempt()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -233,6 +311,12 @@ const handleSubmit = async (): Promise<void> => {
     &:hover {
       opacity: 0.75;
     }
+  }
+
+  &__status {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
   }
 
   &__progress-label {
@@ -277,6 +361,60 @@ const handleSubmit = async (): Promise<void> => {
     background: #fef2f2;
     border: 1px solid #fecaca;
     border-radius: 0.875rem;
+  }
+
+  &__time-up {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    padding: 1rem 1.25rem;
+    text-align: center;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 0.875rem;
+  }
+
+  &__time-up-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #b91c1c;
+  }
+
+  &__time-up-text {
+    margin: 0;
+    font-size: 0.875rem;
+    color: #374151;
+  }
+
+  &__submit-error {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1rem 0 0;
+    font-size: 0.875rem;
+    color: #b91c1c;
+  }
+
+  &__btn-retry {
+    padding: 0.45rem 1rem;
+    font-family: 'Ubuntu', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #fff;
+    background: #b91c1c;
+    border: none;
+    border-radius: 0.6rem;
+    cursor: pointer;
+    transition: background 0.15s;
+
+    &:hover {
+      background: #991b1b;
+    }
   }
 
   &__card {
@@ -344,9 +482,13 @@ const handleSubmit = async (): Promise<void> => {
     cursor: pointer;
     transition: border-color 0.15s, background 0.15s, color 0.15s;
 
-    &:hover {
-      border-color: #93c5fd;
+    &:hover:not(:disabled) {
       background: #eff6ff;
+      border-color: #93c5fd;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
     }
 
     &--selected {
@@ -401,8 +543,12 @@ const handleSubmit = async (): Promise<void> => {
     border: none;
     cursor: pointer;
 
-    &:hover {
+    &:hover:not(:disabled) {
       opacity: 0.75;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
     }
   }
 
@@ -418,9 +564,14 @@ const handleSubmit = async (): Promise<void> => {
     cursor: pointer;
     transition: background 0.15s, border-color 0.15s;
 
-    &:hover {
+    &:hover:not(:disabled) {
       background: #f9fafb;
       border-color: #d1d5db;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
   }
 

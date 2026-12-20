@@ -11,6 +11,7 @@
       ]"
       :aria-label="segment.ariaLabel"
       :aria-current="segment.isActive ? 'step' : undefined"
+      :disabled="props.isDisabled"
       @click="emit('select', segment.questionIndex)"
     />
   </nav>
@@ -24,6 +25,7 @@ interface QuizTrackProps {
   readonly questionIds: ReadonlyArray<string>
   readonly answeredQuestionIds: ReadonlySet<string>
   readonly currentIndex: number
+  readonly isDisabled?: boolean
 }
 
 const props = defineProps<QuizTrackProps>()
@@ -78,12 +80,16 @@ const segments = computed((): Array<QuizTrackSegment> =>
       box-shadow: 0 0 0 2px #fff, 0 0 0 4px #93c5fd;
     }
 
-    &:hover::before {
+    &:hover:not(:disabled)::before {
       background: #93c5fd;
     }
 
-    &--answered:hover::before {
+    &--answered:hover:not(:disabled)::before {
       background: #1e40af;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
     }
 
     &:focus-visible {
