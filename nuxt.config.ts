@@ -5,6 +5,15 @@ export default defineNuxtConfig({
 
   modules: ['@sidebase/nuxt-auth'],
 
+  typescript: {
+    nodeTsConfig: {
+      include: ['../vitest.config.ts'],
+      compilerOptions: {
+        types: ['node'],
+      },
+    },
+  },
+
   css: ['~/assets/css/main.css'],
 
   app: {
