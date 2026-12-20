@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 import ConfirmDialog from '~/components/ConfirmDialog/ConfirmDialog.vue'
-import type { TestAttemptSummary } from '~/composables/useQuiz'
+import type { TestAttemptSummary } from '~/api/generated/model'
 
 const testHistory = ref<Array<TestAttemptSummary> | undefined>(undefined)
 const isLoading = ref(false)
@@ -171,7 +171,7 @@ describe('QuizDashboardPage', () => {
       const wrapper = await openDialogForFirstAttempt()
       await wrapper.find('.confirm-dialog__btn--danger').trigger('click')
       await flushPromises()
-      expect(mockDeleteAttempt).toHaveBeenCalledWith('attempt-high')
+      expect(mockDeleteAttempt).toHaveBeenCalledWith({ id: 'attempt-high' })
       expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
     })
 

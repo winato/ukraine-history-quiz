@@ -1,28 +1,26 @@
 import { mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
-import type { TestAttemptDetail } from '~~/server/api/tests/[id].get'
+import type { TestAttemptDetail } from '~/api/generated/model'
 import QuizResultsPage from './index.vue'
 
 const attemptDetail = ref<TestAttemptDetail | undefined>(undefined)
 const isLoading = ref(false)
 const isError = ref(false)
-const mockUseQuery = vi.fn()
-const mockFetch = vi.fn()
+const mockUseTestAttemptDetail = vi.fn()
 
 vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { id: 'attempt-123' } }),
 }))
 
-vi.mock('@tanstack/vue-query', () => ({
-  useQuery: (queryOptions: unknown) => {
-    mockUseQuery(queryOptions)
+vi.mock('~/composables/useQuiz', () => ({
+  useTestAttemptDetail: (attemptId: string) => {
+    mockUseTestAttemptDetail(attemptId)
     return { data: attemptDetail, isLoading, isError }
   },
 }))
 
 vi.stubGlobal('definePageMeta', vi.fn())
-vi.stubGlobal('$fetch', mockFetch)
 
 const buildAttemptDetail = (overrides: Partial<TestAttemptDetail> = {}): TestAttemptDetail => ({
   id: 'attempt-123',
@@ -67,14 +65,9 @@ describe('QuizResultsPage', () => {
     isError.value = false
   })
 
-  it('queries the attempt by route id', async () => {
-    mockFetch.mockResolvedValue(buildAttemptDetail())
+  it('queries the attempt by route id', () => {
     mountPage()
-    const [queryOptions] = mockUseQuery.mock.calls[0] as [{ queryKey: Array<string>; queryFn: () => Promise<unknown> }]
-    expect(queryOptions.queryKey).toEqual(['test-attempt', 'attempt-123'])
-
-    await queryOptions.queryFn()
-    expect(mockFetch).toHaveBeenCalledWith('/api/tests/attempt-123')
+    expect(mockUseTestAttemptDetail).toHaveBeenCalledWith('attempt-123')
   })
 
   it('renders skeletons while loading', () => {

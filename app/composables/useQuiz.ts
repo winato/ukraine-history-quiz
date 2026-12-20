@@ -1,101 +1,61 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/vue-query'
+import { useQueryClient } from '@tanstack/vue-query'
+import type { MaybeRefOrGetter } from 'vue'
+import {
+  getGetTestAttemptQueryKey,
+  getListTestAttemptsQueryKey,
+  useDeleteTestAttempt as useDeleteTestAttemptMutation,
+  useGetTestAttempt,
+  useListQuestions,
+  useListTestAttempts,
+  useSubmitTest as useSubmitTestMutation,
+} from '~/api/generated/endpoints'
+import type {
+  ListQuestionsQueryResult,
+  ListTestAttemptsQueryResult,
+  GetTestAttemptQueryResult,
+} from '~/api/generated/endpoints'
 
-export interface QuestionOption {
-  text: string
-}
+// Thin layer over the orval-generated hooks: it only adds caching policy and cache updates,
+// while request/response types come from the API contract
 
-export interface Question {
-  id: string
-  text: string
-  options: Array<QuestionOption>
-  category: string
-  difficulty: string
-}
+export const useQuizQuestions = (): ReturnType<typeof useListQuestions<ListQuestionsQueryResult>> =>
+  // Questions are refetched each time the user starts a new quiz
+  useListQuestions<ListQuestionsQueryResult>({ query: { staleTime: 0 } })
 
-export interface TestAttemptSummary {
-  id: string
-  score: number
-  totalQuestions: number
-  percentage: number
-  completedAt: string
-}
+export const useTestHistory = (): ReturnType<typeof useListTestAttempts<ListTestAttemptsQueryResult>> =>
+  useListTestAttempts<ListTestAttemptsQueryResult>({ query: { staleTime: 30_000 } })
 
-export interface SubmitAnswer {
-  questionId: string
-  selectedOptionIndex: number
-}
+export const useTestAttemptDetail = (
+  attemptId: MaybeRefOrGetter<string>,
+): ReturnType<typeof useGetTestAttempt<GetTestAttemptQueryResult>> =>
+  useGetTestAttempt<GetTestAttemptQueryResult>(attemptId)
 
-export interface SubmitTestPayload {
-  answers: Array<SubmitAnswer>
-}
-
-export interface SubmitTestResult {
-  id: string
-  score: number
-  totalQuestions: number
-  percentage: number
-}
-
-const fetchQuestions = async (): Promise<Array<Question>> => {
-  const fetchResponse = await $fetch<Array<Question>>('/api/questions')
-  return fetchResponse
-}
-
-const fetchTestHistory = async (): Promise<Array<TestAttemptSummary>> => {
-  const fetchResponse = await $fetch<Array<TestAttemptSummary>>('/api/tests')
-  return fetchResponse
-}
-
-const submitTest = async (payload: SubmitTestPayload): Promise<SubmitTestResult> => {
-  const submitResponse = await $fetch<SubmitTestResult>('/api/tests', {
-    method: 'POST',
-    body: payload,
-  })
-  return submitResponse
-}
-
-const deleteTestAttempt = async (attemptId: string): Promise<void> => {
-  await $fetch(`/api/tests/${attemptId}`, { method: 'DELETE' })
-}
-
-export const useQuizQuestions = () =>
-  useQuery({
-    queryKey: ['quiz-questions'],
-    queryFn: fetchQuestions,
-    // Questions are refetched each time the user starts a new quiz
-    staleTime: 0,
-  })
-
-export const useTestHistory = () =>
-  useQuery({
-    queryKey: ['test-history'],
-    queryFn: fetchTestHistory,
-    staleTime: 30_000,
-  })
-
-export const useSubmitTest = () => {
+export const useSubmitTest = (): ReturnType<typeof useSubmitTestMutation> => {
   const queryClient = useQueryClient()
 
-  return useMutation({
-    mutationFn: submitTest,
-    onSuccess: () => {
-      // Invalidate history so it re-fetches after a new attempt is saved
-      queryClient.invalidateQueries({ queryKey: ['test-history'] })
+  return useSubmitTestMutation({
+    mutation: {
+      onSuccess: (): void => {
+        // Invalidate history so it re-fetches after a new attempt is saved; not awaited so the
+        // mutation resolves right away. `exact` keeps cached attempt details (same key prefix) untouched
+        void queryClient.invalidateQueries({ queryKey: getListTestAttemptsQueryKey(), exact: true })
+      },
     },
   })
 }
 
-export const useDeleteTestAttempt = () => {
+export const useDeleteTestAttempt = (): ReturnType<typeof useDeleteTestAttemptMutation> => {
   const queryClient = useQueryClient()
 
-  return useMutation({
-    mutationFn: deleteTestAttempt,
-    onSuccess: (_unused: void, attemptId: string) => {
-      queryClient.setQueryData<Array<TestAttemptSummary>>(['test-history'], (cachedHistory) =>
-        cachedHistory?.filter((attempt) => attempt.id !== attemptId),
-      )
-      queryClient.removeQueries({ queryKey: ['test-attempt', attemptId] })
-      queryClient.invalidateQueries({ queryKey: ['test-history'] })
+  return useDeleteTestAttemptMutation({
+    mutation: {
+      onSuccess: (_deleteResult: void, { id: attemptId }): void => {
+        queryClient.setQueryData(getListTestAttemptsQueryKey(), (cachedHistory) =>
+          cachedHistory?.filter((attempt) => attempt.id !== attemptId),
+        )
+        queryClient.removeQueries({ queryKey: getGetTestAttemptQueryKey(attemptId), exact: true })
+        void queryClient.invalidateQueries({ queryKey: getListTestAttemptsQueryKey(), exact: true })
+      },
     },
   })
 }

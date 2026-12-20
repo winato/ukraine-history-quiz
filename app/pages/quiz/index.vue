@@ -79,7 +79,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useDeleteTestAttempt, useTestHistory } from '~/composables/useQuiz'
-import type { TestAttemptSummary } from '~/composables/useQuiz'
+import type { TestAttemptSummary } from '~/api/generated/model'
 import { formatDate } from '~/utils/quiz'
 
 definePageMeta({ middleware: 'auth' })
@@ -111,7 +111,7 @@ const confirmDelete = async (): Promise<void> => {
   if (!attempt) return
 
   try {
-    await deleteAttempt(attempt.id)
+    await deleteAttempt({ id: attempt.id })
     closeDeleteDialog()
   } catch {
     deleteErrorMessage.value = 'Не вдалося видалити результат. Спробуйте ще раз.'
