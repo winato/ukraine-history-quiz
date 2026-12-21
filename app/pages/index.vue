@@ -2,10 +2,14 @@
   <div class="landing">
     <div class="landing__bg" />
 
-    <header class="landing__header">
-      <AppLogo />
-      <ThemeSwitcher />
-    </header>
+    <AppHeader is-transparent>
+      <template #left>
+        <AppLogo />
+      </template>
+      <template #right>
+        <ThemeSwitcher />
+      </template>
+    </AppHeader>
 
     <main class="landing__main">
       <div class="landing__hero">
@@ -93,18 +97,6 @@ definePageMeta({ auth: false, middleware: 'guest' })
 
   &__bg {
     @include page-glow($bg-radial-blue-strong, $bg-radial-yellow-strong);
-  }
-
-  &__header {
-    position: relative;
-    // Above `main`, which would cover the open theme menu
-    z-index: 10;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-block: 1.5rem;
-
-    @include container;
   }
 
   &__main {

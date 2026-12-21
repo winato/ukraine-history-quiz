@@ -3,14 +3,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 
 import AppLogo from './AppLogo.vue'
+import type { AppLogoProps } from './AppLogo.types'
 
 const authStatus = ref('unauthenticated')
 
 vi.stubGlobal('useAuth', () => ({ status: authStatus }))
 
-const mountLogo = () =>
-  mount(AppLogo, {
-  })
+const mountLogo = (props: AppLogoProps = {}) => mount(AppLogo, { props })
 
 describe('AppLogo', () => {
   beforeEach(() => {
@@ -21,6 +20,13 @@ describe('AppLogo', () => {
     const wrapper = mountLogo()
     expect(wrapper.find('.app-logo__flag').text()).toBe('🇺🇦')
     expect(wrapper.find('.app-logo__brand').text()).toBe('Ukraine History Quiz')
+  })
+
+  it('keeps the brand name in the link when compact on phones', () => {
+    expect(mountLogo().classes()).not.toContain('app-logo--compact-on-phone')
+    const compactLogo = mountLogo({ isCompactOnPhone: true })
+    expect(compactLogo.classes()).toContain('app-logo--compact-on-phone')
+    expect(compactLogo.get('a').text()).toContain('Ukraine History Quiz')
   })
 
   it('links to / when unauthenticated', () => {

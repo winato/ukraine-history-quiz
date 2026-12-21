@@ -22,7 +22,8 @@ user's global rules, so it isn't repeated here. `app/api/generated/` is exempt f
 Styles are plain SCSS (no Tailwind). Fonts: `@nuxt/fonts` self-hosts Ubuntu (weights in `nuxt.config.ts`), no Google CDN.
 Base components: pages use `AppPage` (backdrop, header, `main` in the one 1080px `container`), buttons and button-like links
 use `AppButton` (`variant`, `size`, `to`, `isDisabled`), plus `RetryButton` and `OptionLetter`. The score card on both results pages is `AttemptResultSummary`. Don't restyle buttons or set
-container widths in pages. `tests/unit/setup.ts` registers these globally for specs.
+container widths in pages. Every header is `AppHeader` (the landing page's with `isTransparent`), `$header-height` high whatever is
+in it: its content stays on one line. `tests/unit/setup.ts` registers these globally for specs.
 
 **Theme** (light / dark): `app/assets/css/theme.css` holds every color, gradient and shadow as a custom property, light on `:root`
 and dark on `:root.dark`; `_variables.scss` has a Sass alias for each (`$color-surface: var(--color-surface)`), and components

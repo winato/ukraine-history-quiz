@@ -176,8 +176,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', handleOutsideP
     align-items: center;
     width: 2.25rem;
     height: 2.25rem;
-    // Taller than the header's text: the negative margin keeps the header as high as without the button
-    margin-block: -0.5rem;
     padding: 0;
     color: $color-text-body;
     background: transparent;
@@ -208,7 +206,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', handleOutsideP
 
   &__menu {
     position: absolute;
-    top: calc(100% + 0.75rem);
+    top: calc(100% + 0.25rem);
     right: 0;
     min-width: 11rem;
     padding: 0.4rem;

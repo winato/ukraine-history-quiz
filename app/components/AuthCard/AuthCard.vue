@@ -60,7 +60,7 @@ const submitButtonLabel = computed((): string => (props.isSubmitting ? props.pen
 
   &__theme {
     position: absolute;
-    top: 1rem;
+    top: 0.5rem;
     right: 1.5rem;
     z-index: 10;
   }

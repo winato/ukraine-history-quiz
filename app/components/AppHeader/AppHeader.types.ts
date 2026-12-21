@@ -3,4 +3,6 @@ export interface AppHeaderProps {
   readonly backTo?: string
   /** Text of the back link, without the arrow. */
   readonly backLabel?: string
+  /** No background and border, for a page with its own backdrop behind the header. */
+  readonly isTransparent?: boolean
 }

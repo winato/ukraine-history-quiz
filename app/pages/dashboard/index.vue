@@ -1,7 +1,7 @@
 <template>
   <AppPage>
     <template #header-left>
-      <AppLogo />
+      <AppLogo is-compact-on-phone />
     </template>
     <template #header-right>
       <AppButton v-if="isGuest" variant="neutral" size="sm" :to="loginLink">Увійти</AppButton>

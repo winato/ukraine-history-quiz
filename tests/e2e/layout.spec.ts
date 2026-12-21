@@ -1,8 +1,9 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
 import { saveAllAnswersViaApi, startAttemptViaApi, submitAttemptViaApi } from './helpers/attempts'
 import { gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
 import { EXAM_VARIANT_2026, submitExamAttemptViaApi } from './helpers/exams'
+import { test } from './helpers/guest'
 import { expectQuestion, QUESTIONS_PER_TEST } from './helpers/quiz'
 
 interface ContentEdges {
@@ -16,6 +17,9 @@ const VIEWPORTS = [
 ] as const
 
 const PHONE_WIDTHS: ReadonlyArray<number> = [320, 360, 375]
+
+const HEADER_WIDTHS: ReadonlyArray<number> = [1280, 768, 375, 320]
+const HEADER_HEIGHT = 64
 
 const CONTAINER_WIDTH = 1080
 const CONTAINER_PADDING = 24
@@ -39,10 +43,10 @@ const expectNoSidewaysScroll = async (page: Page): Promise<void> => {
   expect(overflowWidth).toBe(0)
 }
 
-const expectContainerEdges = async (page: Page, path: string, header: string, expectedEdges: ContentEdges): Promise<void> => {
+const expectContainerEdges = async (page: Page, path: string, expectedEdges: ContentEdges): Promise<void> => {
   await test.step(path, async () => {
     await gotoHydrated(page, path)
-    expect(await getContentEdges(page.locator(header))).toEqual(expectedEdges)
+    expect(await getContentEdges(page.locator('.app-header__inner'))).toEqual(expectedEdges)
     expect(await getContentEdges(page.locator('main'))).toEqual(expectedEdges)
     await expectNoSidewaysScroll(page)
   })
@@ -54,7 +58,7 @@ VIEWPORTS.forEach(({ name, width, height }) => {
     await page.setViewportSize({ width, height })
     const expectedEdges = toExpectedEdges(width)
 
-    await expectContainerEdges(page, '/', 'header', expectedEdges)
+    await expectContainerEdges(page, '/', expectedEdges)
 
     await loginViaUi(page, await registerViaApi(page.request))
     const attemptId = await submitAttemptViaApi(page.request)
@@ -70,9 +74,54 @@ VIEWPORTS.forEach(({ name, width, height }) => {
     ]
     await paths.reduce<Promise<void>>(async (previousPages, path) => {
       await previousPages
-      await expectContainerEdges(page, path, '.app-header__inner', expectedEdges)
+      await expectContainerEdges(page, path, expectedEdges)
     }, Promise.resolve())
   })
+})
+
+// Content that wraps or doesn't fit sticks out of the row; the fixed height alone would hide that
+const expectHeaderHeight = async (page: Page, path: string): Promise<void> => {
+  await gotoHydrated(page, path)
+  if (path.includes('/take')) await expect(page.getByRole('timer')).toBeVisible()
+  await HEADER_WIDTHS.reduce<Promise<void>>(async (previousWidths, width) => {
+    await previousWidths
+    await test.step(`${path} at ${width}px`, async () => {
+      await page.setViewportSize({ width, height: 800 })
+      const headerBox = await page.locator('.app-header').boundingBox()
+      expect(headerBox?.height).toBe(HEADER_HEIGHT)
+      const rowOverflow = await page.locator('.app-header__inner').evaluate((element) => ({
+        width: element.scrollWidth - element.clientWidth,
+        height: element.scrollHeight - element.clientHeight,
+      }))
+      expect(rowOverflow).toEqual({ width: 0, height: 0 })
+    })
+  }, Promise.resolve())
+}
+
+const expectHeaderHeights = (page: Page, paths: ReadonlyArray<string>): Promise<void> =>
+  paths.reduce<Promise<void>>(async (previousPages, path) => {
+    await previousPages
+    await expectHeaderHeight(page, path)
+  }, Promise.resolve())
+
+test('the header has the same height on every page for a guest', async ({ page }) => {
+  await expectHeaderHeights(page, ['/', '/dashboard', '/quiz/take'])
+})
+
+test('the header has the same height on every page for a signed-in user', async ({ page }) => {
+  test.setTimeout(60_000)
+  await loginViaUi(page, await registerViaApi(page.request))
+  const attemptId = await submitAttemptViaApi(page.request)
+  const examAttemptId = await submitExamAttemptViaApi(page.request)
+  await expectHeaderHeights(page, [
+    '/dashboard',
+    '/quiz',
+    '/quiz/take',
+    `/quiz/results/${attemptId}`,
+    '/exam',
+    `/exam/take?variant=${EXAM_VARIANT_2026}`,
+    `/exam/results/${examAttemptId}`,
+  ])
 })
 
 const LAST_QUESTION_CASES = [
@@ -145,7 +194,7 @@ test('take page headers fit the timer and the theme button on one line at 360px'
     const { left, right } = await getContentEdges(page.locator('.app-header__inner'))
     expect({ left, right }).toEqual(toExpectedEdges(360))
     const headerBox = await page.locator('.app-header').boundingBox()
-    expect(headerBox?.height).toBeLessThan(70)
+    expect(headerBox?.height).toBe(HEADER_HEIGHT)
     await expectNoSidewaysScroll(page)
   }
 
