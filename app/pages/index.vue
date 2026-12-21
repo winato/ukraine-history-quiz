@@ -37,15 +37,9 @@
         </div>
 
         <div class="landing__cta">
-          <NuxtLink to="/register" class="landing__btn landing__btn--primary">
-            Зареєструватись
-          </NuxtLink>
-          <NuxtLink to="/login" class="landing__btn landing__btn--secondary">
-            Увійти
-          </NuxtLink>
-          <NuxtLink to="/quiz/take" class="landing__btn landing__btn--ghost">
-            Спробувати без реєстрації
-          </NuxtLink>
+          <AppButton size="lg" to="/register">Зареєструватись</AppButton>
+          <AppButton variant="secondary" size="lg" to="/login">Увійти</AppButton>
+          <AppButton variant="neutral" size="lg" to="/quiz/take">Спробувати без реєстрації</AppButton>
         </div>
         <p class="landing__notice">
           Без реєстрації ми не збираємо особистих даних; результат зберігається 7 днів.
@@ -60,20 +54,20 @@
           </p>
           <div class="landing__preview-options">
             <div class="landing__preview-option landing__preview-option--correct">
-              <span class="landing__preview-letter">А</span>
+              <OptionLetter letter="А" size="sm" state="correct" />
               <span>Обмеження вживання української мови</span>
               <span class="landing__preview-check">✓</span>
             </div>
             <div class="landing__preview-option">
-              <span class="landing__preview-letter">Б</span>
+              <OptionLetter letter="Б" size="sm" />
               <span>Запровадження загальної військової повинності</span>
             </div>
             <div class="landing__preview-option">
-              <span class="landing__preview-letter">В</span>
+              <OptionLetter letter="В" size="sm" />
               <span>Скасування кріпацтва на Правобережній Україні</span>
             </div>
             <div class="landing__preview-option">
-              <span class="landing__preview-letter">Г</span>
+              <OptionLetter letter="Г" size="sm" />
               <span>Введення земського самоврядування в Україні</span>
             </div>
           </div>
@@ -102,9 +96,9 @@ definePageMeta({ auth: false, middleware: 'guest' })
     position: relative;
     display: flex;
     align-items: center;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 1.5rem 2rem;
+    padding-block: 1.5rem;
+
+    @include container;
   }
 
   &__main {
@@ -113,14 +107,14 @@ definePageMeta({ auth: false, middleware: 'guest' })
     align-items: center;
     gap: 4rem;
     grid-template-columns: 1fr 1fr;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 3rem 2rem 5rem;
+    padding-block: 3rem 5rem;
+
+    @include container;
 
     @media (max-width: 900px) {
       gap: 3rem;
       grid-template-columns: 1fr;
-      padding: 2rem 1.5rem 4rem;
+      padding-block: 2rem 4rem;
     }
   }
 
@@ -192,56 +186,6 @@ definePageMeta({ auth: false, middleware: 'guest' })
     margin-top: 0.5rem;
   }
 
-  &__btn {
-    display: inline-flex;
-    justify-content: center;
-    align-items: center;
-    padding: 0.75rem 2rem;
-    font-family: $font-primary;
-    font-size: 0.95rem;
-    font-weight: 500;
-    text-decoration: none;
-    border-radius: $radius-md;
-    cursor: pointer;
-    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
-
-    &--primary {
-      color: $color-surface;
-      background: $color-primary;
-      box-shadow: 0 4px 14px rgba(29, 78, 216, 0.35);
-
-      &:hover {
-        background: $color-primary-dark;
-        box-shadow: 0 6px 20px rgba(29, 78, 216, 0.45);
-        transform: translateY(-1px);
-      }
-    }
-
-    &--ghost {
-      color: $color-text-body;
-      background: transparent;
-      border: 1.5px solid $color-border-dark;
-
-      &:hover {
-        background: $color-surface;
-        transform: translateY(-1px);
-      }
-    }
-
-    &--secondary {
-      color: $color-primary;
-      background: $color-surface;
-      border: 1.5px solid $color-primary-border;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-
-      &:hover {
-        background: $color-primary-subtle;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        transform: translateY(-1px);
-      }
-    }
-  }
-
   &__notice {
     max-width: 480px;
     margin: -0.5rem 0 0;
@@ -308,26 +252,7 @@ definePageMeta({ auth: false, middleware: 'guest' })
       color: $color-success-dark;
       background: $color-success-bg;
       border-color: #86efac;
-
-      .landing__preview-letter {
-        color: $color-success-dark;
-        background: $color-success-border;
-      }
     }
-  }
-
-  &__preview-letter {
-    display: flex;
-    flex-shrink: 0;
-    justify-content: center;
-    align-items: center;
-    width: 1.4rem;
-    height: 1.4rem;
-    font-size: 0.72rem;
-    font-weight: 700;
-    color: $color-text-body;
-    background: $color-border;
-    border-radius: 50%;
   }
 
   &__preview-check {

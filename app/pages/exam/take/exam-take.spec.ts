@@ -197,7 +197,7 @@ describe('/exam/take', () => {
     expect(wrapper.find('[role="alertdialog"]').text()).toContain('Без повної відповіді: 2, 21.')
     expect(mockSubmitExamAttempt).not.toHaveBeenCalled()
 
-    await wrapper.get('.confirm-dialog__btn--danger').trigger('click')
+    await wrapper.get('.confirm-dialog__confirm').trigger('click')
     await flushPromises()
 
     expect(mockSaveExamAnswer).toHaveBeenCalledWith({ id: ATTEMPT_ID, data: { taskNumber: 1, type: 'single', optionIndex: 0 } })

@@ -1,7 +1,16 @@
 import { faker } from '@faker-js/faker'
+import { config } from '@vue/test-utils'
 import { ofetch } from 'ofetch'
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
+import AppButton from '~/components/AppButton/AppButton.vue'
+import AppHeader from '~/components/AppHeader/AppHeader.vue'
+import AppPage from '~/components/AppPage/AppPage.vue'
+import OptionLetter from '~/components/OptionLetter/OptionLetter.vue'
+import RetryButton from '~/components/RetryButton/RetryButton.vue'
 import { mockApiServer } from './msw/server'
+
+// Nuxt auto-imports components; the base ones are used nearly everywhere, so specs don't have to register them
+config.global.components = { AppButton, AppHeader, AppPage, OptionLetter, RetryButton }
 
 // Nuxt provides `$fetch` globally at runtime; here a real ofetch instance stands in for it so
 // requests from the generated API client go through the network layer that MSW intercepts.

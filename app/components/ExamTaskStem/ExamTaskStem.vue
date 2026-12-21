@@ -21,6 +21,7 @@ const props = defineProps<ExamTaskStemProps>()
   gap: 0.85rem;
 
   &__text {
+    max-width: $reading-max-width;
     margin: 0;
     font-size: 1rem;
     font-weight: 500;
@@ -30,6 +31,7 @@ const props = defineProps<ExamTaskStemProps>()
   }
 
   &__quote {
+    max-width: $reading-max-width;
     margin: 0;
     padding: 0.75rem 1rem;
     font-size: 0.9rem;

@@ -153,18 +153,15 @@ const slotsView = computed((): ReviewSlotsView | null => {
   }
 
   &--full &__points {
-    color: $color-success-text;
-    background: $color-success-bg;
+    @include tone(success);
   }
 
   &--partial &__points {
-    color: $color-warning-text;
-    background: $color-warning-bg;
+    @include tone(warning);
   }
 
   &--none &__points {
-    color: $color-error-text;
-    background: $color-error-bg;
+    @include tone(error);
   }
 
   &__options {

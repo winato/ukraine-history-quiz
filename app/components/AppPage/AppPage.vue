@@ -1,0 +1,56 @@
+<template>
+  <div class="app-page">
+    <div class="app-page__bg" />
+
+    <AppHeader :back-to="props.backTo" :back-label="props.backLabel">
+      <template v-if="$slots['header-left']" #left>
+        <slot name="header-left" />
+      </template>
+      <template #right>
+        <div class="app-page__header-right">
+          <span v-if="props.headerLabel" class="app-page__header-label">{{ props.headerLabel }}</span>
+          <slot name="header-right" />
+        </div>
+      </template>
+    </AppHeader>
+
+    <main class="app-page__main">
+      <slot />
+    </main>
+  </div>
+</template>
+
+<script setup lang="ts">
+import type { AppPageProps } from './AppPage.types'
+
+const props = defineProps<AppPageProps>()
+</script>
+
+<style lang="scss" scoped>
+.app-page {
+  @include page-shell;
+
+  &__bg {
+    @include page-glow;
+  }
+
+  &__header-right {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  &__header-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: $color-text-secondary;
+  }
+
+  &__main {
+    position: relative;
+    padding-block: 2rem;
+
+    @include container;
+  }
+}
+</style>

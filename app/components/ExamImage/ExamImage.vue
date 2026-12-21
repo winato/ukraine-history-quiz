@@ -64,8 +64,7 @@ watch(isZoomed, async (isOpen: boolean): Promise<void> => {
   }
 
   &:focus-visible {
-    outline: 2px solid $color-primary;
-    outline-offset: 2px;
+    @include focus-ring;
   }
 
   &__img {

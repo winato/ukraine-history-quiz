@@ -101,7 +101,7 @@ describe('/exam', () => {
     await wrapper.get('.attempt-history-list__delete').trigger('click')
     expect(wrapper.find('[role="alertdialog"]').text()).toContain('Результат 38 / 54')
 
-    await wrapper.get('.confirm-dialog__btn--danger').trigger('click')
+    await wrapper.get('.confirm-dialog__confirm').trigger('click')
     await flushPromises()
 
     expect(mockDeleteAttempt).toHaveBeenCalledWith({ id: 'exam-attempt-1' })
@@ -112,7 +112,7 @@ describe('/exam', () => {
     mockDeleteAttempt.mockRejectedValue(new Error('Network'))
     const wrapper = mountPage()
     await wrapper.get('.attempt-history-list__delete').trigger('click')
-    await wrapper.get('.confirm-dialog__btn--danger').trigger('click')
+    await wrapper.get('.confirm-dialog__confirm').trigger('click')
     await flushPromises()
     expect(wrapper.find('[role="alert"]').text()).toContain('Не вдалося видалити результат')
   })

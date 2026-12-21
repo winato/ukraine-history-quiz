@@ -3,9 +3,9 @@
     <h3 :id="titleId" class="exam-variant-card__title">{{ props.variant.title }}</h3>
     <p class="exam-variant-card__meta">{{ metaText }}</p>
     <p class="exam-variant-card__status">{{ statusText }}</p>
-    <NuxtLink :to="takePath" class="exam-variant-card__action" :aria-describedby="titleId">
+    <AppButton :to="takePath" class="exam-variant-card__action" :aria-describedby="titleId">
       {{ isActive ? 'Продовжити' : 'Почати' }}
-    </NuxtLink>
+    </AppButton>
   </article>
 </template>
 
@@ -70,14 +70,8 @@ const statusText = computed((): string => {
   }
 
   &__action {
-    display: inline-flex;
     align-self: flex-start;
     margin-top: auto;
-    padding: 0.55rem 1.2rem;
-    font-size: 0.875rem;
-    text-decoration: none;
-
-    @include button-primary;
   }
 }
 </style>

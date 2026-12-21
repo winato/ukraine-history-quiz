@@ -16,10 +16,13 @@ user's global rules, so it isn't repeated here. `app/api/generated/` is exempt f
 | API contract | Zod 4 → zod-openapi → `openapi/openapi.json` → orval |
 | Backend | Nitro routes in `server/api/`, MongoDB via Mongoose 8 |
 | Auth | `@sidebase/nuxt-auth` (authjs provider) + next-auth credentials, JWT sessions |
-| Styles | Scoped SCSS per component; tokens in `app/assets/scss/_variables.scss` and mixins (`page-shell`, `page-glow`, `button-primary`, `button-danger`, `alert-error`, `load-error`, `skeleton`, `skeleton-block`, `skeleton-stack`, `header-label`, `header-status`) in `_mixins.scss`, both auto-injected. Use tokens, not hex literals |
+| Styles | Scoped SCSS per component; tokens in `app/assets/scss/_variables.scss` and mixins (`page-shell`, `page-glow`, `container`, `button-base`, `button-primary`, `focus-ring`, `visually-hidden`, `tone`, `option-tile`, `option-tile-selected`, `alert-error`, `load-error`, `skeleton`, `skeleton-block`, `skeleton-stack`) in `_mixins.scss`, both auto-injected. Use tokens, not hex literals |
 | Tests | Vitest 5 + Vue Test Utils + happy-dom, MSW 3; Playwright for e2e |
 
 Styles are plain SCSS (no Tailwind). Fonts: `@nuxt/fonts` self-hosts Ubuntu (weights in `nuxt.config.ts`), no Google CDN.
+Base components: pages use `AppPage` (backdrop, header, `main` in the one 1080px `container`), buttons and button-like links
+use `AppButton` (`variant`, `size`, `to`, `isDisabled`), plus `RetryButton` and `OptionLetter`. Don't restyle buttons or set
+container widths in pages. `tests/unit/setup.ts` registers these globally for specs.
 Use the `-text` shades (`$color-success-text`, …) for small text on tinted backgrounds: base shades fail WCAG AA.
 
 ## Commands

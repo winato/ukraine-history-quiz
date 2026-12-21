@@ -4,14 +4,12 @@
       <div v-for="skeletonIndex in 2" :key="skeletonIndex" class="history-load-more__skeleton" />
     </div>
     <p class="history-load-more__status" role="status">{{ statusMessage }}</p>
-    <button
+    <RetryButton
       v-if="props.hasFetchFailed"
-      type="button"
+      variant="primary"
       class="history-load-more__retry"
       @click="emit('loadMore')"
-    >
-      Спробувати знову
-    </button>
+    />
     <div v-else-if="props.hasNextPage" ref="sentinel" class="history-load-more__sentinel" />
   </div>
 </template>
@@ -67,13 +65,6 @@ const statusMessage = computed((): string => {
     margin: 0;
     font-size: 0.875rem;
     color: $color-text-secondary;
-  }
-
-  &__retry {
-    padding: 0.45rem 1rem;
-    font-size: 0.85rem;
-
-    @include button-primary;
   }
 
   &__sentinel {

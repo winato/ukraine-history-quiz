@@ -172,7 +172,7 @@ describe('QuizTakePage', () => {
       const wrapper = mountPage()
       expect(wrapper.find('.active-attempt-choice h2').text()).toBe('У вас є незавершений тест')
       expect(wrapper.find('.quiz__error').exists()).toBe(false)
-      expect(wrapper.find('.quiz__progress-label').text()).toBe('Незавершений тест')
+      expect(wrapper.find('.app-page__header-label').text()).toBe('Незавершений тест')
     })
 
     it('resumes the active attempt without a mode and updates the URL to its mode', async () => {
@@ -215,7 +215,7 @@ describe('QuizTakePage', () => {
     it('labels the header from the session mode', () => {
       attemptSession.value = { ...buildAttemptSession(QUESTIONS), mode: 'mistakes' }
       const wrapper = mountPage()
-      expect(wrapper.find('.quiz__progress-label').text()).toBe(`Помилки · Питання 1 із ${QUESTIONS.length}`)
+      expect(wrapper.find('.app-page__header-label').text()).toBe(`Помилки · Питання 1 із ${QUESTIONS.length}`)
     })
 
     it('explains a 422 (no mistakes left) and links back to the dashboard', () => {
@@ -277,7 +277,7 @@ describe('QuizTakePage', () => {
       expect(mockStartTestAttempt).not.toHaveBeenCalled()
       expect(wrapper.find('.quiz__error').exists()).toBe(true)
       expect(wrapper.find('.guest-prompt').exists()).toBe(false)
-      expect(wrapper.find('.quiz__progress-label').text()).toBe('Тест недоступний')
+      expect(wrapper.find('.app-page__header-label').text()).toBe('Тест недоступний')
     })
 
     it('tells a guest who already took the test to register on 403, with a state label in the header', async () => {
@@ -290,7 +290,7 @@ describe('QuizTakePage', () => {
       expect(wrapper.find('.guest-prompt__text').text()).toBe(
         'Без реєстрації тест можна пройти лише один раз. Зареєструйтесь або увійдіть, щоб проходити тести далі й бачити свій прогрес.',
       )
-      expect(wrapper.find('.quiz__progress-label').text()).toBe('Пробний тест')
+      expect(wrapper.find('.app-page__header-label').text()).toBe('Пробний тест')
       expect(wrapper.find('.quiz__error').exists()).toBe(false)
     })
 
@@ -357,12 +357,12 @@ describe('QuizTakePage', () => {
   it('shows a loading label instead of a question number while questions are unknown', () => {
     setQuestions(undefined)
     const wrapper = mountPage()
-    expect(wrapper.find('.quiz__progress-label').text()).toBe('Завантаження…')
+    expect(wrapper.find('.app-page__header-label').text()).toBe('Завантаження…')
   })
 
   it('renders the progress label', () => {
     const wrapper = mountPage()
-    expect(wrapper.find('.quiz__progress-label').text()).toBe('Питання 1 із 2')
+    expect(wrapper.find('.app-page__header-label').text()).toBe('Питання 1 із 2')
   })
 
   it('renders the first question with its meta', () => {
@@ -374,7 +374,7 @@ describe('QuizTakePage', () => {
 
   it('renders four answer options with Ukrainian letters', () => {
     const wrapper = mountPage()
-    const optionLetters = wrapper.findAll('.quiz-question-card__option-letter').map((letter) => letter.text())
+    const optionLetters = wrapper.findAll('.option-letter').map((letter) => letter.text())
     expect(optionLetters).toEqual(['А', 'Б', 'В', 'Г'])
   })
 
@@ -400,7 +400,7 @@ describe('QuizTakePage', () => {
     await clickTrackSegment(wrapper, 1)
 
     expect(wrapper.find('.quiz-question-card__question').text()).toBe('Яка столиця України?')
-    expect(wrapper.find('.quiz__progress-label').text()).toBe('Питання 2 із 2')
+    expect(wrapper.find('.app-page__header-label').text()).toBe('Питання 2 із 2')
     expect(wrapper.findAll('.quiz-track__segment')[1]?.classes()).toContain('quiz-track__segment--active')
   })
 
@@ -508,7 +508,7 @@ describe('QuizTakePage', () => {
     await selectOptionAndAdvance(wrapper, 1)
 
     expect(wrapper.find('.quiz-question-card__question').text()).toBe('Яка столиця України?')
-    expect(wrapper.find('.quiz__progress-label').text()).toBe('Питання 2 із 2')
+    expect(wrapper.find('.app-page__header-label').text()).toBe('Питання 2 із 2')
     expect(wrapper.findAll('.quiz-track__segment')[0]?.classes()).toContain('quiz-track__segment--answered')
   })
 

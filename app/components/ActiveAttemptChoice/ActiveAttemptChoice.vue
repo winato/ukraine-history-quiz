@@ -5,22 +5,10 @@
       Продовжте його або завершіть: збережені відповіді буде зараховано, а питання без відповіді — ні.
     </p>
     <div class="active-attempt-choice__actions">
-      <button
-        type="button"
-        class="active-attempt-choice__btn-primary"
-        :disabled="isPending"
-        @click="emit('continueActive')"
-      >
-        Продовжити незавершений
-      </button>
-      <button
-        type="button"
-        class="active-attempt-choice__btn-secondary"
-        :disabled="isPending"
-        @click="emit('finishActive')"
-      >
+      <AppButton :is-disabled="props.isPending" @click="emit('continueActive')">Продовжити незавершений</AppButton>
+      <AppButton variant="secondary" :is-disabled="props.isPending" @click="emit('finishActive')">
         Завершити й почати новий
-      </button>
+      </AppButton>
     </div>
   </section>
 </template>
@@ -61,35 +49,6 @@ const titleId = useId()
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.75rem;
-  }
-
-  &__btn-primary {
-    padding: 0.65rem 1.4rem;
-    font-size: 0.9rem;
-
-    @include button-primary;
-  }
-
-  &__btn-secondary {
-    padding: 0.65rem 1.4rem;
-    font-family: $font-primary;
-    font-size: 0.9rem;
-    font-weight: 500;
-    color: $color-primary;
-    background: $color-surface;
-    border: 1.5px solid $color-primary-border;
-    border-radius: $radius-md;
-    cursor: pointer;
-    transition: background 0.15s;
-
-    &:hover:not(:disabled) {
-      background: $color-primary-subtle;
-    }
-
-    &:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
   }
 }
 </style>

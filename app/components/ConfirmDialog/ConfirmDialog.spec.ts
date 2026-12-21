@@ -27,19 +27,19 @@ describe('ConfirmDialog', () => {
     expect(wrapper.find('[role="alertdialog"]').exists()).toBe(true)
     expect(wrapper.find('.confirm-dialog__title').text()).toBe('Видалити результат?')
     expect(wrapper.find('.confirm-dialog__message').text()).toBe('Результат буде видалено назавжди.')
-    expect(wrapper.find('.confirm-dialog__btn--danger').text()).toBe('Видалити')
-    expect(wrapper.find('.confirm-dialog__btn--cancel').text()).toBe('Скасувати')
+    expect(wrapper.find('.confirm-dialog__confirm').text()).toBe('Видалити')
+    expect(wrapper.find('.confirm-dialog__cancel').text()).toBe('Скасувати')
   })
 
   it('emits confirm when the confirm button is clicked', async () => {
     const wrapper = mountDialog()
-    await wrapper.find('.confirm-dialog__btn--danger').trigger('click')
+    await wrapper.find('.confirm-dialog__confirm').trigger('click')
     expect(wrapper.emitted('confirm')).toHaveLength(1)
   })
 
   it('emits cancel from the cancel button, the backdrop and Esc', async () => {
     const wrapper = mountDialog()
-    await wrapper.find('.confirm-dialog__btn--cancel').trigger('click')
+    await wrapper.find('.confirm-dialog__cancel').trigger('click')
     await wrapper.find('.confirm-dialog').trigger('click')
     await wrapper.find('.confirm-dialog').trigger('keydown', { key: 'Escape' })
     expect(wrapper.emitted('cancel')).toHaveLength(3)
@@ -53,8 +53,8 @@ describe('ConfirmDialog', () => {
 
   it('disables both buttons and ignores cancel while pending', async () => {
     const wrapper = mountDialog({ isPending: true })
-    expect(wrapper.find('.confirm-dialog__btn--danger').attributes('disabled')).toBeDefined()
-    expect(wrapper.find('.confirm-dialog__btn--cancel').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.confirm-dialog__confirm').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('.confirm-dialog__cancel').attributes('disabled')).toBeDefined()
     await wrapper.find('.confirm-dialog').trigger('keydown', { key: 'Escape' })
     expect(wrapper.emitted('cancel')).toBeUndefined()
   })

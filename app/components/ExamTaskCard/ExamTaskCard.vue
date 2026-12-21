@@ -73,15 +73,16 @@
       />
     </div>
 
-    <button
+    <AppButton
       v-if="hasAnswer"
-      type="button"
+      variant="neutral"
+      size="sm"
       class="exam-task-card__clear"
-      :disabled="props.isDisabled"
+      :is-disabled="props.isDisabled"
       @click="emitAnswer(createEmptyExamAnswer(props.task))"
     >
       Очистити відповідь
-    </button>
+    </AppButton>
 
     <slot />
   </article>
@@ -202,23 +203,6 @@ const emitAnswer = (answer: ExamAnswer): void => {
 
   &__clear {
     align-self: flex-start;
-    padding: 0.35rem 0.75rem;
-    font-family: $font-primary;
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: $color-text-secondary;
-    background: transparent;
-    border: 1.5px solid $color-border;
-    border-radius: $radius-sm;
-    cursor: pointer;
-
-    &:hover:not(:disabled) {
-      border-color: $color-border-dark;
-    }
-
-    &:disabled {
-      cursor: not-allowed;
-    }
   }
 }
 </style>

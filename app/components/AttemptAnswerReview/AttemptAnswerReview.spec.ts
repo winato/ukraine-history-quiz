@@ -50,7 +50,7 @@ describe('AttemptAnswerReview', () => {
 
   it('renders Ukrainian option letters', () => {
     const wrapper = mountReview()
-    const letters = wrapper.find('.attempt-review__answer').findAll('.attempt-review__option-letter').map((letter) => letter.text())
+    const letters = wrapper.find('.attempt-review__answer').findAll('.option-letter').map((letter) => letter.text())
     expect(letters).toEqual(['А', 'Б', 'В', 'Г'])
   })
 

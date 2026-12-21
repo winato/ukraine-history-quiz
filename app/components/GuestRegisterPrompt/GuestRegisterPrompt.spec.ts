@@ -24,7 +24,7 @@ describe('GuestRegisterPrompt', () => {
   it('links to register and login with the encoded callbackUrl', () => {
     const wrapper = mountPrompt()
     const encodedPath = encodeURIComponent('/quiz/results/abc?x=1&y=2')
-    expect(wrapper.find('.guest-prompt__btn-primary').attributes('href')).toBe(`/register?callbackUrl=${encodedPath}`)
-    expect(wrapper.find('.guest-prompt__btn-secondary').attributes('href')).toBe(`/login?callbackUrl=${encodedPath}`)
+    expect(wrapper.find('.guest-prompt .app-button--primary').attributes('href')).toBe(`/register?callbackUrl=${encodedPath}`)
+    expect(wrapper.find('.guest-prompt .app-button--secondary').attributes('href')).toBe(`/login?callbackUrl=${encodedPath}`)
   })
 })

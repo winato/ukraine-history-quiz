@@ -54,6 +54,12 @@ $bg-radial-yellow-strong: radial-gradient(ellipse at 80% 20%, rgba(234, 179, 8, 
 // Typography
 $font-primary: 'Ubuntu', sans-serif;
 
+// Layout
+$container-max-width: 1080px;
+$container-padding-x: 1.5rem;
+// Keeps lines of question text readable: the cards around it fill the container
+$reading-max-width:   45rem;
+
 // Radius
 $radius-sm:   0.5rem;
 $radius-md:   0.6rem;

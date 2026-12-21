@@ -1,53 +1,43 @@
 <template>
-  <div class="quiz-page">
-    <div class="quiz-page__bg" />
+  <AppPage back-to="/dashboard" back-label="Режими" header-label="Швидкий квіз">
+    <h1 class="quiz-page__title">Швидкий квіз з історії України</h1>
+    <p class="quiz-page__intro">
+      10 випадкових питань з НМТ за 10 хвилин. Таймер не зупиняється: коли час вийде, квіз завершиться з
+      відповідями, які ви встигли дати.
+    </p>
+    <div class="quiz-page__actions">
+      <AppButton to="/quiz/take">Почати квіз</AppButton>
+      <MistakesPracticeButton
+        :mistake-count="mistakesSummary?.count"
+        :has-load-failed="hasMistakesSummaryFailed"
+      />
+    </div>
 
-    <AppHeader back-to="/dashboard" back-label="Режими">
-      <template #right>
-        <span class="quiz-page__header-label">Швидкий квіз</span>
+    <h2 class="quiz-page__section-title">Ваші результати</h2>
+
+    <AttemptHistoryList
+      :attempts="testHistory"
+      :is-loading="isLoading"
+      :is-error="isError"
+      :has-next-page="hasNextPage"
+      :is-fetching-next-page="isFetchingNextPage"
+      :is-fetch-next-page-error="isFetchNextPageError"
+      :to-result-path="toResultPath"
+      empty-title="Ще немає тестів"
+      empty-hint="Пройдіть перший тест, щоб побачити результати тут."
+      @load-more="loadNextHistoryPage"
+      @delete-requested="openDialog"
+    >
+      <template #title="{ attempt }">{{ attempt.score }} / {{ attempt.totalQuestions }} правильно</template>
+      <template #badge="{ attempt }">
+        <AttemptModeBadge :mode="attempt.mode" />
       </template>
-    </AppHeader>
-
-    <main class="quiz-page__main">
-      <h1 class="quiz-page__title">Швидкий квіз з історії України</h1>
-      <p class="quiz-page__intro">
-        10 випадкових питань з НМТ за 10 хвилин. Таймер не зупиняється: коли час вийде, квіз завершиться з
-        відповідями, які ви встигли дати.
-      </p>
-      <div class="quiz-page__actions">
-        <NuxtLink to="/quiz/take" class="quiz-page__btn-primary">Почати квіз</NuxtLink>
-        <MistakesPracticeButton
-          :mistake-count="mistakesSummary?.count"
-          :has-load-failed="hasMistakesSummaryFailed"
-        />
-      </div>
-
-      <h2 class="quiz-page__section-title">Ваші результати</h2>
-
-      <AttemptHistoryList
-        :attempts="testHistory"
-        :is-loading="isLoading"
-        :is-error="isError"
-        :has-next-page="hasNextPage"
-        :is-fetching-next-page="isFetchingNextPage"
-        :is-fetch-next-page-error="isFetchNextPageError"
-        :to-result-path="toResultPath"
-        empty-title="Ще немає тестів"
-        empty-hint="Пройдіть перший тест, щоб побачити результати тут."
-        @load-more="loadNextHistoryPage"
-        @delete-requested="openDialog"
-      >
-        <template #title="{ attempt }">{{ attempt.score }} / {{ attempt.totalQuestions }} правильно</template>
-        <template #badge="{ attempt }">
-          <AttemptModeBadge :mode="attempt.mode" />
-        </template>
-        <template #score="{ attempt }">
-          <span :class="['quiz-page__score', `quiz-page__score--${toScoreLevel(attempt.percentage)}`]">
-            {{ attempt.percentage }}%
-          </span>
-        </template>
-      </AttemptHistoryList>
-    </main>
+      <template #score="{ attempt }">
+        <span :class="['quiz-page__score', `quiz-page__score--${toScoreLevel(attempt.percentage)}`]">
+          {{ attempt.percentage }}%
+        </span>
+      </template>
+    </AttemptHistoryList>
 
     <ConfirmDialog
       :is-open="isDialogOpen"
@@ -59,7 +49,7 @@
       @confirm="confirmDelete"
       @cancel="closeDialog"
     />
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
@@ -98,23 +88,6 @@ const loadNextHistoryPage = async (): Promise<void> => {
 
 <style lang="scss" scoped>
 .quiz-page {
-  @include page-shell;
-
-  &__bg {
-    @include page-glow;
-  }
-
-  &__header-label {
-    @include header-label;
-  }
-
-  &__main {
-    position: relative;
-    max-width: 900px;
-    margin: 0 auto;
-    padding: 2.5rem 1.5rem;
-  }
-
   &__title {
     margin: 0 0 0.5rem;
     font-size: 1.5rem;
@@ -147,36 +120,22 @@ const loadNextHistoryPage = async (): Promise<void> => {
     color: $color-text-primary;
   }
 
-  &__btn-primary {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.65rem 1.4rem;
-    font-size: 0.9rem;
-    text-decoration: none;
-
-    @include button-primary;
-  }
-
   &__score {
     padding: 0.3rem 0.85rem;
     font-size: 0.85rem;
     font-weight: 700;
     border-radius: $radius-full;
 
-    // `-text` shades: it is small text on a tinted background, which the base shades fail (WCAG AA)
     &--high {
-      color: $color-success-text;
-      background: $color-success-bg;
+      @include tone(success);
     }
 
     &--mid {
-      color: $color-warning-text;
-      background: $color-warning-bg;
+      @include tone(warning);
     }
 
     &--low {
-      color: $color-error-text;
-      background: $color-error-bg;
+      @include tone(error);
     }
   }
 }

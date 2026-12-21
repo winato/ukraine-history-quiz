@@ -18,17 +18,10 @@
         <div
           v-for="(option, optionIndex) in answer.options"
           :key="optionIndex"
-          :class="[
-            'attempt-review__option',
-            optionIndex === answer.correctOptionIndex
-              ? 'attempt-review__option--correct'
-              : optionIndex === answer.selectedOptionIndex && !answer.isCorrect
-                ? 'attempt-review__option--wrong'
-                : 'attempt-review__option--neutral',
-          ]"
+          :class="['attempt-review__option', `attempt-review__option--${toOptionState(answer, optionIndex)}`]"
         >
-          <span class="attempt-review__option-letter">{{ OPTION_LETTERS[optionIndex] }}</span>
-          <span :class="optionIndex === answer.selectedOptionIndex && !answer.isCorrect ? 'attempt-review__option-strikethrough' : ''">
+          <OptionLetter :letter="OPTION_LETTERS[optionIndex] ?? ''" size="sm" :state="toOptionState(answer, optionIndex)" />
+          <span :class="{ 'attempt-review__option-strikethrough': toOptionState(answer, optionIndex) === 'wrong' }">
             {{ option.text }}
           </span>
           <span v-if="optionIndex === answer.correctOptionIndex" class="attempt-review__option-tag">
@@ -44,9 +37,16 @@
 
 <script setup lang="ts">
 import { OPTION_LETTERS } from '#shared/exam-rules'
+import type { AnswerDetail } from '~/api/generated/model'
+import type { OptionLetterState } from '~/components/OptionLetter/OptionLetter.types'
 import type { AttemptAnswerReviewProps } from './AttemptAnswerReview.types'
 
 const props = defineProps<AttemptAnswerReviewProps>()
+
+const toOptionState = (answer: AnswerDetail, optionIndex: number): OptionLetterState => {
+  if (optionIndex === answer.correctOptionIndex) return 'correct'
+  return optionIndex === answer.selectedOptionIndex ? 'wrong' : 'neutral'
+}
 </script>
 
 <style lang="scss" scoped>
@@ -98,6 +98,7 @@ const props = defineProps<AttemptAnswerReviewProps>()
   }
 
   &__answer-question {
+    max-width: $reading-max-width;
     margin: 0;
     font-size: 0.9rem;
     font-weight: 500;
@@ -120,26 +121,17 @@ const props = defineProps<AttemptAnswerReviewProps>()
     font-size: 0.85rem;
     border-radius: $radius-sm;
 
-    &--correct { font-weight: 500; color: $color-success-text; background: $color-success-bg; }
-    &--wrong   { color: $color-error-text; background: $color-error-bg; }
+    &--correct {
+      font-weight: 500;
+
+      @include tone(success);
+    }
+
+    &--wrong {
+      @include tone(error);
+    }
+
     &--neutral { color: $color-text-muted; }
-  }
-
-  &__option-letter {
-    display: flex;
-    flex-shrink: 0;
-    justify-content: center;
-    align-items: center;
-    width: 1.3rem;
-    height: 1.3rem;
-    font-size: 0.7rem;
-    font-weight: 700;
-    color: $color-text-body;
-    background: $color-border;
-    border-radius: 50%;
-
-    .attempt-review__option--correct & { color: $color-success-text; background: $color-success-border; }
-    .attempt-review__option--wrong &   { color: $color-error-text; background: $color-error-border; }
   }
 
   &__option-strikethrough {

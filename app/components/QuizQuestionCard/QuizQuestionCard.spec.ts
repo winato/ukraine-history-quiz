@@ -29,7 +29,7 @@ describe('QuizQuestionCard', () => {
 
   it('renders one option per answer with Ukrainian letters', () => {
     const wrapper = mountCard()
-    const letters = wrapper.findAll('.quiz-question-card__option-letter').map((letter) => letter.text())
+    const letters = wrapper.findAll('.option-letter').map((letter) => letter.text())
     expect(letters).toEqual(['А', 'Б', 'В', 'Г'])
     expect(wrapper.findAll('.quiz-question-card__option')[1]?.text()).toContain('1991')
   })

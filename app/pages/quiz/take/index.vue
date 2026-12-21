@@ -1,82 +1,73 @@
 <template>
-  <div class="quiz">
-    <div class="quiz__bg" />
+  <AppPage :back-to="isGuest ? undefined : '/quiz'" back-label="Назад" :header-label="headerLabel">
+    <template #header-right>
+      <AttemptTimer v-if="remainingSeconds !== null" :remaining-seconds="remainingSeconds" />
+    </template>
 
-    <AppHeader max-width="680px" :back-to="isGuest ? undefined : '/quiz'" back-label="Назад">
-      <template #right>
-        <div class="quiz__status">
-          <span class="quiz__progress-label">{{ headerLabel }}</span>
-          <AttemptTimer v-if="remainingSeconds !== null" :remaining-seconds="remainingSeconds" />
-        </div>
-      </template>
-    </AppHeader>
+    <div v-if="startState.kind === 'loading'" class="quiz__skeletons">
+      <div class="quiz__skeleton quiz__skeleton--title" />
+      <div v-for="optionIndex in 4" :key="optionIndex" class="quiz__skeleton quiz__skeleton--option" />
+    </div>
 
-    <main class="quiz__main">
-      <div v-if="startState.kind === 'loading'" class="quiz__skeletons">
-        <div class="quiz__skeleton quiz__skeleton--title" />
-        <div v-for="optionIndex in 4" :key="optionIndex" class="quiz__skeleton quiz__skeleton--option" />
-      </div>
+    <GuestRegisterPrompt
+      v-else-if="guestPrompt"
+      :title="guestPrompt.title"
+      :text="guestPrompt.text"
+      callback-path="/quiz"
+    />
 
-      <GuestRegisterPrompt
-        v-else-if="guestPrompt"
-        :title="guestPrompt.title"
-        :text="guestPrompt.text"
-        callback-path="/quiz"
+    <div v-else-if="startState.kind === 'noMistakes'" class="quiz__notice">
+      <p class="quiz__notice-text">Помилок немає: усі питання, на які ви відповіли неправильно, вже виправлено.</p>
+      <AppButton v-if="!isGuest" to="/quiz" class="quiz__notice-link">До ваших тестів</AppButton>
+    </div>
+
+    <ActiveAttemptChoice
+      v-else-if="startState.kind === 'conflict'"
+      :title="toActiveAttemptTitle(requestedMode)"
+      :is-pending="isStartPending"
+      @continue-active="continueActiveAttempt"
+      @finish-active="finishActiveAndStart"
+    />
+
+    <div v-else-if="startState.kind === 'error'" class="quiz__error">
+      Не вдалося завантажити питання. Поверніться назад і спробуйте знову.
+    </div>
+
+    <div v-else-if="currentQuestion">
+      <AttemptTimeUpNotice v-if="isExpired" :has-submit-failed="hasSubmitFailed" @retry="submitAttempt" />
+
+      <QuizTrack
+        :question-ids="questionIds"
+        :answered-question-ids="answeredQuestionIds"
+        :current-index="currentQuestionIndex"
+        :is-disabled="isLocked"
+        @select="goToQuestion"
       />
 
-      <div v-else-if="startState.kind === 'noMistakes'" class="quiz__notice">
-        <p class="quiz__notice-text">Помилок немає: усі питання, на які ви відповіли неправильно, вже виправлено.</p>
-        <NuxtLink v-if="!isGuest" to="/quiz" class="quiz__notice-link">До ваших тестів</NuxtLink>
-      </div>
-
-      <ActiveAttemptChoice
-        v-else-if="startState.kind === 'conflict'"
-        :title="toActiveAttemptTitle(requestedMode)"
-        :is-pending="isStartPending"
-        @continue-active="continueActiveAttempt"
-        @finish-active="finishActiveAndStart"
-      />
-
-      <div v-else-if="startState.kind === 'error'" class="quiz__error">
-        Не вдалося завантажити питання. Поверніться назад і спробуйте знову.
-      </div>
-
-      <div v-else-if="currentQuestion">
-        <AttemptTimeUpNotice v-if="isExpired" :has-submit-failed="hasSubmitFailed" @retry="submitAttempt" />
-
-        <QuizTrack
-          :question-ids="questionIds"
-          :answered-question-ids="answeredQuestionIds"
-          :current-index="currentQuestionIndex"
+      <QuizQuestionCard
+        :question="currentQuestion"
+        :selected-option-index="selectedAnswers[currentQuestion.id]"
+        :is-disabled="isLocked"
+        @select="handleOptionSelect(currentQuestion.id, $event)"
+      >
+        <QuizNav
+          :can-go-back="canGoBack"
+          :can-go-next="hasAnsweredCurrentQuestion"
+          :is-last-question="isLastQuestion"
+          :can-submit="hasAnsweredAllQuestions"
+          :unanswered-question-count="unansweredQuestionCount"
+          :is-submitting="isSubmitInProgress"
+          :has-submit-failed="shouldShowSubmitError"
           :is-disabled="isLocked"
-          @select="goToQuestion"
+          @previous="goToPrevious"
+          @next="goToNext"
+          @submit="handleSubmit"
+          @retry="submitAttempt"
+          @show-unanswered="goToFirstUnanswered"
         />
-
-        <QuizQuestionCard
-          :question="currentQuestion"
-          :selected-option-index="selectedAnswers[currentQuestion.id]"
-          :is-disabled="isLocked"
-          @select="handleOptionSelect(currentQuestion.id, $event)"
-        >
-          <QuizNav
-            :can-go-back="canGoBack"
-            :can-go-next="hasAnsweredCurrentQuestion"
-            :is-last-question="isLastQuestion"
-            :can-submit="hasAnsweredAllQuestions"
-            :unanswered-question-count="unansweredQuestionCount"
-            :is-submitting="isSubmitInProgress"
-            :has-submit-failed="shouldShowSubmitError"
-            :is-disabled="isLocked"
-            @previous="goToPrevious"
-            @next="goToNext"
-            @submit="handleSubmit"
-            @retry="submitAttempt"
-            @show-unanswered="goToFirstUnanswered"
-          />
-        </QuizQuestionCard>
-      </div>
-    </main>
-  </div>
+      </QuizQuestionCard>
+    </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
@@ -163,27 +154,6 @@ const handleSubmit = async (): Promise<void> => {
 
 <style lang="scss" scoped>
 .quiz {
-  @include page-shell;
-
-  &__bg {
-    @include page-glow;
-  }
-
-  &__status {
-    @include header-status;
-  }
-
-  &__progress-label {
-    @include header-label;
-  }
-
-  &__main {
-    position: relative;
-    max-width: 680px;
-    margin: 0 auto;
-    padding: 2rem 1.5rem;
-  }
-
   &__skeletons {
     @include skeleton-stack;
   }
@@ -217,15 +187,6 @@ const handleSubmit = async (): Promise<void> => {
     margin: 0 0 1rem;
     font-size: 0.95rem;
     color: $color-text-body;
-  }
-
-  &__notice-link {
-    display: inline-flex;
-    padding: 0.65rem 1.4rem;
-    font-size: 0.9rem;
-    text-decoration: none;
-
-    @include button-primary;
   }
 }
 </style>

@@ -1,61 +1,52 @@
 <template>
-  <div class="exam-take">
-    <div class="exam-take__bg" />
+  <AppPage back-to="/exam" back-label="Назад" :header-label="headerLabel">
+    <template #header-right>
+      <AttemptTimer v-if="remainingSeconds !== null" :remaining-seconds="remainingSeconds" />
+    </template>
 
-    <AppHeader max-width="760px" back-to="/exam" back-label="Назад">
-      <template #right>
-        <div class="exam-take__status">
-          <span class="exam-take__progress-label">{{ headerLabel }}</span>
-          <AttemptTimer v-if="remainingSeconds !== null" :remaining-seconds="remainingSeconds" />
-        </div>
-      </template>
-    </AppHeader>
+    <div v-if="startState.kind === 'loading'" class="exam-take__skeletons">
+      <div class="exam-take__skeleton exam-take__skeleton--nav" />
+      <div class="exam-take__skeleton exam-take__skeleton--task" />
+    </div>
 
-    <main class="exam-take__main">
-      <div v-if="startState.kind === 'loading'" class="exam-take__skeletons">
-        <div class="exam-take__skeleton exam-take__skeleton--nav" />
-        <div class="exam-take__skeleton exam-take__skeleton--task" />
-      </div>
+    <ActiveAttemptChoice
+      v-else-if="startState.kind === 'conflict'"
+      title="У вас є незавершений повний тест іншого варіанта"
+      :is-pending="isChoiceDisabled"
+      @continue-active="continueActiveAttempt"
+      @finish-active="finishActiveAndStart"
+    />
 
-      <ActiveAttemptChoice
-        v-else-if="startState.kind === 'conflict'"
-        title="У вас є незавершений повний тест іншого варіанта"
-        :is-pending="isChoiceDisabled"
-        @continue-active="continueActiveAttempt"
-        @finish-active="finishActiveAndStart"
+    <div v-else-if="loadErrorText" class="exam-take__error">
+      {{ loadErrorText }}
+      <NuxtLink to="/exam" class="exam-take__error-link">До вибору варіанта</NuxtLink>
+    </div>
+
+    <div v-else-if="currentTask && currentAnswer">
+      <AttemptTimeUpNotice v-if="isExpired" :has-submit-failed="hasSubmitFailed" @retry="submitAttempt" />
+
+      <ExamNav
+        :sections="sections"
+        :answer-states="answerStates"
+        :current-task-number="currentTask.number"
+        :is-disabled="isLocked"
+        @select="goToTaskNumber"
       />
 
-      <div v-else-if="loadErrorText" class="exam-take__error">
-        {{ loadErrorText }}
-        <NuxtLink to="/exam" class="exam-take__error-link">До вибору варіанта</NuxtLink>
-      </div>
-
-      <div v-else-if="currentTask && currentAnswer">
-        <AttemptTimeUpNotice v-if="isExpired" :has-submit-failed="hasSubmitFailed" @retry="submitAttempt" />
-
-        <ExamNav
-          :sections="sections"
-          :answer-states="answerStates"
-          :current-task-number="currentTask.number"
+      <ExamTaskCard :task="currentTask" :answer="currentAnswer" :is-disabled="isLocked" @answer="setAnswer">
+        <ExamTaskControls
+          :can-go-back="!isFirstTask"
+          :can-go-next="!isLastTask"
+          :is-submitting="isSubmitInProgress"
+          :has-submit-failed="hasSubmitFailed && !isExpired"
           :is-disabled="isLocked"
-          @select="goToTaskNumber"
+          @previous="goToPrevious"
+          @next="goToNext"
+          @finish="isFinishDialogOpen = true"
+          @retry="submitAttempt"
         />
-
-        <ExamTaskCard :task="currentTask" :answer="currentAnswer" :is-disabled="isLocked" @answer="setAnswer">
-          <ExamTaskControls
-            :can-go-back="!isFirstTask"
-            :can-go-next="!isLastTask"
-            :is-submitting="isSubmitInProgress"
-            :has-submit-failed="hasSubmitFailed && !isExpired"
-            :is-disabled="isLocked"
-            @previous="goToPrevious"
-            @next="goToNext"
-            @finish="isFinishDialogOpen = true"
-            @retry="submitAttempt"
-          />
-        </ExamTaskCard>
-      </div>
-    </main>
+      </ExamTaskCard>
+    </div>
 
     <ConfirmDialog
       :is-open="isFinishDialogOpen && !isLocked"
@@ -66,7 +57,7 @@
       @confirm="confirmFinish"
       @cancel="isFinishDialogOpen = false"
     />
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
@@ -160,27 +151,6 @@ const confirmFinish = async (): Promise<void> => {
 
 <style lang="scss" scoped>
 .exam-take {
-  @include page-shell;
-
-  &__bg {
-    @include page-glow;
-  }
-
-  &__status {
-    @include header-status;
-  }
-
-  &__progress-label {
-    @include header-label;
-  }
-
-  &__main {
-    position: relative;
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 2rem 1.5rem;
-  }
-
   &__skeletons {
     @include skeleton-stack(1rem);
   }

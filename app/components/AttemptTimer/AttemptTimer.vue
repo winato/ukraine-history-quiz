@@ -74,8 +74,7 @@ watch(isTimeUp, (hasTimeRunOut: boolean): void => {
   }
 
   &--warning {
-    color: $color-warning-text;
-    background: $color-warning-bg;
+    @include tone(warning);
   }
 
   &--danger {
@@ -84,20 +83,11 @@ watch(isTimeUp, (hasTimeRunOut: boolean): void => {
   }
 
   &--critical {
-    color: $color-error-text;
-    background: $color-error-bg;
+    @include tone(error);
   }
 
   &__announcement {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    white-space: nowrap;
-    border: 0;
-    clip-path: inset(50%);
+    @include visually-hidden;
   }
 }
 </style>

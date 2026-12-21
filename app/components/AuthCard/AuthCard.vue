@@ -18,9 +18,9 @@
           {{ props.errorMessage }}
         </div>
 
-        <button type="submit" :disabled="props.isSubmitting" class="auth-card__submit">
+        <AppButton type="submit" size="lg" :is-disabled="props.isSubmitting" class="auth-card__submit">
           {{ submitButtonLabel }}
-        </button>
+        </AppButton>
       </form>
 
       <p class="auth-card__footer">
@@ -104,10 +104,6 @@ const submitButtonLabel = computed((): string => (props.isSubmitting ? props.pen
 
   &__submit {
     margin-top: 0.25rem;
-    padding: 0.75rem;
-    font-size: 0.95rem;
-
-    @include button-primary($disabled-opacity: 0.6);
   }
 
   &__footer {

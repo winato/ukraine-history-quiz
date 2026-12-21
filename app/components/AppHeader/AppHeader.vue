@@ -1,6 +1,6 @@
 <template>
   <header class="app-header">
-    <div class="app-header__inner" :style="{ maxWidth: props.maxWidth ?? '900px' }">
+    <div class="app-header__inner">
       <slot name="left">
         <NuxtLink v-if="props.backTo" :to="props.backTo" class="app-header__back">← {{ props.backLabel }}</NuxtLink>
       </slot>
@@ -26,8 +26,9 @@ const props = defineProps<AppHeaderProps>()
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin: 0 auto;
-    padding: 1rem 1.5rem;
+    padding-block: 1rem;
+
+    @include container;
   }
 
   &__back {
