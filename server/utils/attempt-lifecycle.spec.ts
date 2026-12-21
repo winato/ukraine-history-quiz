@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import mongoose from 'mongoose'
 import type { Model } from 'mongoose'
-import '~~/tests/unit/server/nitro-globals'
+import { NOW, secondsFromNow, USER_ID } from '~~/tests/unit/server/handler-harness'
 import {
   fakeTestAttemptModel,
   getFakeAttempts,
@@ -22,12 +22,8 @@ import {
   resolveFinishReason,
 } from './attempt-lifecycle'
 
-const NOW = new Date('2026-03-01T10:00:00.000Z')
-const USER_ID = new mongoose.Types.ObjectId()
 // The fake answers the queries the lifecycle sends; it isn't a full Mongoose model
 const ATTEMPT_MODEL = fakeTestAttemptModel as unknown as Model<TestAttemptDocument>
-
-const secondsFromNow = (seconds: number): Date => addSeconds(NOW, seconds)
 
 const insertActiveAttempt = (
   expiresAt: Date,

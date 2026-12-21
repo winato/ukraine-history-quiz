@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import mongoose from 'mongoose'
 import type { Model } from 'mongoose'
-import '~~/tests/unit/server/nitro-globals'
+import { USER_ID } from '~~/tests/unit/server/handler-harness'
 import { fakeTestAttemptModel, insertFakeAttempt, resetFakeModels } from '~~/tests/unit/server/fake-models'
 import type { CompletedTestAttempt, TestAttemptDocument, TestAttemptRecord } from '~~/server/models/TestAttempt'
 import { loadHistoryPage } from './history-page'
 
-const USER_ID = new mongoose.Types.ObjectId()
 // The fake answers the queries the pager sends; it isn't a full Mongoose model
 const ATTEMPT_MODEL = fakeTestAttemptModel as unknown as Model<TestAttemptDocument>
 const PAGE_SIZE = 2

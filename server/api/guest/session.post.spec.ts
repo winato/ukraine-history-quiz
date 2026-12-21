@@ -1,27 +1,26 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import mongoose from 'mongoose'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { guestSessionSchema } from '#shared/contract/guest'
+import {
+  FAKE_EVENT,
+  GUEST_ID,
+  NOW,
+  resetHandlerSpec,
+  signInAsUser,
+  signOut,
+  withGuestCookie,
+} from '~~/tests/unit/server/handler-harness'
 import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
-
-const mockGetServerSession = vi.fn()
-
-vi.mock('#auth', () => ({ getServerSession: mockGetServerSession }))
 
 const { default: createGuestSessionHandler } = await import('./session.post')
 const { guestSessionRateLimiter } = await import('~~/server/utils/rate-limit')
 
-const NOW = new Date('2026-03-01T10:00:00.000Z')
 const SEVEN_DAYS_MILLISECONDS = 7 * 24 * 60 * 60 * 1000
-const FAKE_EVENT = {} as Parameters<typeof createGuestSessionHandler>[0]
 
 describe('POST /api/guest/session', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(NOW)
+    resetHandlerSpec()
     guestSessionRateLimiter.reset()
-    mockGetServerSession.mockResolvedValue(null)
-    nitroGlobals.getCookie.mockReturnValue(undefined)
+    signOut()
     nitroGlobals.getRequestIP.mockReturnValue('203.0.113.1')
   })
 
@@ -42,8 +41,7 @@ describe('POST /api/guest/session', () => {
 
   it('reuses a valid cookie: same expiry, no new identity, no rate limit consumed', async () => {
     const existingExpiry = '2026-03-05T00:00:00.000Z'
-    nitroGlobals.getCookie.mockReturnValue('sealed-cookie')
-    nitroGlobals.unsealSession.mockResolvedValue({ data: { guestId: 'guest-1', expiresAt: existingExpiry } })
+    withGuestCookie(GUEST_ID, new Date(existingExpiry))
 
     const guestSessions = await Promise.all(
       Array.from({ length: 11 }, () => createGuestSessionHandler(FAKE_EVENT)),
@@ -63,7 +61,7 @@ describe('POST /api/guest/session', () => {
   })
 
   it('answers 409 to a signed-in user and creates nothing', async () => {
-    mockGetServerSession.mockResolvedValue({ user: { id: new mongoose.Types.ObjectId().toString() } })
+    signInAsUser()
 
     await expect(createGuestSessionHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 409 })
     expect(nitroGlobals.guestSessionUpdate).not.toHaveBeenCalled()

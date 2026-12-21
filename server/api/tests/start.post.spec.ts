@@ -1,8 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import mongoose from 'mongoose'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { questionResponseSchema } from '#shared/contract/questions'
 import { testAttemptSessionSchema } from '#shared/contract/tests'
+import {
+  FAKE_EVENT,
+  NOW,
+  resetHandlerSpec,
+  secondsFromNow,
+  signOut,
+  USER_ID,
+} from '~~/tests/unit/server/handler-harness'
 import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
 import {
   buildFakeQuestions,
@@ -12,17 +19,6 @@ import {
   insertFakeCompletedAttempt,
   resetFakeModels,
 } from '~~/tests/unit/server/fake-models'
-
-const mockGetServerSession = vi.fn()
-
-vi.mock('#auth', () => ({ getServerSession: mockGetServerSession }))
-vi.mock('~~/server/utils/db', () => ({ connectToDatabase: vi.fn() }))
-vi.mock('~~/server/models/TestAttempt', async () => ({
-  TestAttempt: (await import('~~/tests/unit/server/fake-models')).fakeTestAttemptModel,
-}))
-vi.mock('~~/server/models/Question', async () => ({
-  Question: (await import('~~/tests/unit/server/fake-models')).fakeQuestionModel,
-}))
 
 const { default: startTestAttemptHandler } = await import('./start.post')
 
@@ -35,24 +31,15 @@ const strictSessionSchema = testAttemptSessionSchema
   })
   .strict()
 
-const NOW = new Date('2026-03-01T10:00:00.000Z')
-const USER_ID = new mongoose.Types.ObjectId()
-const FAKE_EVENT = {} as Parameters<typeof startTestAttemptHandler>[0]
 const QUESTIONS = buildFakeQuestions(12)
-
-const secondsFromNow = (seconds: number): Date => new Date(NOW.getTime() + seconds * 1000)
 
 describe('POST /api/tests/start', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(NOW)
-    resetFakeModels(QUESTIONS)
-    mockGetServerSession.mockResolvedValue({ user: { id: USER_ID.toString() } })
+    resetHandlerSpec(QUESTIONS)
   })
 
   it('rejects unauthenticated requests with 401', async () => {
-    mockGetServerSession.mockResolvedValue(null)
+    signOut()
     await expect(startTestAttemptHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 401 })
     expect(getFakeAttempts()).toHaveLength(0)
   })

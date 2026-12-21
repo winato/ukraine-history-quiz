@@ -1,35 +1,10 @@
 import { test, expect } from '@playwright/test'
-import type { Locator, Page } from '@playwright/test'
 import { loginViaUi, registerViaApi } from './helpers/auth'
+import { answerAllQuestions, QUESTIONS_PER_TEST } from './helpers/quiz'
 
 // Every attempt lasts NUXT_QUIZ_DURATION_SECONDS (15 s in e2e, see playwright.config.ts): answering all
 // 10 questions at the local slowMo would run past the deadline
 test.use({ launchOptions: { slowMo: 0 } })
-
-const QUESTIONS_PER_TEST = 10
-const QUESTION_NUMBERS = Array.from(
-  { length: QUESTIONS_PER_TEST },
-  (_unused, questionIndex) => questionIndex + 1,
-)
-
-// Fixture questions always have the correct answer in the first option, labelled "А"
-const correctOptionButton = (page: Page): Locator =>
-  page.getByRole('button', { name: /^А\s*Правильна відповідь/ })
-
-const answerQuestion = async (page: Page, questionNumber: number): Promise<void> => {
-  const isLastQuestion = questionNumber === QUESTIONS_PER_TEST
-  const advanceButton = page.getByRole('button', {
-    name: isLastQuestion ? 'Завершити тест' : 'Далі',
-  })
-
-  await expect(page.getByText(`Питання ${questionNumber} із ${QUESTIONS_PER_TEST}`)).toBeVisible()
-  await expect(advanceButton).toBeDisabled()
-
-  await correctOptionButton(page).click()
-
-  await expect(advanceButton).toBeEnabled()
-  await advanceButton.click()
-}
 
 test('completes a full quiz, sees results and logs out', async ({ page, request }) => {
   const credentials = await registerViaApi(request)
@@ -47,13 +22,7 @@ test('completes a full quiz, sees results and logs out', async ({ page, request 
   })
 
   await test.step(`answer all ${QUESTIONS_PER_TEST} questions`, async () => {
-    await QUESTION_NUMBERS.reduce<Promise<void>>(
-      async (previousAnswer, questionNumber) => {
-        await previousAnswer
-        await answerQuestion(page, questionNumber)
-      },
-      Promise.resolve(),
-    )
+    await answerAllQuestions(page)
   })
 
   await test.step('see the results page', async () => {

@@ -26,7 +26,6 @@ describe('AppHeader', () => {
     const mountWithBackLink = (options: Pick<ComponentMountingOptions<typeof AppHeader>, 'props' | 'slots'>) =>
       mount(AppHeader, {
         ...options,
-        global: { stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } },
       })
 
     it('links to `backTo` with an arrow before the label', () => {

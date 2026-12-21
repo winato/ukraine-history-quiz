@@ -1,32 +1,24 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import mongoose from 'mongoose'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { examAttemptSessionSchema, examVariantListSchema, examVariantSummarySchema } from '#shared/contract/exams'
+import {
+  FAKE_EVENT,
+  NOW,
+  resetHandlerSpec,
+  secondsFromNow,
+  signOut,
+  USER_ID,
+  withGuestCookie,
+} from '~~/tests/unit/server/handler-harness'
 import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
-import { getFakeExamAttempts, insertFakeExamAttempt, resetFakeModels } from '~~/tests/unit/server/fake-models'
+import { getFakeExamAttempts, insertFakeExamAttempt } from '~~/tests/unit/server/fake-models'
 import { SPEC_EXAM_VARIANT, buildKeyAnswer } from '~~/tests/unit/server/exam-fixtures'
 import type { ExamAttemptRecord } from '~~/server/models/ExamAttempt'
-
-const mockGetServerSession = vi.fn()
-
-vi.mock('#auth', () => ({ getServerSession: mockGetServerSession }))
-vi.mock('~~/server/utils/db', () => ({ connectToDatabase: vi.fn() }))
-vi.mock('~~/server/models/ExamAttempt', async () => ({
-  ExamAttempt: (await import('~~/tests/unit/server/fake-models')).fakeExamAttemptModel,
-}))
-vi.mock('~~/server/models/TestAttempt', async () => ({
-  TestAttempt: (await import('~~/tests/unit/server/fake-models')).fakeTestAttemptModel,
-}))
 
 const { default: listExamVariantsHandler } = await import('./index.get')
 const { default: startExamAttemptHandler } = await import('./[slug]/start.post')
 
-const NOW = new Date('2026-03-01T10:00:00.000Z')
-const USER_ID = new mongoose.Types.ObjectId()
-const FAKE_EVENT = {} as Parameters<typeof startExamAttemptHandler>[0]
 const SLUG = SPEC_EXAM_VARIANT.slug
 const OTHER_SLUG = 'nmt-2025-demo'
-
-const secondsFromNow = (seconds: number): Date => new Date(NOW.getTime() + seconds * 1000)
 
 const insertExamAttempt = (attempt: Partial<ExamAttemptRecord> = {}): ExamAttemptRecord =>
   insertFakeExamAttempt({ userId: USER_ID, startedAt: secondsFromNow(-600), expiresAt: secondsFromNow(3000), ...attempt })
@@ -48,25 +40,17 @@ const startExam = (slug: string, body?: unknown): ReturnType<typeof startExamAtt
 }
 
 const actAsGuest = (): void => {
-  mockGetServerSession.mockResolvedValue(null)
-  nitroGlobals.getCookie.mockReturnValue('sealed-cookie')
-  nitroGlobals.unsealSession.mockResolvedValue({
-    data: { guestId: 'guest-1', expiresAt: secondsFromNow(3600).toISOString() },
-  })
+  signOut()
+  withGuestCookie()
 }
 
 beforeEach(() => {
-  vi.clearAllMocks()
-  vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(NOW)
-  resetFakeModels()
-  mockGetServerSession.mockResolvedValue({ user: { id: USER_ID.toString() } })
-  nitroGlobals.getCookie.mockReturnValue(undefined)
+  resetHandlerSpec()
 })
 
 describe('GET /api/exams', () => {
   it('rejects unauthenticated requests and guests with 401', async () => {
-    mockGetServerSession.mockResolvedValue(null)
+    signOut()
     await expect(listExamVariantsHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 401 })
 
     actAsGuest()
@@ -120,7 +104,7 @@ describe('GET /api/exams', () => {
 
 describe('POST /api/exams/:slug/start', () => {
   it('rejects unauthenticated requests and guests with 401', async () => {
-    mockGetServerSession.mockResolvedValue(null)
+    signOut()
     await expect(startExam(SLUG)).rejects.toMatchObject({ statusCode: 401 })
 
     actAsGuest()

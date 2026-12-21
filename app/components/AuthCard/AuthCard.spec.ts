@@ -21,7 +21,6 @@ const mountCard = (propsOverride: Partial<AuthCardProps> = {}) =>
     global: {
       stubs: {
         AppLogo: true,
-        NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
       },
     },
   })

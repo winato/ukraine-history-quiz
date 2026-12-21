@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import type { H3Event } from 'h3'
+import { FAKE_EVENT } from '~~/tests/unit/server/handler-harness'
 import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
 import { parseRequestBody, parseRouterParams } from './contract'
 
-const FAKE_EVENT = {} as H3Event
 const payloadSchema = z.object({
   email: z.email('Enter a valid email'),
   age: z.number().int().min(0, 'Age must not be negative'),

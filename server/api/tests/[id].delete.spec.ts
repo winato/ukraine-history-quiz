@@ -1,29 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import mongoose from 'mongoose'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { FAKE_EVENT, NOW, resetHandlerSpec, signOut, USER_ID } from '~~/tests/unit/server/handler-harness'
 import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
-import {
-  buildFakeQuestions,
-  getFakeAttempts,
-  insertFakeAttempt,
-  resetFakeModels,
-} from '~~/tests/unit/server/fake-models'
-
-const mockGetServerSession = vi.fn()
-
-vi.mock('#auth', () => ({ getServerSession: mockGetServerSession }))
-vi.mock('~~/server/utils/db', () => ({ connectToDatabase: vi.fn() }))
-vi.mock('~~/server/models/TestAttempt', async () => ({
-  TestAttempt: (await import('~~/tests/unit/server/fake-models')).fakeTestAttemptModel,
-}))
-vi.mock('~~/server/models/Question', async () => ({
-  Question: (await import('~~/tests/unit/server/fake-models')).fakeQuestionModel,
-}))
+import { buildFakeQuestions, getFakeAttempts, insertFakeAttempt } from '~~/tests/unit/server/fake-models'
 
 const { default: deleteTestAttemptHandler } = await import('./[id].delete')
 
-const NOW = new Date('2026-03-01T10:00:00.000Z')
-const USER_ID = new mongoose.Types.ObjectId()
-const FAKE_EVENT = {} as Parameters<typeof deleteTestAttemptHandler>[0]
 const QUESTIONS = buildFakeQuestions(2)
 
 const deleteAttempt = (attemptId: string): ReturnType<typeof deleteTestAttemptHandler> => {
@@ -33,15 +14,11 @@ const deleteAttempt = (attemptId: string): ReturnType<typeof deleteTestAttemptHa
 
 describe('DELETE /api/tests/:id', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(NOW)
-    resetFakeModels(QUESTIONS)
-    mockGetServerSession.mockResolvedValue({ user: { id: USER_ID.toString() } })
+    resetHandlerSpec(QUESTIONS)
   })
 
   it('rejects unauthenticated requests with 401', async () => {
-    mockGetServerSession.mockResolvedValue(null)
+    signOut()
     const attempt = insertFakeAttempt({ userId: USER_ID, status: 'completed' })
     await expect(deleteAttempt(attempt._id.toString())).rejects.toMatchObject({ statusCode: 401 })
     expect(getFakeAttempts()).toHaveLength(1)

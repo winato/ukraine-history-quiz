@@ -4,63 +4,32 @@ import ExamAnswerGrid from '~/components/ExamAnswerGrid/ExamAnswerGrid.vue'
 import ExamTaskMultiple from '~/components/ExamTaskMultiple/ExamTaskMultiple.vue'
 import ExamTaskSingle from '~/components/ExamTaskSingle/ExamTaskSingle.vue'
 import ExamTaskStem from '~/components/ExamTaskStem/ExamTaskStem.vue'
-import type { ExamAnswer, ExamTask } from '~/api/generated/model'
+import type { ExamAnswer } from '~/api/generated/model'
 import ExamTaskCard from './ExamTaskCard.vue'
 import type { ExamTaskCardProps } from './ExamTaskCard.types'
-
-const STEM = [{ kind: 'text' as const, text: 'Умова завдання' }]
-
-const SINGLE_TASK: ExamTask = {
-  number: 2,
-  type: 'single',
-  stem: STEM,
-  maxPoints: 1,
-  options: [{ text: 'снем.' }, { text: 'погост.' }, { text: 'закуп.' }, { text: 'полюддя.' }],
-}
-const MATCHING_TASK: ExamTask = {
-  number: 21,
-  type: 'matching',
-  stem: STEM,
-  maxPoints: 4,
-  items: ['Пункт 1', 'Пункт 2', 'Пункт 3', 'Пункт 4'],
-  options: ['Варіант А', 'Варіант Б', 'Варіант В', 'Варіант Г', 'Варіант Д'],
-}
-const ORDERING_TASK: ExamTask = {
-  number: 25,
-  type: 'ordering',
-  stem: STEM,
-  maxPoints: 3,
-  events: [{ text: 'Подія А' }, { text: 'Подія Б' }, { text: 'Подія В' }, { text: 'Подія Г' }],
-}
-const MULTIPLE_TASK: ExamTask = {
-  number: 28,
-  type: 'multiple',
-  stem: STEM,
-  maxPoints: 3,
-  options: ['1', '2', '3', '4', '5', '6', '7'].map((optionNumber) => `Варіант ${optionNumber}`),
-}
+import { EXAM_IMAGE_STUB, MATCHING_TASK, MULTIPLE_TASK, ORDERING_TASK, SINGLE_TASK } from '~~/tests/unit/exam-task-fixtures'
 
 const mountCard = (props: ExamTaskCardProps) =>
   mount(ExamTaskCard, {
     props,
     global: {
       components: { ExamAnswerGrid, ExamTaskMultiple, ExamTaskSingle, ExamTaskStem },
-      stubs: { ExamImage: { props: ['image'], template: '<img :alt="image.alt">' } },
+      stubs: { ExamImage: EXAM_IMAGE_STUB },
     },
   })
 
 describe('ExamTaskCard', () => {
   it('shows the task number, its points and the stem', () => {
-    const wrapper = mountCard({ task: SINGLE_TASK, answer: { taskNumber: 2, type: 'single', optionIndex: null }, isDisabled: false })
-    expect(wrapper.find('h2').text()).toBe('Завдання 2')
+    const wrapper = mountCard({ task: SINGLE_TASK, answer: { taskNumber: 1, type: 'single', optionIndex: null }, isDisabled: false })
+    expect(wrapper.find('h2').text()).toBe('Завдання 1')
     expect(wrapper.text()).toContain('1 бал')
     expect(wrapper.text()).toContain('Умова завдання')
   })
 
   it('emits a single answer', async () => {
-    const wrapper = mountCard({ task: SINGLE_TASK, answer: { taskNumber: 2, type: 'single', optionIndex: null }, isDisabled: false })
+    const wrapper = mountCard({ task: SINGLE_TASK, answer: { taskNumber: 1, type: 'single', optionIndex: null }, isDisabled: false })
     await wrapper.findAll('input[type="radio"]')[3]!.trigger('change')
-    expect(wrapper.emitted('answer')).toEqual([[{ taskNumber: 2, type: 'single', optionIndex: 3 }]])
+    expect(wrapper.emitted('answer')).toEqual([[{ taskNumber: 1, type: 'single', optionIndex: 3 }]])
   })
 
   it('renders matching items, options and a 4 × 5 grid, and emits the slots', async () => {
@@ -101,10 +70,10 @@ describe('ExamTaskCard', () => {
   })
 
   it('offers no clearing for an empty answer and emits nothing while disabled', async () => {
-    const emptyWrapper = mountCard({ task: SINGLE_TASK, answer: { taskNumber: 2, type: 'single', optionIndex: null }, isDisabled: false })
+    const emptyWrapper = mountCard({ task: SINGLE_TASK, answer: { taskNumber: 1, type: 'single', optionIndex: null }, isDisabled: false })
     expect(emptyWrapper.find('.exam-task-card__clear').exists()).toBe(false)
 
-    const lockedWrapper = mountCard({ task: SINGLE_TASK, answer: { taskNumber: 2, type: 'single', optionIndex: 1 }, isDisabled: true })
+    const lockedWrapper = mountCard({ task: SINGLE_TASK, answer: { taskNumber: 1, type: 'single', optionIndex: 1 }, isDisabled: true })
     await lockedWrapper.findAll('input[type="radio"]')[0]!.trigger('change')
     expect(lockedWrapper.emitted('answer')).toBeUndefined()
   })

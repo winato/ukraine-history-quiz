@@ -2,13 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, ref } from 'vue'
 import type { ExamAnswer, ExamTask } from '~/api/generated/model'
 import { useExamProgress } from './useExamProgress'
+import { MATCHING_TASK, MULTIPLE_TASK, SINGLE_TASK } from '~~/tests/unit/exam-task-fixtures'
 
-const STEM = [{ kind: 'text' as const, text: 'Умова' }]
-const TASKS: Array<ExamTask> = [
-  { number: 1, type: 'single', stem: STEM, maxPoints: 1, options: [{ text: 'А' }, { text: 'Б' }, { text: 'В' }, { text: 'Г' }] },
-  { number: 21, type: 'matching', stem: STEM, maxPoints: 4, items: ['1', '2', '3', '4'], options: ['А', 'Б', 'В', 'Г', 'Д'] },
-  { number: 28, type: 'multiple', stem: STEM, maxPoints: 3, options: ['1', '2', '3', '4', '5', '6', '7'] },
-]
+const TASKS: Array<ExamTask> = [SINGLE_TASK, MATCHING_TASK, MULTIPLE_TASK]
 
 const SAVE_DELAY = 600
 

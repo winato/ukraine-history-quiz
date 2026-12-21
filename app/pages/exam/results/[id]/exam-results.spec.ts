@@ -4,8 +4,7 @@ import { ref } from 'vue'
 import type { ExamAttemptDetail } from '~/api/generated/model'
 import AttemptResultSummary from '~/components/AttemptResultSummary/AttemptResultSummary.vue'
 import ExamResultsPage from './index.vue'
-
-const STEM = [{ kind: 'text' as const, text: 'Умова' }]
+import { SINGLE_TASK } from '~~/tests/unit/exam-task-fixtures'
 
 const DETAIL: ExamAttemptDetail = {
   id: 'exam-attempt-1',
@@ -21,18 +20,7 @@ const DETAIL: ExamAttemptDetail = {
     { type: 'ordering', firstTaskNumber: 25, lastTaskNumber: 27, score: 6, maxScore: 9 },
     { type: 'multiple', firstTaskNumber: 28, lastTaskNumber: 30, score: 6, maxScore: 9 },
   ],
-  tasks: [
-    {
-      number: 1,
-      type: 'single',
-      stem: STEM,
-      maxPoints: 1,
-      points: 1,
-      options: [{ text: 'А' }, { text: 'Б' }, { text: 'В' }, { text: 'Г' }],
-      selectedOptionIndex: 2,
-      correctOptionIndex: 2,
-    },
-  ],
+  tasks: [{ ...SINGLE_TASK, points: 1, selectedOptionIndex: 2, correctOptionIndex: 2 }],
 }
 
 const attemptDetail = ref<ExamAttemptDetail | undefined>(undefined)
@@ -55,7 +43,6 @@ const mountPage = () =>
     global: {
       components: { AttemptResultSummary },
       stubs: {
-        NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
         AppHeader: { template: '<header><slot name="left" /><slot name="right" /></header>' },
         ExamTaskReview: { props: ['review'], template: '<article class="review-stub">{{ review.number }}</article>' },
       },

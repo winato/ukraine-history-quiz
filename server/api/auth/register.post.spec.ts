@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import bcrypt from 'bcryptjs'
 import mongoose from 'mongoose'
 import { registeredUserSchema } from '#shared/contract/auth'
+import { FAKE_EVENT, GUEST_ID, mockConnectToDatabase, withGuestCookie } from '~~/tests/unit/server/handler-harness'
 import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
 import { getFakeAttempts, insertFakeAttempt, resetFakeModels } from '~~/tests/unit/server/fake-models'
 
@@ -11,21 +12,15 @@ interface StoredUser {
   readonly passwordHash: string
 }
 
-const mockConnectToDatabase = vi.fn()
 const fakeUserModel = {
   exists: vi.fn(),
   create: vi.fn(),
 }
 
-vi.mock('~~/server/utils/db', () => ({ connectToDatabase: mockConnectToDatabase }))
-vi.mock('~~/server/models/TestAttempt', async () => ({
-  TestAttempt: (await import('~~/tests/unit/server/fake-models')).fakeTestAttemptModel,
-}))
 vi.mock('~~/server/models/User', () => ({ User: fakeUserModel }))
 
 const { default: registerHandler } = await import('./register.post')
 
-const FAKE_EVENT = {} as Parameters<typeof registerHandler>[0]
 const EMAIL = 'student@example.com'
 const PASSWORD = 'correct-horse'
 const DUPLICATE_KEY_ERROR = Object.assign(new Error('E11000 duplicate key error'), { code: 11000 })
@@ -104,11 +99,8 @@ describe('POST /api/auth/register', () => {
   })
 
   describe('with a guest cookie', () => {
-    const GUEST_ID = 'guest-1'
-
     beforeEach(() => {
-      nitroGlobals.getCookie.mockReturnValue('sealed-cookie')
-      nitroGlobals.unsealSession.mockResolvedValue({ data: { guestId: GUEST_ID, expiresAt: '2026-03-08T10:00:00.000Z' } })
+      withGuestCookie()
     })
 
     it('moves the guest\'s attempts to the new user and clears the cookie', async () => {

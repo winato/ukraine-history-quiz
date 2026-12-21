@@ -1,33 +1,18 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import mongoose from 'mongoose'
 import type { ExamAnswer } from '#shared/contract/exams'
+import { FAKE_EVENT, resetHandlerSpec, secondsFromNow, signOut, USER_ID } from '~~/tests/unit/server/handler-harness'
 import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
-import { getFakeExamAttempts, insertFakeExamAttempt, resetFakeModels } from '~~/tests/unit/server/fake-models'
+import { getFakeExamAttempts, insertFakeExamAttempt } from '~~/tests/unit/server/fake-models'
 import { buildKeyAnswer, findSpecTask } from '~~/tests/unit/server/exam-fixtures'
 import type { ExamAttemptRecord } from '~~/server/models/ExamAttempt'
 
-const mockGetServerSession = vi.fn()
-
-vi.mock('#auth', () => ({ getServerSession: mockGetServerSession }))
-vi.mock('~~/server/utils/db', () => ({ connectToDatabase: vi.fn() }))
-vi.mock('~~/server/models/ExamAttempt', async () => ({
-  ExamAttempt: (await import('~~/tests/unit/server/fake-models')).fakeExamAttemptModel,
-}))
-vi.mock('~~/server/models/TestAttempt', async () => ({
-  TestAttempt: (await import('~~/tests/unit/server/fake-models')).fakeTestAttemptModel,
-}))
-
 const { default: saveExamAnswerHandler } = await import('./answers.put')
 
-const NOW = new Date('2026-03-01T10:00:00.000Z')
-const USER_ID = new mongoose.Types.ObjectId()
-const FAKE_EVENT = {} as Parameters<typeof saveExamAnswerHandler>[0]
 const SINGLE_TASK = findSpecTask('single')
 const MATCHING_TASK = findSpecTask('matching')
 const ORDERING_TASK = findSpecTask('ordering')
 const MULTIPLE_TASK = findSpecTask('multiple')
-
-const secondsFromNow = (seconds: number): Date => new Date(NOW.getTime() + seconds * 1000)
 
 const insertActiveAttempt = (attempt: Partial<ExamAttemptRecord> = {}): ExamAttemptRecord =>
   insertFakeExamAttempt({ userId: USER_ID, startedAt: secondsFromNow(-600), expiresAt: secondsFromNow(3000), ...attempt })
@@ -42,15 +27,11 @@ const storedAnswers = (): Array<unknown> => getFakeExamAttempts()[0]?.answers ??
 
 describe('PUT /api/exam-attempts/:id/answers', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(NOW)
-    resetFakeModels()
-    mockGetServerSession.mockResolvedValue({ user: { id: USER_ID.toString() } })
+    resetHandlerSpec()
   })
 
   it('rejects unauthenticated requests with 401', async () => {
-    mockGetServerSession.mockResolvedValue(null)
+    signOut()
     await expect(saveAnswer(insertActiveAttempt(), buildKeyAnswer(SINGLE_TASK))).rejects.toMatchObject({
       statusCode: 401,
     })

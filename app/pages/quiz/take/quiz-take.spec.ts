@@ -112,9 +112,6 @@ const mountPage = () =>
   mount(QuizTakePage, {
     global: {
       components: { ActiveAttemptChoice, AppHeader, GuestRegisterPrompt, QuizNav, QuizQuestionCard, AttemptTimeUpNotice, AttemptTimer, QuizTrack },
-      stubs: {
-        NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
-      },
     },
   })
 

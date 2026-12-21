@@ -21,7 +21,7 @@ const mountPage = () =>
   mount(LoginPage, {
     global: {
       components: { AuthCard, FormField },
-      stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' }, AppLogo: true },
+      stubs: { AppLogo: true },
     },
   })
 
