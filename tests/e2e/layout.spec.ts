@@ -111,6 +111,29 @@ LAST_QUESTION_CASES.forEach(({ name, hasAllAnswers }) => {
   })
 })
 
+test("the last exam task's buttons stay inside the card on phones", async ({ page }) => {
+  await loginViaUi(page, await registerViaApi(page.request))
+  await gotoHydrated(page, `/exam/take?variant=${EXAM_VARIANT_2026}`)
+  await page.getByRole('button', { name: /^Завдання 30,/ }).click()
+  const finishButton = page.getByRole('button', { name: 'Завершити тест' })
+  await expect(finishButton).toBeVisible()
+
+  await PHONE_WIDTHS.reduce<Promise<void>>(async (previousWidths, width) => {
+    await previousWidths
+    await test.step(`${width}px`, async () => {
+      await page.setViewportSize({ width, height: 740 })
+      const cardEdges = await getContentEdges(page.locator('.exam-task-card'))
+      const backButtonBox = await page.getByRole('button', { name: 'Назад', exact: true }).boundingBox()
+      const finishButtonBox = await finishButton.boundingBox()
+      if (!backButtonBox || !finishButtonBox) throw new Error('The exam controls are not rendered')
+      // Half a pixel of tolerance for fractional text widths
+      expect(backButtonBox.x).toBeGreaterThanOrEqual(cardEdges.left - 0.5)
+      expect(finishButtonBox.x + finishButtonBox.width).toBeLessThanOrEqual(cardEdges.right + 0.5)
+      await expectNoSidewaysScroll(page)
+    })
+  }, Promise.resolve())
+})
+
 test('take page headers fit the timer and the theme button on one line at 360px', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await loginViaUi(page, await registerViaApi(page.request))

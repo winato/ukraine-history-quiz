@@ -76,6 +76,8 @@ test('a full exam: one task of each type, resume after reload, submit with blank
   })
 
   await test.step('finishing lists the blank tasks and opens the graded results', async () => {
+    await expect(page.getByRole('button', { name: 'Завершити тест' })).toHaveCount(0)
+    await goToTask(page, 30)
     await page.getByRole('button', { name: 'Завершити тест' }).click()
     const dialog = page.getByRole('alertdialog')
     await expect(dialog).toContainText('Без повної відповіді: 2, 3,')
