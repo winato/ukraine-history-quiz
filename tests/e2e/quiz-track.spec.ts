@@ -41,6 +41,8 @@ test('navigates via the progress track, changes an answer and submits', async ({
   await test.step('start a new test', async () => {
     await loginViaUi(page, credentials)
     await page.getByRole('link', { name: 'Швидкий квіз' }).click()
+    // The dashboard card's link also contains "Почати квіз": clicking before /quiz opens would hit the card again
+    await expect(page).toHaveURL('/quiz')
     await page.getByRole('link', { name: 'Почати квіз' }).click()
     await expect(page).toHaveURL('/quiz/take')
   })

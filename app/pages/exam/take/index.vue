@@ -1,5 +1,5 @@
 <template>
-  <AppPage back-to="/exam" back-label="Назад" :header-label="headerLabel">
+  <AppPage :back-to="ROUTES.exam" back-label="Назад" :header-label="headerLabel">
     <template #header-right>
       <AttemptTimer v-if="remainingSeconds !== null" :remaining-seconds="remainingSeconds" />
     </template>
@@ -19,7 +19,7 @@
 
     <div v-else-if="loadErrorText" class="exam-take__error">
       {{ loadErrorText }}
-      <NuxtLink to="/exam" class="exam-take__error-link">До вибору варіанта</NuxtLink>
+      <NuxtLink :to="ROUTES.exam" class="exam-take__error-link">До вибору варіанта</NuxtLink>
     </div>
 
     <div v-else-if="currentTask && currentAnswer">
@@ -69,6 +69,7 @@ import { useExamStart } from '~/composables/useExamStart'
 import { useTimedAttempt } from '~/composables/useTimedAttempt'
 import type { ExamAnswer, ExamAttemptSummary } from '~/api/generated/model'
 import { groupExamSections, type ExamSection } from '~/utils/exam'
+import { ROUTES, toExamResultPath } from '~/utils/routes'
 
 definePageMeta({ middleware: 'auth', title: 'Повний тест НМТ' })
 
@@ -127,7 +128,7 @@ const { remainingSeconds, isExpired, isLocked, isSubmitInProgress, hasSubmitFail
       return submitExamAttempt({ id: attemptId, data: { answers: toSubmitAnswers() } })
     },
     isSubmitting,
-    toResultPath: (summary: ExamAttemptSummary): string => `/exam/results/${summary.id}`,
+    toResultPath: (summary: ExamAttemptSummary): string => toExamResultPath(summary.id),
   })
 
 const setAnswer = (answer: ExamAnswer): void => {

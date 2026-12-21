@@ -1,7 +1,10 @@
-export default defineNuxtRouteMiddleware(() => {
-  const { status } = useAuth()
+import { useIsGuest } from '~/composables/useIsGuest'
+import { ROUTES } from '~/utils/routes'
 
-  if (status.value === 'unauthenticated') {
-    return navigateTo('/login')
+export default defineNuxtRouteMiddleware(() => {
+  const isGuest = useIsGuest()
+
+  if (isGuest.value) {
+    return navigateTo(ROUTES.login)
   }
 })

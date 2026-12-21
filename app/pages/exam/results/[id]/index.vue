@@ -1,5 +1,5 @@
 <template>
-  <AppPage back-to="/exam" back-label="Всі тести НМТ" header-label="Результат повного тесту">
+  <AppPage :back-to="ROUTES.exam" back-label="Всі тести НМТ" header-label="Результат повного тесту">
     <div v-if="isLoading" class="exam-results__skeletons">
       <div class="exam-results__skeleton exam-results__skeleton--summary" />
       <div v-for="taskIndex in 4" :key="taskIndex" class="exam-results__skeleton exam-results__skeleton--task" />
@@ -10,16 +10,14 @@
     </div>
 
     <template v-else>
-      <section class="exam-results__summary" aria-labelledby="exam-score-heading">
-        <p class="exam-results__summary-label">{{ attemptDetail.variant.title }}</p>
-        <h1 id="exam-score-heading" :class="['exam-results__score', `exam-results__score--${scoreLevel}`]">
-          {{ attemptDetail.score }} / {{ attemptDetail.maxScore }}
-        </h1>
-        <p class="exam-results__summary-detail">{{ formatPoints(attemptDetail.score) }} з {{ attemptDetail.maxScore }} можливих</p>
-        <p v-if="isTimedOut" class="exam-results__timeout-note">
-          Час вийшов: зараховано відповіді, збережені до завершення часу
-        </p>
-        <p class="exam-results__summary-date">{{ formatDate(attemptDetail.completedAt) }}</p>
+      <AttemptResultSummary
+        :label="attemptDetail.variant.title"
+        :score-text="`${attemptDetail.score} / ${attemptDetail.maxScore}`"
+        :score-level="scoreLevel"
+        :finish-reason="attemptDetail.finishReason"
+        :completed-at="attemptDetail.completedAt"
+      >
+        <template #detail>{{ formatPoints(attemptDetail.score) }} з {{ attemptDetail.maxScore }} можливих</template>
 
         <table class="exam-results__sections">
           <caption class="exam-results__sections-caption">Бали за частинами тесту</caption>
@@ -34,11 +32,11 @@
           </tbody>
         </table>
 
-        <div class="exam-results__actions">
+        <template #actions>
           <AppButton :to="retakePath">Пройти цей варіант знову</AppButton>
-          <AppButton variant="secondary" to="/exam">Всі тести НМТ</AppButton>
-        </div>
-      </section>
+          <AppButton variant="secondary" :to="ROUTES.exam">Всі тести НМТ</AppButton>
+        </template>
+      </AttemptResultSummary>
 
       <h2 class="exam-results__review-title">Розбір завдань</h2>
       <div class="exam-results__review">
@@ -53,7 +51,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useExamAttemptDetail } from '~/composables/useExam'
 import { EXAM_SECTION_TITLES, formatPoints } from '~/utils/exam'
-import { formatDate } from '~/utils/format'
+import { ROUTES, toExamTakePath } from '~/utils/routes'
 import { toScoreLevel, type ScoreLevel } from '~/utils/score'
 import type { SectionRow } from './exam-results.types'
 
@@ -63,8 +61,6 @@ const route = useRoute()
 const attemptId = route.params.id as string
 
 const { data: attemptDetail, isLoading, isError } = useExamAttemptDetail(attemptId)
-
-const isTimedOut = computed((): boolean => attemptDetail.value?.finishReason === 'timeout')
 
 const scoreLevel = computed((): ScoreLevel =>
   attemptDetail.value ? toScoreLevel(Math.round((attemptDetail.value.score / attemptDetail.value.maxScore) * 100)) : 'low',
@@ -79,7 +75,7 @@ const sectionRows = computed((): Array<SectionRow> =>
   })),
 )
 
-const retakePath = computed((): string => `/exam/take?variant=${attemptDetail.value?.variant.slug ?? ''}`)
+const retakePath = computed((): string => toExamTakePath(attemptDetail.value?.variant.slug ?? ''))
 </script>
 
 <style lang="scss" scoped>
@@ -102,65 +98,6 @@ const retakePath = computed((): string => `/exam/take?variant=${attemptDetail.va
 
   &__error {
     @include load-error;
-  }
-
-  &__summary {
-    margin-bottom: 2rem;
-    padding: 2.5rem;
-    text-align: center;
-    background: $color-surface;
-    border-radius: $radius-xl;
-    box-shadow: $shadow-card;
-  }
-
-  &__summary-label {
-    margin: 0 0 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: $color-text-muted;
-  }
-
-  &__score {
-    margin: 0 0 0.5rem;
-    font-size: 4rem;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.03em;
-
-    &--high {
-      color: $color-success;
-    }
-
-    // Large text needs 3:1; the base warning shade is 2.9:1 on white
-    &--mid {
-      color: $color-warning-text;
-    }
-
-    &--low {
-      color: $color-error;
-    }
-  }
-
-  &__summary-detail {
-    margin: 0 0 0.25rem;
-    font-size: 0.95rem;
-    color: $color-text-secondary;
-  }
-
-  &__timeout-note {
-    margin: 0 0 0.25rem;
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: $color-warning-dark;
-  }
-
-  &__summary-date {
-    margin: 0 0 1.5rem;
-    font-size: 0.8rem;
-    font-weight: 300;
-    color: $color-text-muted;
   }
 
   &__sections {
@@ -201,13 +138,6 @@ const retakePath = computed((): string => `/exam/take?variant=${attemptDetail.va
     font-weight: 700;
     text-align: right;
     color: $color-text-primary;
-  }
-
-  &__actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.75rem;
   }
 
   &__review-title {

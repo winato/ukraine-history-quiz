@@ -1,5 +1,5 @@
 <template>
-  <AppPage :back-to="isGuest ? undefined : '/quiz'" back-label="Назад" :header-label="headerLabel">
+  <AppPage :back-to="isGuest ? undefined : ROUTES.quiz" back-label="Назад" :header-label="headerLabel">
     <template #header-right>
       <AttemptTimer v-if="remainingSeconds !== null" :remaining-seconds="remainingSeconds" />
     </template>
@@ -13,12 +13,12 @@
       v-else-if="guestPrompt"
       :title="guestPrompt.title"
       :text="guestPrompt.text"
-      callback-path="/quiz"
+      :callback-path="ROUTES.quiz"
     />
 
     <div v-else-if="startState.kind === 'noMistakes'" class="quiz__notice">
       <p class="quiz__notice-text">Помилок немає: усі питання, на які ви відповіли неправильно, вже виправлено.</p>
-      <AppButton v-if="!isGuest" to="/quiz" class="quiz__notice-link">До ваших тестів</AppButton>
+      <AppButton v-if="!isGuest" :to="ROUTES.quiz" class="quiz__notice-link">До ваших тестів</AppButton>
     </div>
 
     <ActiveAttemptChoice
@@ -73,10 +73,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { useIsGuest } from '~/composables/useIsGuest'
 import { useQuizProgress } from '~/composables/useQuizProgress'
 import { useSaveTestAnswer, useSubmitTest } from '~/composables/useQuiz'
 import { useQuizStart } from '~/composables/useQuizStart'
 import { useTimedAttempt } from '~/composables/useTimedAttempt'
+import { ROUTES, toQuizResultPath } from '~/utils/routes'
 import type { AttemptMode, SubmitTestResult } from '~/api/generated/model'
 import { toActiveAttemptTitle, toGuestPrompt, toHeaderLabel, type GuestPrompt } from './quiz-take.utils'
 
@@ -87,8 +89,7 @@ const route = useRoute()
 // Anything but `mistakes` (absent, mistyped) starts the default random attempt
 const requestedMode: AttemptMode = route.query.mode === 'mistakes' ? 'mistakes' : 'random'
 
-const { status } = useAuth()
-const isGuest = computed((): boolean => status.value === 'unauthenticated')
+const isGuest = useIsGuest()
 
 const { startState, attemptSession, isStartPending, continueActiveAttempt, finishActiveAndStart } = useQuizStart({
   requestedMode,
@@ -129,7 +130,7 @@ const { remainingSeconds, isExpired, isLocked, isSubmitInProgress, hasSubmitFail
     sendSubmit: (attemptId: string): Promise<SubmitTestResult> =>
       submitTest({ id: attemptId, data: { answers: toAttemptAnswers() } }),
     isSubmitting,
-    toResultPath: (submitResult: SubmitTestResult): string => `/quiz/results/${submitResult.id}`,
+    toResultPath: (submitResult: SubmitTestResult): string => toQuizResultPath(submitResult.id),
   })
 
 const canGoBack = computed((): boolean => currentQuestionIndex.value > 0)

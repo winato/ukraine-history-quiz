@@ -7,12 +7,13 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { ROUTES } from '~/utils/routes'
 import type { AppLogoTarget } from './AppLogo.types'
 
 const { status } = useAuth()
 
 // Signed-in users belong on /dashboard; linking them to / would render the landing page before guest middleware redirects
-const logoTarget = computed<AppLogoTarget>(() => (status.value === 'authenticated' ? '/dashboard' : '/'))
+const logoTarget = computed<AppLogoTarget>(() => (status.value === 'authenticated' ? ROUTES.dashboard : ROUTES.landing))
 </script>
 
 <style lang="scss" scoped>

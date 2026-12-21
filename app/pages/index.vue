@@ -37,9 +37,9 @@
         </div>
 
         <div class="landing__cta">
-          <AppButton size="lg" to="/register">Зареєструватись</AppButton>
-          <AppButton variant="secondary" size="lg" to="/login">Увійти</AppButton>
-          <AppButton variant="neutral" size="lg" to="/quiz/take">Спробувати без реєстрації</AppButton>
+          <AppButton size="lg" :to="ROUTES.register">Зареєструватись</AppButton>
+          <AppButton variant="secondary" size="lg" :to="ROUTES.login">Увійти</AppButton>
+          <AppButton variant="neutral" size="lg" :to="ROUTES.quizTake">Спробувати без реєстрації</AppButton>
         </div>
         <p class="landing__notice">
           Без реєстрації ми не збираємо особистих даних; результат зберігається 7 днів.
@@ -78,6 +78,8 @@
 </template>
 
 <script setup lang="ts">
+import { ROUTES } from '~/utils/routes'
+
 definePageMeta({ auth: false, middleware: 'guest' })
 </script>
 

@@ -32,15 +32,17 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { toSafeCallbackPath, withCallbackUrl } from '~/utils/callback-url'
+import { ROUTES } from '~/utils/routes'
 import type { LoginFormState } from './login.types'
-import { toLoginErrorMessage, toSafeCallbackPath, withCallbackUrl } from './login.utils'
+import { toLoginErrorMessage } from './login.utils'
 
 definePageMeta({ auth: false, middleware: 'guest', title: 'Вхід' })
 
 const { signIn } = useAuth()
 const route = useRoute()
 
-const registerLink = withCallbackUrl('/register', route.query.callbackUrl)
+const registerLink = withCallbackUrl(ROUTES.register, route.query.callbackUrl)
 
 const formState = ref<LoginFormState>({ email: '', password: '' })
 const loginErrorMessage = ref<string | null>(null)
