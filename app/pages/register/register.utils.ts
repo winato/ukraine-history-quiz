@@ -1,10 +1,10 @@
-import type { ServerErrorPayload } from './register.types'
+import type { ErrorResponse } from '~/api/generated/model'
 
 const FALLBACK_ERROR_MESSAGE = 'Помилка реєстрації'
 
 const hasServerErrorPayload = (
   fetchError: unknown,
-): fetchError is { readonly data: ServerErrorPayload } => {
+): fetchError is { readonly data: Pick<ErrorResponse, 'message'> } => {
   if (typeof fetchError !== 'object' || fetchError === null || !('data' in fetchError)) {
     return false
   }

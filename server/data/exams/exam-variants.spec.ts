@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import type { ExamChoice, ExamImage, ExamTask, ExamTaskType, ExamVariantData } from './exam-data.types'
+import type { ExamChoice, ExamImage, ExamTaskType } from '#shared/contract/exams'
+import type { ExamTask, ExamVariantData } from './exam-data.types'
 import { EXAM_VARIANTS, getTaskMaxPoints } from './index'
 
 const PUBLIC_DIR = resolve(import.meta.dirname, '../../../public')

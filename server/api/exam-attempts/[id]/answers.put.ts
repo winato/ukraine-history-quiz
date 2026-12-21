@@ -1,7 +1,6 @@
 import { examAttemptIdParamsSchema, saveExamAnswerPayloadSchema } from '#shared/contract/exams'
-import { apiError } from '~~/server/utils/api-errors'
 import { defineAttemptHandler } from '~~/server/utils/attempt-handler'
-import { getExpiryCutoff } from '~~/server/utils/attempt-lifecycle'
+import { notAcceptingAnswers, replaceSavedAnswer } from '~~/server/utils/attempt-lifecycle'
 import { parseRequestBody, parseRouterParams } from '~~/server/utils/contract'
 import {
   assertAnswerFitsVariant,
@@ -11,10 +10,7 @@ import {
   getAttemptVariant,
   isExamAttemptInProgress,
 } from '~~/server/utils/exam-attempts'
-import { ExamAttempt, type ExamAttemptRecord } from '~~/server/models/ExamAttempt'
-
-const notAcceptingAnswers = (attempt: ExamAttemptRecord): Error =>
-  apiError(attempt.finishReason === 'timeout' ? 'ATTEMPT_EXPIRED' : 'ATTEMPT_COMPLETED')
+import { ExamAttempt } from '~~/server/models/ExamAttempt'
 
 export default defineAttemptHandler(async (event, { owner, now }): Promise<null> => {
   const { userId } = owner
@@ -26,25 +22,9 @@ export default defineAttemptHandler(async (event, { owner, now }): Promise<null>
 
   assertAnswerFitsVariant(getAttemptVariant(attempt), answer)
 
-  // One pipeline update replaces this task's answer atomically, so concurrent saves can't leave two answers
-  // for one task; the filter refuses it once the attempt is completed or past its deadline
-  const { matchedCount } = await ExamAttempt.updateOne(
-    { _id: attempt._id, status: 'in_progress', expiresAt: { $gte: getExpiryCutoff(now) } },
-    [
-      {
-        $set: {
-          answers: {
-            $concatArrays: [
-              { $filter: { input: '$answers', cond: { $ne: ['$$this.taskNumber', answer.taskNumber] } } },
-              [answer],
-            ],
-          },
-        },
-      },
-    ],
-  )
+  const isAnswerSaved = await replaceSavedAnswer(ExamAttempt, attempt, { answer, keyField: 'taskNumber', now })
 
-  if (matchedCount === 0) {
+  if (!isAnswerSaved) {
     // The deadline passed or a submit completed it between the read and the update
     const currentAttempt = await findOwnedExamAttempt(attemptId, userId)
     const completedAttempt = isExamAttemptInProgress(currentAttempt)

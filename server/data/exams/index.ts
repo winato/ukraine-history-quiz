@@ -1,4 +1,5 @@
-import type { ExamTask, ExamTaskType, ExamVariantData } from './exam-data.types'
+import type { ExamTaskType } from '#shared/contract/exams'
+import type { ExamTask, ExamVariantData } from './exam-data.types'
 import { NMT_2023_DEMO } from './nmt-2023-demo'
 import { NMT_2024_DEMO } from './nmt-2024-demo'
 import { NMT_2025_DEMO } from './nmt-2025-demo'

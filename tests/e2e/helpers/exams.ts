@@ -1,22 +1,17 @@
 import { expect } from '@playwright/test'
 import type { APIRequestContext } from '@playwright/test'
+import type { ExamAttemptSession } from '../../../shared/contract/exams'
 
 export const EXAM_VARIANT_2026 = 'nmt-2026-demo'
-
-export interface ExamAttemptSessionSummary {
-  readonly id: string
-  readonly startedAt: string
-  readonly expiresAt: string
-}
 
 /** Starts (or resumes) an exam attempt on the variant for the user whose cookies `request` carries. */
 export const startExamAttemptViaApi = async (
   request: APIRequestContext,
   variantSlug: string = EXAM_VARIANT_2026,
-): Promise<ExamAttemptSessionSummary> => {
+): Promise<ExamAttemptSession> => {
   const startResponse = await request.post(`/api/exams/${variantSlug}/start`, { data: {} })
   expect(startResponse.ok()).toBe(true)
-  return (await startResponse.json()) as ExamAttemptSessionSummary
+  return (await startResponse.json()) as ExamAttemptSession
 }
 
 /** Starts an exam attempt and submits it with task 1 answered correctly (В in the 2026 key): 1 / 54. */

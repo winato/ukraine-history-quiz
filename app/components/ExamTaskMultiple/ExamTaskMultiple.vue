@@ -1,7 +1,7 @@
 <template>
   <fieldset class="exam-task-multiple" :disabled="props.isDisabled">
     <legend class="exam-task-multiple__legend">
-      Оберіть три відповіді · позначено {{ props.markedOptionIndexes.length }} з {{ EXAM_MULTIPLE_MARK_COUNT }}
+      Оберіть три відповіді · позначено {{ props.markedOptionIndexes.length }} з {{ EXAM_MULTIPLE_MAX_MARKED }}
     </legend>
     <label
       v-for="option in options"
@@ -26,13 +26,13 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { EXAM_MULTIPLE_MARK_COUNT } from '~/utils/exam'
+import { EXAM_MULTIPLE_MAX_MARKED } from '#shared/exam-rules'
 import type { ExamTaskMultipleEmits, ExamTaskMultipleProps, MultipleOptionView } from './ExamTaskMultiple.types'
 
 const props = defineProps<ExamTaskMultipleProps>()
 const emit = defineEmits<ExamTaskMultipleEmits>()
 
-const hasMarkedAll = computed((): boolean => props.markedOptionIndexes.length >= EXAM_MULTIPLE_MARK_COUNT)
+const hasMarkedAll = computed((): boolean => props.markedOptionIndexes.length >= EXAM_MULTIPLE_MAX_MARKED)
 
 const options = computed((): Array<MultipleOptionView> =>
   props.options.map((optionText, optionIndex) => {

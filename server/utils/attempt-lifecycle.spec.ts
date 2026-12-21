@@ -17,6 +17,8 @@ import {
   findExpiredAttempts,
   getExpiryCutoff,
   isPastSubmitDeadline,
+  notAcceptingAnswers,
+  replaceSavedAnswer,
   resolveFinishReason,
 } from './attempt-lifecycle'
 
@@ -140,5 +142,51 @@ describe('completeOnce', () => {
       statusMessage: 'Exam attempt not found',
       data: { code: 'ATTEMPT_NOT_FOUND' },
     })
+  })
+})
+
+describe('notAcceptingAnswers', () => {
+  it.each([
+    ['timeout', 'ATTEMPT_EXPIRED'],
+    ['submitted', 'ATTEMPT_COMPLETED'],
+  ] as const)('answers a %s attempt with %s', (finishReason, code) => {
+    expect(notAcceptingAnswers({ finishReason })).toMatchObject({ data: { code } })
+  })
+})
+
+describe('replaceSavedAnswer', () => {
+  const QUESTION_ID = new mongoose.Types.ObjectId()
+  const OTHER_ANSWER = { questionId: new mongoose.Types.ObjectId(), selectedOptionIndex: 3 }
+  const NEW_ANSWER = { questionId: QUESTION_ID, selectedOptionIndex: 1 }
+  const SAVED_ANSWERS = [{ questionId: QUESTION_ID, selectedOptionIndex: 0 }, OTHER_ANSWER]
+
+  beforeEach(() => resetFakeModels())
+
+  const saveNewAnswer = (attempt: TimedAttempt): Promise<boolean> =>
+    replaceSavedAnswer(ATTEMPT_MODEL, attempt, { answer: NEW_ANSWER, keyField: 'questionId', now: NOW })
+
+  it('replaces the earlier answer to the same question and keeps the others', async () => {
+    const attempt = insertActiveAttempt(secondsFromNow(60), { answers: SAVED_ANSWERS })
+
+    expect(await saveNewAnswer(attempt)).toBe(true)
+    expect(getFakeAttempts()[0]?.answers).toEqual([OTHER_ANSWER, NEW_ANSWER])
+  })
+
+  it('compares the stored answers by the key field', async () => {
+    await saveNewAnswer(insertActiveAttempt(secondsFromNow(60)))
+
+    const [, pipeline] = fakeTestAttemptModel.updateOne.mock.lastCall ?? []
+    expect(pipeline?.[0].$set.answers.$concatArrays[0]).toEqual({
+      $filter: { input: '$answers', cond: { $ne: ['$$this.questionId', QUESTION_ID] } },
+    })
+  })
+
+  it('saves nothing once the attempt is completed or past deadline plus grace', async () => {
+    const completedAttempt = insertActiveAttempt(secondsFromNow(60), { status: 'completed', answers: SAVED_ANSWERS })
+    const expiredAttempt = insertActiveAttempt(secondsFromNow(-SUBMIT_GRACE_SECONDS - 1), { answers: SAVED_ANSWERS })
+
+    expect(await saveNewAnswer(completedAttempt)).toBe(false)
+    expect(await saveNewAnswer(expiredAttempt)).toBe(false)
+    expect(getFakeAttempts().map((attempt) => attempt.answers)).toEqual([SAVED_ANSWERS, SAVED_ANSWERS])
   })
 })

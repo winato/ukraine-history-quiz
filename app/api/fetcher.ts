@@ -1,10 +1,14 @@
 import type { FetchError, FetchOptions } from 'ofetch'
+import type { ErrorResponse } from '~/api/generated/model'
 
 /**
  * Error thrown by every generated request: ofetch rejects non-2xx responses with a `FetchError`
  * whose `data` holds the parsed error body. orval picks this type up for the hooks' `error`.
  */
 export type ErrorType<ErrorBody> = FetchError<ErrorBody>
+
+/** Error of our own endpoints: every one of them answers failures with the contract's `ErrorResponse`. */
+export type ApiError = ErrorType<ErrorResponse>
 
 // Nitro's typed $fetch infers responses from literal routes; generated URLs are plain strings,
 // and the contract type comes from the generated function instead

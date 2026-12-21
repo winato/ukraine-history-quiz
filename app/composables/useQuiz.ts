@@ -14,15 +14,14 @@ import {
   useSubmitTest as useSubmitTestMutation,
 } from '~/api/generated/endpoints'
 import { HISTORY_STALE_TIME_MS, historyInfiniteQueryOptions, removeDeletedAttempt } from '~/composables/attempt-cache'
-import type { ErrorType } from '~/api/fetcher'
-import type { ErrorResponse, TestAttemptPage, TestAttemptSummary } from '~/api/generated/model'
+import type { ApiError } from '~/api/fetcher'
+import type { TestAttemptPage, TestAttemptSummary } from '~/api/generated/model'
 import type { GetMistakesSummaryQueryResult, GetTestAttemptQueryResult } from '~/api/generated/endpoints'
 
 // Thin layer over the orval-generated hooks: it only adds caching policy and cache updates,
 // while request/response types come from the API contract
 
-// Without an explicit error generic, `ReturnType` of a generic hook widens the error type to `unknown`
-type ApiError = ErrorType<ErrorResponse>
+// Every hook gets `ApiError` explicitly: without it `ReturnType` of a generic hook widens the error to `unknown`
 
 // A mutation, not a query: starting creates an attempt on the server, so it must never be refetched on
 // window focus or remount (that could start a new attempt right after submitting the previous one)

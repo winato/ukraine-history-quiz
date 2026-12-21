@@ -1,3 +1,5 @@
+import { MILLISECONDS_PER_SECOND, SECONDS_PER_MINUTE } from '#shared/time'
+
 export const formatDate = (isoString: string): string =>
   new Intl.DateTimeFormat('uk-UA', {
     day: 'numeric',
@@ -6,9 +8,6 @@ export const formatDate = (isoString: string): string =>
     hour: '2-digit',
     minute: '2-digit',
   }).format(new Date(isoString))
-
-const MILLISECONDS_PER_SECOND = 1000
-const SECONDS_PER_MINUTE = 60
 
 /** The noun form for each plural category; whole numbers in Ukrainian only use `one`, `few` and `many`. */
 export type PluralForms = Readonly<Record<Intl.LDMLPluralRule, string>>

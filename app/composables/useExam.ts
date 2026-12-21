@@ -13,14 +13,12 @@ import {
   useSubmitExamAttempt as useSubmitExamAttemptMutation,
 } from '~/api/generated/endpoints'
 import { HISTORY_STALE_TIME_MS, historyInfiniteQueryOptions, removeDeletedAttempt } from '~/composables/attempt-cache'
-import type { ErrorType } from '~/api/fetcher'
-import type { ErrorResponse, ExamAttemptPage, ExamAttemptSummary } from '~/api/generated/model'
+import type { ApiError } from '~/api/fetcher'
+import type { ExamAttemptPage, ExamAttemptSummary } from '~/api/generated/model'
 import type { GetExamAttemptQueryResult, ListExamVariantsQueryResult } from '~/api/generated/endpoints'
 
 // The exam counterpart of `useQuiz.ts`: the only place the app touches the `exams` hooks. Same policy:
 // starting is a mutation (never refetched), history is an infinite query, writes invalidate what they change
-
-type ApiError = ErrorType<ErrorResponse>
 
 /**
  * Variants with the user's active attempt and best score on each: both change on submit, delete and start.

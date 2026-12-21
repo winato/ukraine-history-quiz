@@ -1,40 +1,13 @@
+import type { ExamChoice, ExamStemBlock } from '#shared/contract/exams'
+
 /**
  * Source data of the full НМТ exams (УЦОЯО demo variants), as transcribed from the published PDFs.
  * Answer keys live here and never reach the client before the attempt is graded.
  */
 
-export type ExamTaskType = 'single' | 'matching' | 'ordering' | 'multiple'
-
-/** `src` is relative to the app's base URL: the client prefixes it, so sub-path deployments keep working. */
-export interface ExamImage {
-  readonly src: string
-  // Neutral on purpose ("Варіант А"): a descriptive alt could give the answer away
-  readonly alt: string
-}
-
-export interface ExamTextBlock {
-  readonly kind: 'text'
-  readonly text: string
-}
-
-/** A quoted historical source, shown as a blockquote. */
-export interface ExamQuoteBlock {
-  readonly kind: 'quote'
-  readonly text: string
-}
-
-export interface ExamImageBlock {
-  readonly kind: 'image'
-  readonly image: ExamImage
-}
-
-export type ExamStemBlock = ExamTextBlock | ExamQuoteBlock | ExamImageBlock
-
-/** An option or event: text, an image, or an image with its caption. */
-export interface ExamChoice {
-  readonly text?: string
-  readonly image?: ExamImage
-}
+export type ExamTextBlock = Extract<ExamStemBlock, { kind: 'text' }>
+export type ExamQuoteBlock = Extract<ExamStemBlock, { kind: 'quote' }>
+export type ExamImageBlock = Extract<ExamStemBlock, { kind: 'image' }>
 
 interface ExamTaskBase {
   readonly number: number

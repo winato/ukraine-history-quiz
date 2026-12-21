@@ -1,7 +1,7 @@
 import { computed, onScopeDispose, readonly, ref, shallowRef } from 'vue'
 import type { ComputedRef, Ref } from 'vue'
+import { MILLISECONDS_PER_SECOND } from '#shared/time'
 
-const MILLISECONDS_PER_SECOND = 1000
 // Several ticks per second, so the display flips close to each real second boundary
 const TICK_INTERVAL_MILLISECONDS = 250
 
