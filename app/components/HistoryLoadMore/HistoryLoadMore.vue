@@ -19,17 +19,10 @@
 <script setup lang="ts">
 import { computed, useTemplateRef, watchEffect } from 'vue'
 import { useElementVisibility } from '~/composables/useElementVisibility'
-
-interface HistoryLoadMoreProps {
-  readonly hasNextPage: boolean
-  readonly isFetchingNextPage: boolean
-  readonly hasFetchFailed: boolean
-}
+import type { HistoryLoadMoreEmits, HistoryLoadMoreProps } from './HistoryLoadMore.types'
 
 const props = defineProps<HistoryLoadMoreProps>()
-const emit = defineEmits<{
-  loadMore: []
-}>()
+const emit = defineEmits<HistoryLoadMoreEmits>()
 
 // Starts loading a bit before the user reaches the end, so the list rarely visibly stops
 const PRELOAD_MARGIN = '300px'

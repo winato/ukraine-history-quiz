@@ -1,10 +1,6 @@
-export interface ExamTaskControlsProps {
-  readonly canGoBack: boolean
-  readonly canGoNext: boolean
-  readonly isSubmitting: boolean
-  readonly hasSubmitFailed: boolean
-  readonly isDisabled: boolean
-}
+import type { AttemptNavProps } from '~/types/attempt-nav'
+
+export type ExamTaskControlsProps = AttemptNavProps
 
 export type ExamTaskControlsEmits = {
   previous: []

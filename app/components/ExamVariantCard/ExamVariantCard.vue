@@ -11,12 +11,8 @@
 
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import type { ExamVariantSummary } from '~/api/generated/model'
 import { formatPoints } from '~/utils/exam'
-
-interface ExamVariantCardProps {
-  readonly variant: ExamVariantSummary
-}
+import type { ExamVariantCardProps } from './ExamVariantCard.types'
 
 const props = defineProps<ExamVariantCardProps>()
 

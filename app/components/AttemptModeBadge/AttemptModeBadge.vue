@@ -4,11 +4,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { AttemptMode } from '~/api/generated/model'
-
-interface AttemptModeBadgeProps {
-  readonly mode: AttemptMode
-}
+import type { AttemptModeBadgeProps } from './AttemptModeBadge.types'
 
 const props = defineProps<AttemptModeBadgeProps>()
 

@@ -50,25 +50,10 @@
 <script setup lang="ts" generic="Attempt extends HistoryAttempt">
 import { computed } from 'vue'
 import { formatDate } from '~/utils/format'
-import type { HistoryAttempt } from './AttemptHistoryList.types'
+import type { AttemptHistoryListEmits, AttemptHistoryListProps, HistoryAttempt } from './AttemptHistoryList.types'
 
-interface AttemptHistoryListProps {
-  readonly attempts: ReadonlyArray<Attempt> | undefined
-  readonly isLoading: boolean
-  readonly isError: boolean
-  readonly hasNextPage: boolean
-  readonly isFetchingNextPage: boolean
-  readonly isFetchNextPageError: boolean
-  readonly toResultPath: (attemptId: string) => string
-  readonly emptyTitle: string
-  readonly emptyHint?: string
-}
-
-const props = defineProps<AttemptHistoryListProps>()
-const emit = defineEmits<{
-  loadMore: []
-  deleteRequested: [attempt: Attempt]
-}>()
+const props = defineProps<AttemptHistoryListProps<Attempt>>()
+const emit = defineEmits<AttemptHistoryListEmits<Attempt>>()
 defineSlots<{
   title: (slotProps: { readonly attempt: Attempt }) => unknown
   badge?: (slotProps: { readonly attempt: Attempt }) => unknown

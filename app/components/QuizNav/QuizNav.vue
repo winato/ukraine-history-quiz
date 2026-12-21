@@ -41,26 +41,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-
-interface QuizNavProps {
-  readonly canGoBack: boolean
-  readonly canGoNext: boolean
-  readonly isLastQuestion: boolean
-  readonly canSubmit: boolean
-  readonly unansweredQuestionCount: number
-  readonly isSubmitting: boolean
-  readonly hasSubmitFailed: boolean
-  readonly isDisabled: boolean
-}
+import type { QuizNavEmits, QuizNavProps } from './QuizNav.types'
 
 const props = defineProps<QuizNavProps>()
-const emit = defineEmits<{
-  previous: []
-  next: []
-  submit: []
-  retry: []
-  showUnanswered: []
-}>()
+const emit = defineEmits<QuizNavEmits>()
 
 const submitButtonLabel = computed((): string => (props.isSubmitting ? 'Відправляємо…' : 'Завершити тест'))
 </script>

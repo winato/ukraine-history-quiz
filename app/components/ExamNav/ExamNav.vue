@@ -26,32 +26,11 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { EXAM_SECTION_TITLES, type ExamAnswerState, type ExamSection } from '~/utils/exam'
-
-interface ExamNavProps {
-  readonly sections: ReadonlyArray<ExamSection>
-  readonly answerStates: Readonly<Record<number, ExamAnswerState>>
-  readonly currentTaskNumber: number
-  readonly isDisabled: boolean
-}
-
-interface TaskButtonView {
-  readonly taskNumber: number
-  readonly state: ExamAnswerState
-  readonly isCurrent: boolean
-  readonly ariaLabel: string
-}
-
-interface SectionView {
-  readonly firstTaskNumber: number
-  readonly title: string
-  readonly taskButtons: ReadonlyArray<TaskButtonView>
-}
+import { EXAM_SECTION_TITLES, type ExamAnswerState } from '~/utils/exam'
+import type { ExamNavEmits, ExamNavProps, SectionView } from './ExamNav.types'
 
 const props = defineProps<ExamNavProps>()
-const emit = defineEmits<{
-  select: [taskNumber: number]
-}>()
+const emit = defineEmits<ExamNavEmits>()
 
 const STATE_LABELS: Readonly<Record<ExamAnswerState, string>> = {
   answered: 'є відповідь',

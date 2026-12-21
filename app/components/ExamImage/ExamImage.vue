@@ -29,11 +29,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { toExamImageUrl } from '~/utils/exam'
-
-interface ExamImageProps {
-  readonly image: { readonly src: string; readonly alt: string }
-  readonly isCompact?: boolean
-}
+import type { ExamImageProps } from './ExamImage.types'
 
 const props = defineProps<ExamImageProps>()
 

@@ -10,3 +10,16 @@ export interface ExamNavProps {
 export type ExamNavEmits = {
   select: [taskNumber: number]
 }
+
+export interface TaskButtonView {
+  readonly taskNumber: number
+  readonly state: ExamAnswerState
+  readonly isCurrent: boolean
+  readonly ariaLabel: string
+}
+
+export interface SectionView {
+  readonly firstTaskNumber: number
+  readonly title: string
+  readonly taskButtons: ReadonlyArray<TaskButtonView>
+}

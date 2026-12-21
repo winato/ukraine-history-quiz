@@ -89,7 +89,7 @@
 
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import type { ExamAnswer, ExamTask } from '~/api/generated/model'
+import type { ExamAnswer } from '~/api/generated/model'
 import {
   EXAM_SLOT_COUNT,
   createEmptyExamAnswer,
@@ -97,18 +97,10 @@ import {
   getExamAnswerState,
   toOptionLetter,
 } from '~/utils/exam'
-import type { ExamTaskView } from './ExamTaskCard.types'
-
-interface ExamTaskCardProps {
-  readonly task: ExamTask
-  readonly answer: ExamAnswer
-  readonly isDisabled: boolean
-}
+import type { ExamTaskCardEmits, ExamTaskCardProps, ExamTaskView } from './ExamTaskCard.types'
 
 const props = defineProps<ExamTaskCardProps>()
-const emit = defineEmits<{
-  answer: [answer: ExamAnswer]
-}>()
+const emit = defineEmits<ExamTaskCardEmits>()
 
 const headingId = useId()
 const slotLabels: ReadonlyArray<string> = Array.from({ length: EXAM_SLOT_COUNT }, (_unused, slotIndex) => String(slotIndex + 1))

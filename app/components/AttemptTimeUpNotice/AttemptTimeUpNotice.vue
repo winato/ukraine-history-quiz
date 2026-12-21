@@ -10,14 +10,10 @@
 </template>
 
 <script setup lang="ts">
-interface AttemptTimeUpNoticeProps {
-  readonly hasSubmitFailed: boolean
-}
+import type { AttemptTimeUpNoticeEmits, AttemptTimeUpNoticeProps } from './AttemptTimeUpNotice.types'
 
 const props = defineProps<AttemptTimeUpNoticeProps>()
-const emit = defineEmits<{
-  retry: []
-}>()
+const emit = defineEmits<AttemptTimeUpNoticeEmits>()
 </script>
 
 <style lang="scss" scoped>

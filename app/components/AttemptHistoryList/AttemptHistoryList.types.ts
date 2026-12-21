@@ -1,12 +1,8 @@
-import type { FinishReason } from '~/api/generated/model'
+import type { AttemptFinishInfoProps } from '~/components/AttemptFinishInfo/AttemptFinishInfo.types'
 
 /** What the list itself reads from a completed quiz or exam attempt; the slots get the full one. */
-export interface HistoryAttempt {
+export interface HistoryAttempt extends AttemptFinishInfoProps {
   readonly id: string
-  readonly finishReason: FinishReason
-  /** Missing on legacy attempts. */
-  readonly startedAt?: string
-  readonly completedAt: string
 }
 
 export interface AttemptHistoryListProps<Attempt extends HistoryAttempt> {

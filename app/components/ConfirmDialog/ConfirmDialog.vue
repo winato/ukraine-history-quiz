@@ -45,22 +45,10 @@
 
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
-
-interface ConfirmDialogProps {
-  readonly isOpen: boolean
-  readonly title: string
-  readonly message: string
-  readonly confirmLabel?: string
-  readonly cancelLabel?: string
-  readonly isPending?: boolean
-  readonly errorMessage?: string
-}
+import type { ConfirmDialogEmits, ConfirmDialogProps } from './ConfirmDialog.types'
 
 const props = defineProps<ConfirmDialogProps>()
-const emit = defineEmits<{
-  confirm: []
-  cancel: []
-}>()
+const emit = defineEmits<ConfirmDialogEmits>()
 
 const panelRef = ref<HTMLElement | null>(null)
 

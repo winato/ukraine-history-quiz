@@ -34,21 +34,10 @@
 </template>
 
 <script setup lang="ts">
-interface ExamTaskControlsProps {
-  readonly canGoBack: boolean
-  readonly canGoNext: boolean
-  readonly isSubmitting: boolean
-  readonly hasSubmitFailed: boolean
-  readonly isDisabled: boolean
-}
+import type { ExamTaskControlsEmits, ExamTaskControlsProps } from './ExamTaskControls.types'
 
 const props = defineProps<ExamTaskControlsProps>()
-const emit = defineEmits<{
-  previous: []
-  next: []
-  finish: []
-  retry: []
-}>()
+const emit = defineEmits<ExamTaskControlsEmits>()
 </script>
 
 <style lang="scss" scoped>

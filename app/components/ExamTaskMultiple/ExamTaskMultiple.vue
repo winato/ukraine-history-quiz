@@ -27,25 +27,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { EXAM_MULTIPLE_MARK_COUNT } from '~/utils/exam'
-
-interface ExamTaskMultipleProps {
-  readonly options: ReadonlyArray<string>
-  readonly markedOptionIndexes: ReadonlyArray<number>
-  readonly isDisabled: boolean
-}
-
-interface MultipleOptionView {
-  readonly optionIndex: number
-  readonly text: string
-  readonly isMarked: boolean
-  /** Three are already marked: the rest can't be, like on the answer sheet. */
-  readonly isLocked: boolean
-}
+import type { ExamTaskMultipleEmits, ExamTaskMultipleProps, MultipleOptionView } from './ExamTaskMultiple.types'
 
 const props = defineProps<ExamTaskMultipleProps>()
-const emit = defineEmits<{
-  change: [markedOptionIndexes: Array<number>]
-}>()
+const emit = defineEmits<ExamTaskMultipleEmits>()
 
 const hasMarkedAll = computed((): boolean => props.markedOptionIndexes.length >= EXAM_MULTIPLE_MARK_COUNT)
 

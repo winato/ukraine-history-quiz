@@ -8,15 +8,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { FinishReason } from '~/api/generated/model'
 import { formatDuration, formatSpokenDuration, getAttemptDurationSeconds, toIsoDuration } from '~/utils/format'
-import type { AttemptDurationDisplay } from './AttemptFinishInfo.types'
-
-interface AttemptFinishInfoProps {
-  readonly finishReason: FinishReason
-  readonly startedAt?: string
-  readonly completedAt: string
-}
+import type { AttemptDurationDisplay, AttemptFinishInfoProps } from './AttemptFinishInfo.types'
 
 const props = defineProps<AttemptFinishInfoProps>()
 
