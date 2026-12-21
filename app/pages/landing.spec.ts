@@ -33,14 +33,14 @@ describe('LandingPage', () => {
 
   it('links the primary button to /register', () => {
     const wrapper = mountPage()
-    const registerLink = wrapper.find('.landing__btn--primary')
+    const registerLink = wrapper.find('.app-button--primary')
     expect(registerLink.attributes('href')).toBe('/register')
     expect(registerLink.text()).toBe('Зареєструватись')
   })
 
   it('links the secondary button to /login', () => {
     const wrapper = mountPage()
-    const loginLink = wrapper.find('.landing__btn--secondary')
+    const loginLink = wrapper.find('.app-button--secondary')
     expect(loginLink.attributes('href')).toBe('/login')
     expect(loginLink.text()).toBe('Увійти')
   })
@@ -53,7 +53,7 @@ describe('LandingPage', () => {
 
   it('offers to try the quiz without registration', () => {
     const wrapper = mountPage()
-    const guestLink = wrapper.find('.landing__btn--ghost')
+    const guestLink = wrapper.find('.app-button--neutral')
     expect(guestLink.attributes('href')).toBe('/quiz/take')
     expect(guestLink.text()).toBe('Спробувати без реєстрації')
   })

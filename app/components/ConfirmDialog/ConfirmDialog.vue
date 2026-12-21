@@ -21,22 +21,22 @@
           {{ props.errorMessage }}
         </p>
         <div class="confirm-dialog__actions">
-          <button
-            type="button"
-            class="confirm-dialog__btn confirm-dialog__btn--cancel"
-            :disabled="props.isPending"
+          <AppButton
+            variant="neutral"
+            class="confirm-dialog__cancel"
+            :is-disabled="props.isPending"
             @click="handleCancel"
           >
             {{ props.cancelLabel ?? 'Скасувати' }}
-          </button>
-          <button
-            type="button"
-            class="confirm-dialog__btn confirm-dialog__btn--danger"
-            :disabled="props.isPending"
+          </AppButton>
+          <AppButton
+            variant="danger"
+            class="confirm-dialog__confirm"
+            :is-disabled="props.isPending"
             @click="emit('confirm')"
           >
             {{ props.confirmLabel ?? 'Підтвердити' }}
-          </button>
+          </AppButton>
         </div>
       </div>
     </div>
@@ -109,52 +109,15 @@ const handleCancel = (): void => {
     margin: -0.75rem 0 1.25rem;
     padding: 0.6rem 0.8rem;
     font-size: 0.85rem;
-    color: $color-error-text;
-    background: $color-error-bg;
     border-radius: $radius-sm;
+
+    @include tone(error);
   }
 
   &__actions {
     display: flex;
     justify-content: flex-end;
     gap: 0.75rem;
-  }
-
-  &__btn {
-    padding: 0.6rem 1.2rem;
-    font-family: $font-primary;
-    font-size: 0.9rem;
-    font-weight: 500;
-    border-radius: $radius-md;
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s;
-
-    &:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    &--cancel {
-      color: $color-text-body;
-      background: $color-surface;
-      border: 1.5px solid $color-border;
-
-      &:hover:not(:disabled) {
-        background: $color-surface-hover;
-        border-color: $color-border-dark;
-      }
-    }
-
-    &--danger {
-      color: $color-surface;
-      background: $color-error;
-      border: 1.5px solid $color-error;
-
-      &:hover:not(:disabled) {
-        background: $color-error-text;
-        border-color: $color-error-text;
-      }
-    }
   }
 }
 </style>

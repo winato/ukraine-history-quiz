@@ -3,8 +3,8 @@
     <h2 id="guest-prompt-title" class="guest-prompt__title">{{ props.title }}</h2>
     <p class="guest-prompt__text">{{ props.text }}</p>
     <div class="guest-prompt__actions">
-      <NuxtLink :to="registerLink" class="guest-prompt__btn-primary">Зареєструватись</NuxtLink>
-      <NuxtLink :to="loginLink" class="guest-prompt__btn-secondary">Увійти</NuxtLink>
+      <AppButton :to="registerLink">Зареєструватись</AppButton>
+      <AppButton variant="secondary" :to="loginLink">Увійти</AppButton>
     </div>
   </section>
 </template>
@@ -48,36 +48,6 @@ const loginLink = computed((): string => `/login?${callbackQuery.value}`)
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.75rem;
-  }
-
-  &__btn-primary {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.65rem 1.4rem;
-    font-size: 0.9rem;
-    text-decoration: none;
-
-    @include button-primary;
-  }
-
-  &__btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.65rem 1.4rem;
-    font-family: $font-primary;
-    font-size: 0.9rem;
-    font-weight: 500;
-    text-decoration: none;
-    color: $color-primary;
-    background: $color-surface;
-    border: 1.5px solid $color-primary-border;
-    border-radius: $radius-md;
-    transition: background 0.15s, transform 0.15s;
-
-    &:hover {
-      background: $color-primary-subtle;
-      transform: translateY(-1px);
-    }
   }
 }
 </style>

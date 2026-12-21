@@ -19,7 +19,7 @@
         :disabled="props.isDisabled"
         @click="emit('select', option.optionIndex)"
       >
-        <span class="quiz-question-card__option-letter">{{ option.letter }}</span>
+        <OptionLetter :letter="option.letter" :state="option.isSelected ? 'selected' : 'neutral'" />
         <span>{{ option.text }}</span>
       </button>
     </div>
@@ -83,6 +83,7 @@ const options = computed((): Array<QuizQuestionOption> =>
   }
 
   &__question {
+    max-width: $reading-max-width;
     margin: 0 0 1.5rem;
     font-size: 1.05rem;
     font-weight: 500;
@@ -104,51 +105,18 @@ const options = computed((): Array<QuizQuestionOption> =>
     width: 100%;
     padding: 0.75rem 1rem;
     font-family: $font-primary;
-    font-size: 0.9rem;
     font-weight: 400;
     text-align: left;
-    color: $color-text-body;
-    background: $color-surface-hover;
-    border: 1.5px solid $color-border;
-    border-radius: 0.75rem;
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s, color 0.15s;
 
-    &:hover:not(:disabled) {
-      background: $color-primary-subtle;
-      border-color: $color-primary-focus;
-    }
+    @include option-tile;
 
     &:disabled {
       cursor: not-allowed;
     }
 
     &--selected {
-      font-weight: 500;
-      color: $color-primary-dark;
-      background: $color-primary-subtle;
-      border-color: $color-primary;
-
-      .quiz-question-card__option-letter {
-        color: $color-surface;
-        background: $color-primary;
-      }
+      @include option-tile-selected;
     }
-  }
-
-  &__option-letter {
-    display: flex;
-    flex-shrink: 0;
-    justify-content: center;
-    align-items: center;
-    width: 1.6rem;
-    height: 1.6rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: $color-text-body;
-    background: $color-border;
-    border-radius: 50%;
-    transition: background 0.15s, color 0.15s;
   }
 }
 </style>

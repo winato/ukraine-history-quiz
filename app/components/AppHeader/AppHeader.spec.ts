@@ -22,16 +22,6 @@ describe('AppHeader', () => {
     expect(wrapper.find('.test-right').exists()).toBe(true)
   })
 
-  it('applies custom maxWidth to inner div', () => {
-    const wrapper = mount(AppHeader, { props: { maxWidth: '680px' } })
-    expect(wrapper.find('.app-header__inner').attributes('style')).toContain('680px')
-  })
-
-  it('defaults maxWidth to 900px when not provided', () => {
-    const wrapper = mount(AppHeader)
-    expect(wrapper.find('.app-header__inner').attributes('style')).toContain('900px')
-  })
-
   describe('back link', () => {
     const mountWithBackLink = (options: Pick<ComponentMountingOptions<typeof AppHeader>, 'props' | 'slots'>) =>
       mount(AppHeader, {

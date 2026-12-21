@@ -3,7 +3,7 @@
     <p class="attempt-time-up-notice__title">Час вийшов</p>
     <template v-if="props.hasSubmitFailed">
       <p class="attempt-time-up-notice__text">Не вдалося відправити відповіді. Вони збережені, спробуйте ще раз.</p>
-      <button type="button" class="attempt-time-up-notice__retry" @click="emit('retry')">Спробувати знову</button>
+      <RetryButton class="attempt-time-up-notice__retry" @click="emit('retry')" />
     </template>
     <p v-else class="attempt-time-up-notice__text">Відправляємо ваші відповіді…</p>
   </div>
@@ -40,13 +40,6 @@ const emit = defineEmits<AttemptTimeUpNoticeEmits>()
     margin: 0;
     font-size: 0.875rem;
     color: $color-text-body;
-  }
-
-  &__retry {
-    padding: 0.45rem 1rem;
-    font-size: 0.85rem;
-
-    @include button-danger;
   }
 }
 </style>

@@ -78,7 +78,7 @@ describe('DashboardPage', () => {
     it('shows the email and signs out to /login', async () => {
       const wrapper = mountPage()
       expect(wrapper.find('.dashboard__email').text()).toBe('student@example.com')
-      await wrapper.find('button.dashboard__header-btn').trigger('click')
+      await wrapper.find('button.app-button').trigger('click')
       expect(mockSignOut).toHaveBeenCalledWith({ callbackUrl: '/login' })
     })
 

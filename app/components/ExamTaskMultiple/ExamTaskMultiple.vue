@@ -72,24 +72,11 @@ const toggleOption = (optionIndex: number): void => {
     align-items: center;
     gap: 0.75rem;
     padding: 0.65rem 1rem;
-    font-size: 0.9rem;
-    color: $color-text-body;
-    background: $color-surface-hover;
-    border: 1.5px solid $color-border;
-    border-radius: 0.75rem;
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
 
-    &:hover:not(&--locked) {
-      background: $color-primary-subtle;
-      border-color: $color-primary-focus;
-    }
+    @include option-tile($locked: '.exam-task-multiple__option--locked');
 
     &--marked {
-      font-weight: 500;
-      color: $color-primary-dark;
-      background: $color-primary-subtle;
-      border-color: $color-primary;
+      @include option-tile-selected;
     }
 
     &--locked {

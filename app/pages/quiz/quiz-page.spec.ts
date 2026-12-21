@@ -91,8 +91,8 @@ describe('QuizPage', () => {
     const wrapper = mountPage()
     expect(wrapper.find('h1').text()).toBe('Швидкий квіз з історії України')
     expect(wrapper.find('.quiz-page__intro').text()).toContain('10 хвилин')
-    expect(wrapper.find('.quiz-page__btn-primary').attributes('href')).toBe('/quiz/take')
-    expect(wrapper.find('.quiz-page__btn-primary').text()).toBe('Почати квіз')
+    expect(wrapper.find('.app-button--primary').attributes('href')).toBe('/quiz/take')
+    expect(wrapper.find('.app-button--primary').text()).toBe('Почати квіз')
   })
 
   it('has no link to the exam or sign-out: those live on /dashboard', () => {
@@ -195,7 +195,7 @@ describe('QuizPage', () => {
       mistakesSummary.value = { count: 0 }
       const wrapper = mountPage()
       expect(wrapper.find('[href="/quiz/take?mode=mistakes"]').exists()).toBe(false)
-      expect(wrapper.find('.mistakes-practice__button').attributes('disabled')).toBeDefined()
+      expect(wrapper.find('.mistakes-practice .app-button').attributes('disabled')).toBeDefined()
       expect(wrapper.find('.mistakes-practice__hint').exists()).toBe(true)
     })
 
@@ -275,14 +275,14 @@ describe('QuizPage', () => {
 
     it('closes the dialog without deleting on cancel', async () => {
       const wrapper = await openDialogForFirstAttempt()
-      await wrapper.find('.confirm-dialog__btn--cancel').trigger('click')
+      await wrapper.find('.confirm-dialog__cancel').trigger('click')
       expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
       expect(mockDeleteAttempt).not.toHaveBeenCalled()
     })
 
     it('deletes the selected attempt and closes the dialog on confirm', async () => {
       const wrapper = await openDialogForFirstAttempt()
-      await wrapper.find('.confirm-dialog__btn--danger').trigger('click')
+      await wrapper.find('.confirm-dialog__confirm').trigger('click')
       await flushPromises()
       expect(mockDeleteAttempt).toHaveBeenCalledWith({ id: 'attempt-high' })
       expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)
@@ -291,7 +291,7 @@ describe('QuizPage', () => {
     it('keeps the dialog open with an error when the delete fails', async () => {
       mockDeleteAttempt.mockRejectedValue(new Error('Network error'))
       const wrapper = await openDialogForFirstAttempt()
-      await wrapper.find('.confirm-dialog__btn--danger').trigger('click')
+      await wrapper.find('.confirm-dialog__confirm').trigger('click')
       await flushPromises()
       expect(wrapper.find('[role="alertdialog"]').exists()).toBe(true)
       expect(wrapper.find('.confirm-dialog__error').text()).toContain('Не вдалося видалити')

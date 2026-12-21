@@ -40,21 +40,13 @@ const duration = computed((): AttemptDurationDisplay | null => {
   &--timeout {
     padding: 0.1rem 0.55rem;
     font-weight: 500;
-    color: $color-warning-text;
-    background: $color-warning-bg;
     border-radius: $radius-full;
+
+    @include tone(warning);
   }
 
   &__spoken {
-    position: absolute;
-    overflow: hidden;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    padding: 0;
-    white-space: nowrap;
-    border: 0;
-    clip-path: inset(50%);
+    @include visually-hidden;
   }
 }
 </style>

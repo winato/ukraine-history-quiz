@@ -1,61 +1,51 @@
 <template>
-  <div class="exam-results">
-    <div class="exam-results__bg" />
+  <AppPage back-to="/exam" back-label="Всі тести НМТ" header-label="Результат повного тесту">
+    <div v-if="isLoading" class="exam-results__skeletons">
+      <div class="exam-results__skeleton exam-results__skeleton--summary" />
+      <div v-for="taskIndex in 4" :key="taskIndex" class="exam-results__skeleton exam-results__skeleton--task" />
+    </div>
 
-    <AppHeader max-width="760px" back-to="/exam" back-label="Всі тести НМТ">
-      <template #right>
-        <span class="exam-results__header-label">Результат повного тесту</span>
-      </template>
-    </AppHeader>
+    <div v-else-if="isError || !attemptDetail" class="exam-results__error">
+      Не вдалося завантажити результат. Поверніться назад і спробуйте знову.
+    </div>
 
-    <main class="exam-results__main">
-      <div v-if="isLoading" class="exam-results__skeletons">
-        <div class="exam-results__skeleton exam-results__skeleton--summary" />
-        <div v-for="taskIndex in 4" :key="taskIndex" class="exam-results__skeleton exam-results__skeleton--task" />
-      </div>
+    <template v-else>
+      <section class="exam-results__summary" aria-labelledby="exam-score-heading">
+        <p class="exam-results__summary-label">{{ attemptDetail.variant.title }}</p>
+        <h1 id="exam-score-heading" :class="['exam-results__score', `exam-results__score--${scoreLevel}`]">
+          {{ attemptDetail.score }} / {{ attemptDetail.maxScore }}
+        </h1>
+        <p class="exam-results__summary-detail">{{ formatPoints(attemptDetail.score) }} з {{ attemptDetail.maxScore }} можливих</p>
+        <p v-if="isTimedOut" class="exam-results__timeout-note">
+          Час вийшов: зараховано відповіді, збережені до завершення часу
+        </p>
+        <p class="exam-results__summary-date">{{ formatDate(attemptDetail.completedAt) }}</p>
 
-      <div v-else-if="isError || !attemptDetail" class="exam-results__error">
-        Не вдалося завантажити результат. Поверніться назад і спробуйте знову.
-      </div>
+        <table class="exam-results__sections">
+          <caption class="exam-results__sections-caption">Бали за частинами тесту</caption>
+          <tbody>
+            <tr v-for="section in sectionRows" :key="section.range">
+              <th scope="row" class="exam-results__section-name">
+                <span class="exam-results__section-range">{{ section.range }}</span>
+                {{ section.title }}
+              </th>
+              <td class="exam-results__section-score">{{ section.score }} / {{ section.maxScore }}</td>
+            </tr>
+          </tbody>
+        </table>
 
-      <template v-else>
-        <section class="exam-results__summary" aria-labelledby="exam-score-heading">
-          <p class="exam-results__summary-label">{{ attemptDetail.variant.title }}</p>
-          <h1 id="exam-score-heading" :class="['exam-results__score', `exam-results__score--${scoreLevel}`]">
-            {{ attemptDetail.score }} / {{ attemptDetail.maxScore }}
-          </h1>
-          <p class="exam-results__summary-detail">{{ formatPoints(attemptDetail.score) }} з {{ attemptDetail.maxScore }} можливих</p>
-          <p v-if="isTimedOut" class="exam-results__timeout-note">
-            Час вийшов: зараховано відповіді, збережені до завершення часу
-          </p>
-          <p class="exam-results__summary-date">{{ formatDate(attemptDetail.completedAt) }}</p>
-
-          <table class="exam-results__sections">
-            <caption class="exam-results__sections-caption">Бали за частинами тесту</caption>
-            <tbody>
-              <tr v-for="section in sectionRows" :key="section.range">
-                <th scope="row" class="exam-results__section-name">
-                  <span class="exam-results__section-range">{{ section.range }}</span>
-                  {{ section.title }}
-                </th>
-                <td class="exam-results__section-score">{{ section.score }} / {{ section.maxScore }}</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="exam-results__actions">
-            <NuxtLink :to="retakePath" class="exam-results__btn-primary">Пройти цей варіант знову</NuxtLink>
-            <NuxtLink to="/exam" class="exam-results__btn-secondary">Всі тести НМТ</NuxtLink>
-          </div>
-        </section>
-
-        <h2 class="exam-results__review-title">Розбір завдань</h2>
-        <div class="exam-results__review">
-          <ExamTaskReview v-for="review in attemptDetail.tasks" :key="review.number" :review="review" />
+        <div class="exam-results__actions">
+          <AppButton :to="retakePath">Пройти цей варіант знову</AppButton>
+          <AppButton variant="secondary" to="/exam">Всі тести НМТ</AppButton>
         </div>
-      </template>
-    </main>
-  </div>
+      </section>
+
+      <h2 class="exam-results__review-title">Розбір завдань</h2>
+      <div class="exam-results__review">
+        <ExamTaskReview v-for="review in attemptDetail.tasks" :key="review.number" :review="review" />
+      </div>
+    </template>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
@@ -94,23 +84,6 @@ const retakePath = computed((): string => `/exam/take?variant=${attemptDetail.va
 
 <style lang="scss" scoped>
 .exam-results {
-  @include page-shell;
-
-  &__bg {
-    @include page-glow;
-  }
-
-  &__header-label {
-    @include header-label;
-  }
-
-  &__main {
-    position: relative;
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 2rem 1.5rem;
-  }
-
   &__skeletons {
     @include skeleton-stack;
   }
@@ -235,35 +208,6 @@ const retakePath = computed((): string => `/exam/take?variant=${attemptDetail.va
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.75rem;
-  }
-
-  &__btn-primary {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.65rem 1.4rem;
-    font-size: 0.9rem;
-    text-decoration: none;
-
-    @include button-primary;
-  }
-
-  &__btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.65rem 1.4rem;
-    font-family: $font-primary;
-    font-size: 0.9rem;
-    font-weight: 500;
-    text-decoration: none;
-    color: $color-primary;
-    background: $color-surface;
-    border: 1.5px solid $color-primary-border;
-    border-radius: $radius-md;
-    transition: background 0.15s;
-
-    &:hover {
-      background: $color-primary-subtle;
-    }
   }
 
   &__review-title {

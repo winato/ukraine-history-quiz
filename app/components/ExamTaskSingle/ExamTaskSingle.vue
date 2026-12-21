@@ -14,7 +14,7 @@
         :checked="option.isSelected"
         @change="emit('select', option.optionIndex)"
       >
-      <span class="exam-task-single__letter" aria-hidden="true">{{ option.letter }}</span>
+      <OptionLetter :letter="option.letter" :state="option.isSelected ? 'selected' : 'neutral'" aria-hidden="true" />
       <span class="exam-task-single__content">
         <span class="exam-task-single__sr-letter">Варіант {{ option.letter }}</span>
         <ExamImage v-if="option.image" :image="option.image" is-compact />
@@ -73,34 +73,15 @@ const options = computed((): Array<SingleOptionView> =>
     align-items: flex-start;
     gap: 0.75rem;
     padding: 0.75rem 1rem;
-    font-size: 0.9rem;
-    color: $color-text-body;
-    background: $color-surface-hover;
-    border: 1.5px solid $color-border;
-    border-radius: 0.75rem;
-    cursor: pointer;
-    transition: border-color 0.15s, background 0.15s;
 
-    &:hover {
-      background: $color-primary-subtle;
-      border-color: $color-primary-focus;
-    }
+    @include option-tile;
 
     &:has(:focus-visible) {
-      outline: 2px solid $color-primary;
-      outline-offset: 2px;
+      @include focus-ring;
     }
 
     &--selected {
-      font-weight: 500;
-      color: $color-primary-dark;
-      background: $color-primary-subtle;
-      border-color: $color-primary;
-
-      .exam-task-single__letter {
-        color: $color-surface;
-        background: $color-primary;
-      }
+      @include option-tile-selected;
     }
   }
 
@@ -115,20 +96,6 @@ const options = computed((): Array<SingleOptionView> =>
     opacity: 0;
   }
 
-  &__letter {
-    display: flex;
-    flex-shrink: 0;
-    justify-content: center;
-    align-items: center;
-    width: 1.6rem;
-    height: 1.6rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: $color-text-body;
-    background: $color-border;
-    border-radius: 50%;
-  }
-
   &__content {
     display: flex;
     flex: 1;
@@ -138,11 +105,7 @@ const options = computed((): Array<SingleOptionView> =>
   }
 
   &__sr-letter {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    @include visually-hidden;
   }
 
   &__text {

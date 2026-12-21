@@ -119,8 +119,7 @@ const sectionViews = computed((): Array<SectionView> =>
     }
 
     &:focus-visible {
-      outline: 2px solid $color-primary;
-      outline-offset: 2px;
+      @include focus-ring;
     }
   }
 }

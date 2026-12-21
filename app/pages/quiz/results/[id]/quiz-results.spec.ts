@@ -102,7 +102,7 @@ describe('QuizResultsPage', () => {
 
       expect(wrapper.find('.results__mistakes-progress').text()).toBe('Виправлено 2, залишилось 0')
       expect(wrapper.find('[href="/quiz/take?mode=mistakes"]').exists()).toBe(false)
-      expect(wrapper.find('[href="/quiz/take"]').classes()).toContain('results__btn-primary')
+      expect(wrapper.find('[href="/quiz/take"]').classes()).toContain('app-button--primary')
     })
 
     it('offers mistakes practice after a random attempt too, without the progress line', () => {
@@ -175,8 +175,8 @@ describe('QuizResultsPage', () => {
 
   it('renders retry and back links', () => {
     const wrapper = mountPage()
-    expect(wrapper.find('.results__btn-primary').attributes('href')).toBe('/quiz/take')
-    expect(wrapper.find('.results__btn-secondary').attributes('href')).toBe('/quiz')
+    expect(wrapper.find('.app-button--primary').attributes('href')).toBe('/quiz/take')
+    expect(wrapper.find('.app-button--secondary').attributes('href')).toBe('/quiz')
   })
 
   it('does not show the timeout note for a submitted attempt', () => {
@@ -216,7 +216,7 @@ describe('QuizResultsPage', () => {
     it('shows the register banner pointing back to this result', () => {
       const wrapper = mountPage()
       expect(wrapper.find('.guest-prompt__title').text()).toBe('Зареєструйтесь, щоб зберегти результат і бачити прогрес')
-      const registerHref = wrapper.find('.guest-prompt__btn-primary').attributes('href')
+      const registerHref = wrapper.find('.guest-prompt .app-button--primary').attributes('href')
       expect(registerHref).toBe(`/register?callbackUrl=${encodeURIComponent('/quiz/results/attempt-123')}`)
     })
 
@@ -229,8 +229,7 @@ describe('QuizResultsPage', () => {
     it('hides the history links and the retry button', () => {
       const wrapper = mountPage()
       expect(wrapper.find('.app-header__back').exists()).toBe(false)
-      expect(wrapper.find('.results__btn-primary').exists()).toBe(false)
-      expect(wrapper.find('.results__btn-secondary').exists()).toBe(false)
+      expect(wrapper.find('.results__summary .app-button').exists()).toBe(false)
     })
 
     it('tells the guest the result is no longer available when the request answers 404', () => {

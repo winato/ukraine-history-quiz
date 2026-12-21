@@ -1,55 +1,45 @@
 <template>
-  <div class="exam-dashboard">
-    <div class="exam-dashboard__bg" />
+  <AppPage back-to="/dashboard" back-label="Режими" header-label="Повний тест НМТ">
+    <h1 class="exam-dashboard__title">Повний тест НМТ з історії України</h1>
+    <p class="exam-dashboard__intro">
+      30 завдань за 60 хвилин, як на справжньому тесті: таймер не зупиняється, а після завершення ви побачите
+      бали за кожне завдання.
+    </p>
 
-    <AppHeader back-to="/dashboard" back-label="Режими">
-      <template #right>
-        <span class="exam-dashboard__header-label">Повний тест НМТ</span>
+    <div v-if="isVariantsLoading" class="exam-dashboard__variants">
+      <div v-for="skeletonIndex in 2" :key="skeletonIndex" class="exam-dashboard__skeleton" />
+    </div>
+    <div v-else-if="hasVariantsFailed" class="exam-dashboard__error">
+      Не вдалося завантажити варіанти. Спробуйте оновити сторінку.
+    </div>
+    <div v-else class="exam-dashboard__variants">
+      <ExamVariantCard v-for="variant in examVariants" :key="variant.slug" :variant="variant" />
+    </div>
+
+    <h2 class="exam-dashboard__section-title">Ваші результати</h2>
+
+    <AttemptHistoryList
+      :attempts="examHistory"
+      :is-loading="isHistoryLoading"
+      :is-error="isHistoryError"
+      :has-next-page="hasNextPage"
+      :is-fetching-next-page="isFetchingNextPage"
+      :is-fetch-next-page-error="isFetchNextPageError"
+      :to-result-path="toResultPath"
+      empty-title="Ви ще не проходили повний тест."
+      @load-more="loadNextHistoryPage"
+      @delete-requested="openDialog"
+    >
+      <template #title="{ attempt }">{{ attempt.variant.title }}</template>
+      <template #score="{ attempt }">
+        <span class="exam-dashboard__score">{{ attempt.score }} / {{ attempt.maxScore }}</span>
       </template>
-    </AppHeader>
+    </AttemptHistoryList>
 
-    <main class="exam-dashboard__main">
-      <h1 class="exam-dashboard__title">Повний тест НМТ з історії України</h1>
-      <p class="exam-dashboard__intro">
-        30 завдань за 60 хвилин, як на справжньому тесті: таймер не зупиняється, а після завершення ви побачите
-        бали за кожне завдання.
-      </p>
-
-      <div v-if="isVariantsLoading" class="exam-dashboard__variants">
-        <div v-for="skeletonIndex in 2" :key="skeletonIndex" class="exam-dashboard__skeleton" />
-      </div>
-      <div v-else-if="hasVariantsFailed" class="exam-dashboard__error">
-        Не вдалося завантажити варіанти. Спробуйте оновити сторінку.
-      </div>
-      <div v-else class="exam-dashboard__variants">
-        <ExamVariantCard v-for="variant in examVariants" :key="variant.slug" :variant="variant" />
-      </div>
-
-      <h2 class="exam-dashboard__section-title">Ваші результати</h2>
-
-      <AttemptHistoryList
-        :attempts="examHistory"
-        :is-loading="isHistoryLoading"
-        :is-error="isHistoryError"
-        :has-next-page="hasNextPage"
-        :is-fetching-next-page="isFetchingNextPage"
-        :is-fetch-next-page-error="isFetchNextPageError"
-        :to-result-path="toResultPath"
-        empty-title="Ви ще не проходили повний тест."
-        @load-more="loadNextHistoryPage"
-        @delete-requested="openDialog"
-      >
-        <template #title="{ attempt }">{{ attempt.variant.title }}</template>
-        <template #score="{ attempt }">
-          <span class="exam-dashboard__score">{{ attempt.score }} / {{ attempt.maxScore }}</span>
-        </template>
-      </AttemptHistoryList>
-
-      <p class="exam-dashboard__attribution">
-        Завдання взято з демонстраційних варіантів НМТ з історії України, оприлюднених Українським центром
-        оцінювання якості освіти (testportal.gov.ua). Бали показано за шкалою 0–54, без переведення у 100–200.
-      </p>
-    </main>
+    <p class="exam-dashboard__attribution">
+      Завдання взято з демонстраційних варіантів НМТ з історії України, оприлюднених Українським центром
+      оцінювання якості освіти (testportal.gov.ua). Бали показано за шкалою 0–54, без переведення у 100–200.
+    </p>
 
     <ConfirmDialog
       :is-open="isDialogOpen"
@@ -61,7 +51,7 @@
       @confirm="confirmDelete"
       @cancel="closeDialog"
     />
-  </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
@@ -99,23 +89,6 @@ const loadNextHistoryPage = async (): Promise<void> => {
 
 <style lang="scss" scoped>
 .exam-dashboard {
-  @include page-shell;
-
-  &__bg {
-    @include page-glow;
-  }
-
-  &__header-label {
-    @include header-label;
-  }
-
-  &__main {
-    position: relative;
-    max-width: 900px;
-    margin: 0 auto;
-    padding: 2.5rem 1.5rem;
-  }
-
   &__title {
     margin: 0 0 0.5rem;
     font-size: 1.5rem;

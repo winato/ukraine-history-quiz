@@ -1,72 +1,58 @@
 <template>
-  <div class="results">
-    <div class="results__bg" />
+  <AppPage :back-to="isGuest ? undefined : '/quiz'" back-label="Всі тести" header-label="Результати тесту">
+    <div v-if="isLoading" class="results__skeletons">
+      <div class="results__skeleton results__skeleton--summary" />
+      <div
+        v-for="questionIndex in 5"
+        :key="questionIndex"
+        class="results__skeleton results__skeleton--answer"
+      />
+    </div>
 
-    <AppHeader max-width="680px" :back-to="isGuest ? undefined : '/quiz'" back-label="Всі тести">
-      <template #right>
-        <span class="results__header-label">Результати тесту</span>
-      </template>
-    </AppHeader>
+    <GuestRegisterPrompt
+      v-else-if="isResultExpired"
+      title="Результат більше недоступний"
+      text="Результати без реєстрації зберігаються 7 днів. Зареєструйтесь, щоб зберігати результати і бачити прогрес."
+      callback-path="/quiz"
+    />
 
-    <main class="results__main">
-      <div v-if="isLoading" class="results__skeletons">
-        <div class="results__skeleton results__skeleton--summary" />
-        <div
-          v-for="questionIndex in 5"
-          :key="questionIndex"
-          class="results__skeleton results__skeleton--answer"
-        />
-      </div>
+    <div v-else-if="isError" class="results__error">
+      Не вдалося завантажити результати. Поверніться назад і спробуйте знову.
+    </div>
 
+    <div v-else-if="attemptDetail">
       <GuestRegisterPrompt
-        v-else-if="isResultExpired"
-        title="Результат більше недоступний"
-        text="Результати без реєстрації зберігаються 7 днів. Зареєструйтесь, щоб зберігати результати і бачити прогрес."
-        callback-path="/quiz"
+        v-if="isGuest"
+        title="Зареєструйтесь, щоб зберегти результат і бачити прогрес"
+        text="Після реєстрації цей результат з'явиться в історії ваших тестів."
+        :callback-path="resultPath"
       />
 
-      <div v-else-if="isError" class="results__error">
-        Не вдалося завантажити результати. Поверніться назад і спробуйте знову.
-      </div>
+      <div class="results__summary">
+        <p class="results__summary-label">Ваш результат</p>
+        <p :class="['results__score', scoreColorClass]">
+          {{ attemptDetail.percentage }}%
+        </p>
+        <p class="results__summary-detail">
+          {{ attemptDetail.score }} із {{ attemptDetail.totalQuestions }} правильно
+          <AttemptModeBadge :mode="attemptDetail.mode" />
+        </p>
+        <p v-if="mistakesProgressText" class="results__mistakes-progress">{{ mistakesProgressText }}</p>
+        <p v-if="isTimedOut" class="results__timeout-note">
+          Час вийшов: зараховано лише відповіді, збережені до завершення часу
+        </p>
+        <p class="results__summary-date">{{ formatDate(attemptDetail.completedAt) }}</p>
 
-      <div v-else-if="attemptDetail">
-        <GuestRegisterPrompt
-          v-if="isGuest"
-          title="Зареєструйтесь, щоб зберегти результат і бачити прогрес"
-          text="Після реєстрації цей результат з'явиться в історії ваших тестів."
-          :callback-path="resultPath"
-        />
-
-        <div class="results__summary">
-          <p class="results__summary-label">Ваш результат</p>
-          <p :class="['results__score', scoreColorClass]">
-            {{ attemptDetail.percentage }}%
-          </p>
-          <p class="results__summary-detail">
-            {{ attemptDetail.score }} із {{ attemptDetail.totalQuestions }} правильно
-            <AttemptModeBadge :mode="attemptDetail.mode" />
-          </p>
-          <p v-if="mistakesProgressText" class="results__mistakes-progress">{{ mistakesProgressText }}</p>
-          <p v-if="isTimedOut" class="results__timeout-note">
-            Час вийшов: зараховано лише відповіді, збережені до завершення часу
-          </p>
-          <p class="results__summary-date">{{ formatDate(attemptDetail.completedAt) }}</p>
-
-          <div v-if="!isGuest" class="results__summary-actions">
-            <NuxtLink v-if="hasMistakesLeft" to="/quiz/take?mode=mistakes" class="results__btn-primary">
-              Ще раз помилки
-            </NuxtLink>
-            <NuxtLink to="/quiz/take" :class="hasMistakesLeft ? 'results__btn-secondary' : 'results__btn-primary'">
-              Пройти знову
-            </NuxtLink>
-            <NuxtLink to="/quiz" class="results__btn-secondary">Всі тести</NuxtLink>
-          </div>
+        <div v-if="!isGuest" class="results__summary-actions">
+          <AppButton v-if="hasMistakesLeft" to="/quiz/take?mode=mistakes">Ще раз помилки</AppButton>
+          <AppButton :variant="hasMistakesLeft ? 'secondary' : 'primary'" to="/quiz/take">Пройти знову</AppButton>
+          <AppButton variant="secondary" to="/quiz">Всі тести</AppButton>
         </div>
-
-        <AttemptAnswerReview :answers="attemptDetail.answers" />
       </div>
-    </main>
-  </div>
+
+      <AttemptAnswerReview :answers="attemptDetail.answers" />
+    </div>
+  </AppPage>
 </template>
 
 <script setup lang="ts">
@@ -113,23 +99,6 @@ const scoreColorClass = computed((): string =>
 
 <style lang="scss" scoped>
 .results {
-  @include page-shell;
-
-  &__bg {
-    @include page-glow;
-  }
-
-  &__header-label {
-    @include header-label;
-  }
-
-  &__main {
-    position: relative;
-    max-width: 680px;
-    margin: 0 auto;
-    padding: 2rem 1.5rem;
-  }
-
   &__skeletons {
     @include skeleton-stack;
   }
@@ -208,36 +177,6 @@ const scoreColorClass = computed((): string =>
     flex-wrap: wrap;
     justify-content: center;
     gap: 0.75rem;
-  }
-
-  &__btn-primary {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.65rem 1.4rem;
-    font-size: 0.9rem;
-    text-decoration: none;
-
-    @include button-primary;
-  }
-
-  &__btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.65rem 1.4rem;
-    font-family: $font-primary;
-    font-size: 0.9rem;
-    font-weight: 500;
-    text-decoration: none;
-    color: $color-primary;
-    background: $color-surface;
-    border: 1.5px solid $color-primary-border;
-    border-radius: $radius-md;
-    transition: background 0.15s, transform 0.15s;
-
-    &:hover {
-      background: $color-primary-subtle;
-      transform: translateY(-1px);
-    }
   }
 }
 </style>

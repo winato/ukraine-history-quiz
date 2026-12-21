@@ -15,51 +15,104 @@
   pointer-events: none;
 }
 
-// Size and layout (padding, display, font-size) stay with each button
-@mixin button-primary($disabled-opacity: 0.5) {
+// The one content width: page headers and `main` use it, so their edges line up on every page
+@mixin container {
+  width: 100%;
+  max-width: $container-max-width;
+  margin-inline: auto;
+  padding-inline: $container-padding-x;
+}
+
+// What every button variant shares; the transparent border keeps filled and outlined ones the same height
+@mixin button-base {
   font-family: $font-primary;
   font-weight: 500;
+  text-decoration: none;
+  border: 1.5px solid transparent;
+  border-radius: $radius-md;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+// On top of `button-base`. Use `AppButton`; the mixin is for a CTA that can't be a button, as in `ModeCard`
+@mixin button-primary {
   color: $color-surface;
   background: $color-primary;
-  border: none;
-  border-radius: $radius-md;
   box-shadow: $shadow-btn;
-  cursor: pointer;
-  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
 
   &:hover:not(:disabled) {
     background: $color-primary-dark;
     box-shadow: $shadow-btn-lg;
     transform: translateY(-1px);
   }
+}
 
-  &:disabled {
-    opacity: $disabled-opacity;
-    cursor: not-allowed;
+@mixin focus-ring {
+  outline: 2px solid $color-primary;
+  outline-offset: 2px;
+}
+
+// Read by screen readers only
+@mixin visually-hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  white-space: nowrap;
+  border: 0;
+  clip-path: inset(50%);
+}
+
+// Status text on its tint. `-text` shades: small text in the base shades fails WCAG AA there
+@mixin tone($level) {
+  @if $level == success {
+    color: $color-success-text;
+    background: $color-success-bg;
+  } @else if $level == warning {
+    color: $color-warning-text;
+    background: $color-warning-bg;
+  } @else if $level == error {
+    color: $color-error-text;
+    background: $color-error-bg;
+  } @else {
+    @error 'Unknown tone "#{$level}": use success, warning or error.';
   }
 }
 
-// Solid red action, e.g. retrying a failed submit; size stays with each button
-@mixin button-danger {
-  font-family: $font-primary;
-  font-weight: 500;
-  color: $color-surface;
-  background: $color-error-text;
-  border: none;
-  border-radius: $radius-md;
+// Selectable answer option; `$locked` matches an option that can't be picked now, so it doesn't react to hover
+@mixin option-tile($locked: ':disabled') {
+  font-size: 0.9rem;
+  color: $color-text-body;
+  background: $color-surface-hover;
+  border: 1.5px solid $color-border;
+  border-radius: 0.75rem;
   cursor: pointer;
-  transition: background 0.15s;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
 
-  &:hover {
-    background: $color-error-dark;
+  &:hover:not(#{$locked}) {
+    background: $color-primary-subtle;
+    border-color: $color-primary-focus;
   }
 }
 
-// `error-text`: the base error shade is 4.4:1 on `error-bg`, just under WCAG AA
+@mixin option-tile-selected {
+  font-weight: 500;
+  color: $color-primary-dark;
+  background: $color-primary-subtle;
+  border-color: $color-primary;
+}
+
 @mixin alert-error {
-  color: $color-error-text;
-  background: $color-error-bg;
   border: 1px solid $color-error-border;
+
+  @include tone(error);
 }
 
 // Centered error box shown when a page's data fails to load
@@ -95,18 +148,4 @@
   display: flex;
   flex-direction: column;
   gap: $gap;
-}
-
-// Page name or progress text on the right of `AppHeader`
-@mixin header-label {
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: $color-text-secondary;
-}
-
-// Progress text and timer side by side in `AppHeader`
-@mixin header-status {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
 }

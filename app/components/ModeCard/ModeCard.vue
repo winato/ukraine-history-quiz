@@ -108,12 +108,14 @@ const imageUrl = computed((): string => toExamImageUrl(baseURL, props.imageSrc))
     color: $color-text-secondary;
   }
 
+  // Looks like an `AppButton`, but the whole card is the link
   &__cta {
     display: inline-flex;
     margin-top: auto;
-    padding: 0.6rem 1.25rem;
+    padding: 0.6rem 1.35rem;
     font-size: 0.9rem;
 
+    @include button-base;
     @include button-primary;
   }
 
@@ -121,7 +123,7 @@ const imageUrl = computed((): string => toExamImageUrl(baseURL, props.imageSrc))
   &--disabled &__cta {
     color: $color-text-secondary;
     background: $color-surface-hover;
-    border: 1.5px solid $color-border;
+    border-color: $color-border;
     box-shadow: none;
     cursor: not-allowed;
   }
