@@ -1,12 +1,10 @@
 import mongoose from 'mongoose'
 import { backfillLegacyAttempts } from './backfill-attempts.core'
-
-const MONGODB_URI = process.env.MONGODB_URI ?? 'mongodb://localhost:27017/ukraine-quiz'
+import { runDbScript } from './script-db'
 
 const shouldApply = process.argv.includes('--apply')
 
 const runBackfill = async (): Promise<void> => {
-  await mongoose.connect(MONGODB_URI)
   const { missingCounts, fixableCount, updatedCount, unfixableIds } = await backfillLegacyAttempts({ shouldApply })
 
   console.log(`Database: ${mongoose.connection.name}`)
@@ -24,12 +22,6 @@ const runBackfill = async (): Promise<void> => {
     console.error(unfixableIds.join('\n'))
     process.exitCode = 1
   }
-  await mongoose.disconnect()
 }
 
-try {
-  await runBackfill()
-} catch (backfillError: unknown) {
-  console.error(backfillError)
-  process.exit(1)
-}
+await runDbScript(runBackfill)

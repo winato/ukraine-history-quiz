@@ -11,12 +11,11 @@
 
 <script setup lang="ts">
 import { computed, useId } from 'vue'
+import { SECONDS_PER_MINUTE } from '#shared/time'
 import { formatPoints } from '~/utils/exam'
 import type { ExamVariantCardProps } from './ExamVariantCard.types'
 
 const props = defineProps<ExamVariantCardProps>()
-
-const SECONDS_PER_MINUTE = 60
 
 const titleId = useId()
 

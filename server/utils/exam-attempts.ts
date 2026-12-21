@@ -1,16 +1,16 @@
 import type mongoose from 'mongoose'
-import {
-  EXAM_ANSWER_SLOT_COUNT,
-  type ExamAnswer,
-  type ExamAttemptDetail,
-  type ExamAttemptSession,
-  type ExamAttemptSummary,
-  type ExamSectionScore,
-  type ExamTaskResponse,
-  type ExamTaskReview,
-  type ExamVariantRef,
+import type {
+  ExamAnswer,
+  ExamAttemptDetail,
+  ExamAttemptSession,
+  ExamAttemptSummary,
+  ExamSectionScore,
+  ExamTaskResponse,
+  ExamTaskReview,
+  ExamVariantRef,
 } from '#shared/contract/exams'
 import type { FinishReason } from '#shared/contract/tests'
+import { EXAM_ANSWER_SLOT_COUNT } from '#shared/exam-rules'
 import type { ExamTask, ExamVariantData } from '~~/server/data/exams/exam-data.types'
 import { EXAM_VARIANTS, getTaskMaxPoints } from '~~/server/data/exams'
 import { apiError } from '~~/server/utils/api-errors'
@@ -200,7 +200,23 @@ export const toExamAttemptSession = (
   serverNow: now.toISOString(),
 })
 
-type ExamSummaryRecord = Pick<CompletedExamAttempt, '_id' | 'variantSlug' | 'startedAt' | GradedExamFields>
+// Spelled out, not derived from the array: that construct breaks Nitro's unimport scan (see quiz-attempts.ts)
+type ExamSummaryField = 'variantSlug' | 'score' | 'maxScore' | 'finishReason' | 'startedAt' | 'completedAt'
+
+/** Fields the history list reads: it skips `answers`, the bulk of each document. */
+export const EXAM_SUMMARY_FIELDS: ReadonlyArray<ExamSummaryField> = [
+  'variantSlug',
+  'score',
+  'maxScore',
+  'finishReason',
+  'startedAt',
+  'completedAt',
+]
+
+/** A summary as read from the database; `toCompletedExamAttempt` turns it into an `ExamSummaryRecord`. */
+export type StoredExamSummaryRecord = Pick<ExamAttemptRecord, '_id' | ExamSummaryField>
+
+type ExamSummaryRecord = Pick<CompletedExamAttempt, '_id' | ExamSummaryField>
 
 export const toExamAttemptSummary = (attempt: ExamSummaryRecord): ExamAttemptSummary => ({
   id: attempt._id.toString(),

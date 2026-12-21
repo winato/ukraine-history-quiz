@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type { H3Event, SessionConfig } from 'h3'
+import { MILLISECONDS_PER_SECOND } from '#shared/time'
 
 export const GUEST_COOKIE_NAME = 'uhq-guest'
 export const GUEST_SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60
@@ -7,7 +8,6 @@ export const GUEST_SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60
 type GuestCookieOptions = Exclude<SessionConfig['cookie'], false | undefined>
 
 const MIN_SESSION_PASSWORD_LENGTH = 32
-const MILLISECONDS_PER_SECOND = 1000
 
 interface GuestSessionData {
   guestId?: string

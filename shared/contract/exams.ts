@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { EXAM_ANSWER_SLOT_COUNT, EXAM_MULTIPLE_MAX_MARKED } from '../exam-rules'
 import { isoDateTimeSchema, objectIdSchema } from './common'
 import { finishReasonSchema } from './tests'
 
@@ -6,12 +7,6 @@ export const EXAM_TASK_TYPES = ['single', 'matching', 'ordering', 'multiple'] as
 
 /** Exam attempts per page of `GET /api/exam-attempts`. */
 export const EXAM_HISTORY_PAGE_SIZE = 10
-
-/** Matching (items 1–4) and ordering (positions 1–4) answers always have four slots. */
-export const EXAM_ANSWER_SLOT_COUNT = 4
-
-/** Tasks 28–30: at most three of the seven options can be marked. */
-export const EXAM_MULTIPLE_MAX_MARKED = 3
 
 const MAX_TASK_NUMBER = 30
 const SINGLE_OPTION_MAX_INDEX = 3

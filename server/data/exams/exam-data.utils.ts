@@ -1,18 +1,11 @@
-import type {
-  ExamChoice,
-  ExamImage,
-  ExamImageBlock,
-  ExamQuoteBlock,
-  ExamTextBlock,
-} from './exam-data.types'
-
-/** Option letters as printed in НМТ papers (Ґ is never used). */
-export const EXAM_OPTION_LETTERS: ReadonlyArray<string> = ['А', 'Б', 'В', 'Г', 'Д']
+import { OPTION_LETTERS } from '#shared/exam-rules'
+import type { ExamChoice, ExamImage } from '#shared/contract/exams'
+import type { ExamImageBlock, ExamQuoteBlock, ExamTextBlock } from './exam-data.types'
 
 const IMAGE_OPTION_SUFFIXES: ReadonlyArray<string> = ['a', 'b', 'c', 'd']
 
 const toOptionIndex = (letter: string): number => {
-  const optionIndex = EXAM_OPTION_LETTERS.indexOf(letter)
+  const optionIndex = OPTION_LETTERS.indexOf(letter)
   if (optionIndex === -1) throw new Error(`Unknown option letter "${letter}"`)
   return optionIndex
 }
@@ -55,7 +48,7 @@ export const imageChoices = (
 ): Array<ExamChoice> =>
   IMAGE_OPTION_SUFFIXES.map((suffix, optionIndex) => {
     const caption = captions[optionIndex]
-    const choiceImage = image(`task-${padTaskNumber(taskNumber)}-${suffix}`, `${noun} ${EXAM_OPTION_LETTERS[optionIndex]}`)
+    const choiceImage = image(`task-${padTaskNumber(taskNumber)}-${suffix}`, `${noun} ${OPTION_LETTERS[optionIndex]}`)
     return caption === undefined ? { image: choiceImage } : { image: choiceImage, text: caption }
   })
 

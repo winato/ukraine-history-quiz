@@ -30,9 +30,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { OPTION_LETTERS } from '#shared/exam-rules'
 import type { QuizQuestionCardEmits, QuizQuestionCardProps, QuizQuestionOption } from './QuizQuestionCard.types'
-
-const OPTION_LETTERS: ReadonlyArray<string> = ['А', 'Б', 'В', 'Г']
 
 const props = defineProps<QuizQuestionCardProps>()
 const emit = defineEmits<QuizQuestionCardEmits>()

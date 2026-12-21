@@ -1,12 +1,11 @@
 import type mongoose from 'mongoose'
 import type { Model } from 'mongoose'
 import type { FinishReason } from '#shared/contract/tests'
+import { MILLISECONDS_PER_SECOND } from '#shared/time'
 import { apiError, type ApiErrorOverrides } from '~~/server/utils/api-errors'
 
 /** Absorbs network latency for the client's auto-submit at 0:00. */
 export const SUBMIT_GRACE_SECONDS = 5
-
-const MILLISECONDS_PER_SECOND = 1000
 
 /** What the lifecycle needs of a quiz or exam attempt. */
 export interface TimedAttempt {
@@ -73,4 +72,42 @@ export const completeOnce = async <Doc, AttemptRecord>(
   if (!storedAttempt) throw apiError('ATTEMPT_NOT_FOUND', notFound)
 
   return storedAttempt
+}
+
+/** Why a finished attempt refuses to save an answer. */
+export const notAcceptingAnswers = (attempt: { readonly finishReason?: FinishReason }): Error =>
+  apiError(attempt.finishReason === 'timeout' ? 'ATTEMPT_EXPIRED' : 'ATTEMPT_COMPLETED')
+
+interface SavedAnswerInput<Answer> {
+  readonly answer: Answer
+  /** The field that names the answered question or task: its earlier answer is replaced. */
+  readonly keyField: keyof Answer & string
+  readonly now: Date
+}
+
+/**
+ * Replaces one saved answer in a single pipeline update, so concurrent saves can't leave two answers for one
+ * question; `false` when the attempt is already completed or past its deadline.
+ */
+export const replaceSavedAnswer = async <Doc, Answer extends object>(
+  model: Model<Doc>,
+  attempt: Pick<TimedAttempt, '_id'>,
+  { answer, keyField, now }: SavedAnswerInput<Answer>,
+): Promise<boolean> => {
+  const { matchedCount } = await model.updateOne(
+    { _id: attempt._id, status: 'in_progress', expiresAt: { $gte: getExpiryCutoff(now) } },
+    [
+      {
+        $set: {
+          answers: {
+            $concatArrays: [
+              { $filter: { input: '$answers', cond: { $ne: [`$$this.${keyField}`, answer[keyField]] } } },
+              [answer],
+            ],
+          },
+        },
+      },
+    ],
+  )
+  return matchedCount > 0
 }

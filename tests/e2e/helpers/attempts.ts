@@ -1,16 +1,6 @@
 import { expect } from '@playwright/test'
 import type { APIRequestContext } from '@playwright/test'
-
-export type AttemptMode = 'random' | 'mistakes'
-
-export interface AttemptSession {
-  readonly id: string
-  readonly questions: ReadonlyArray<{ readonly id: string; readonly text: string }>
-  readonly mode: AttemptMode
-  readonly startedAt: string
-  readonly expiresAt: string
-  readonly serverNow: string
-}
+import type { AttemptMode, TestAttemptSession } from '../../../shared/contract/tests'
 
 export interface SubmittedAttempt {
   readonly attemptId: string
@@ -28,16 +18,16 @@ const WRONG_OPTION_INDEX = 1
 export const startAttemptViaApi = async (
   request: APIRequestContext,
   mode?: AttemptMode,
-): Promise<AttemptSession> => {
+): Promise<TestAttemptSession> => {
   const startResponse = await request.post('/api/tests/start', { data: mode === undefined ? {} : { mode } })
   expect(startResponse.ok()).toBe(true)
-  return (await startResponse.json()) as AttemptSession
+  return (await startResponse.json()) as TestAttemptSession
 }
 
 /** Submits the attempt, answering the first `wrongAnswerCount` questions wrong and the rest correctly. */
 export const submitSessionViaApi = async (
   request: APIRequestContext,
-  { id: attemptId, questions }: AttemptSession,
+  { id: attemptId, questions }: TestAttemptSession,
   wrongAnswerCount = 0,
 ): Promise<SubmittedAttempt> => {
   const submitResponse = await request.post(`/api/tests/${attemptId}/submit`, {

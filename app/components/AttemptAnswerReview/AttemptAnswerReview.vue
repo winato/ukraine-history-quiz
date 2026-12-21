@@ -43,11 +43,10 @@
 </template>
 
 <script setup lang="ts">
+import { OPTION_LETTERS } from '#shared/exam-rules'
 import type { AttemptAnswerReviewProps } from './AttemptAnswerReview.types'
 
 const props = defineProps<AttemptAnswerReviewProps>()
-
-const OPTION_LETTERS: ReadonlyArray<string> = ['А', 'Б', 'В', 'Г']
 </script>
 
 <style lang="scss" scoped>

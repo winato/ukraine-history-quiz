@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { startAttemptViaApi, type AttemptSession } from './helpers/attempts'
+import type { TestAttemptSession } from '../../shared/contract/tests'
+import { startAttemptViaApi } from './helpers/attempts'
 import { gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
 import { E2E_QUIZ_DURATION_SECONDS } from './e2e.config'
 
@@ -54,10 +55,10 @@ const answerQuestions = async (
 const questionNumbersBetween = (firstNumber: number, lastNumber: number): Array<number> =>
   Array.from({ length: lastNumber - firstNumber + 1 }, (_unused, offset) => firstNumber + offset)
 
-const toDurationMilliseconds = (attemptSession: AttemptSession): number =>
+const toDurationMilliseconds = (attemptSession: TestAttemptSession): number =>
   Date.parse(attemptSession.expiresAt) - Date.parse(attemptSession.startedAt)
 
-const skipOnLongAttempts = (attemptSession: AttemptSession): void => {
+const skipOnLongAttempts = (attemptSession: TestAttemptSession): void => {
   const durationMilliseconds = toDurationMilliseconds(attemptSession)
   test.skip(
     durationMilliseconds > E2E_QUIZ_DURATION_SECONDS * 1000,
@@ -72,7 +73,7 @@ test('at 0:00 the quiz locks, submits the answers given so far and opens the res
 
   const startResponsePromise = page.waitForResponse((response) => response.url().endsWith('/api/tests/start'))
   await page.getByRole('link', { name: 'Почати квіз' }).click()
-  const attemptSession = (await (await startResponsePromise).json()) as AttemptSession
+  const attemptSession = (await (await startResponsePromise).json()) as TestAttemptSession
   skipOnLongAttempts(attemptSession)
 
   const timer = page.getByRole('timer', { name: 'Залишилось часу' })
@@ -170,7 +171,7 @@ test('the server grades exactly the questions it issued', async ({ page, request
   await test.step('a reload resumes the same attempt', async () => {
     const resumedResponse = await page.request.post('/api/tests/start')
     expect(resumedResponse.status()).toBe(200)
-    expect(((await resumedResponse.json()) as AttemptSession).id).toBe(attemptSession.id)
+    expect(((await resumedResponse.json()) as TestAttemptSession).id).toBe(attemptSession.id)
   })
 
   await test.step('correct answers are hidden while the attempt is in progress', async () => {

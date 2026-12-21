@@ -89,9 +89,9 @@
 
 <script setup lang="ts">
 import { computed, useId } from 'vue'
+import { EXAM_ANSWER_SLOT_COUNT } from '#shared/exam-rules'
 import type { ExamAnswer } from '~/api/generated/model'
 import {
-  EXAM_SLOT_COUNT,
   createEmptyExamAnswer,
   formatPoints,
   getExamAnswerState,
@@ -103,7 +103,7 @@ const props = defineProps<ExamTaskCardProps>()
 const emit = defineEmits<ExamTaskCardEmits>()
 
 const headingId = useId()
-const slotLabels: ReadonlyArray<string> = Array.from({ length: EXAM_SLOT_COUNT }, (_unused, slotIndex) => String(slotIndex + 1))
+const slotLabels: ReadonlyArray<string> = Array.from({ length: EXAM_ANSWER_SLOT_COUNT }, (_unused, slotIndex) => String(slotIndex + 1))
 
 const letterLabels = (letterCount: number): Array<string> =>
   Array.from({ length: letterCount }, (_unused, letterIndex) => toOptionLetter(letterIndex))

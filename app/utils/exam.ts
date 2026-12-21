@@ -1,14 +1,6 @@
+import { EXAM_ANSWER_SLOT_COUNT, EXAM_MULTIPLE_MAX_MARKED, OPTION_LETTERS } from '#shared/exam-rules'
 import { pluralize, type PluralForms } from '~/utils/format'
 import type { ExamAnswer, ExamTask, ExamTaskType } from '~/api/generated/model'
-
-/** Option letters as printed in НМТ papers (Ґ is never used). */
-export const EXAM_OPTION_LETTERS: ReadonlyArray<string> = ['А', 'Б', 'В', 'Г', 'Д']
-
-/** Matching items and ordering positions: four slots each. */
-export const EXAM_SLOT_COUNT = 4
-
-/** Tasks 28–30: three of the seven options. */
-export const EXAM_MULTIPLE_MARK_COUNT = 3
 
 export const EXAM_SECTION_TITLES: Readonly<Record<ExamTaskType, string>> = {
   single: 'Одна правильна відповідь',
@@ -38,12 +30,12 @@ const countFilledSlots = (slots: ReadonlyArray<number | null>): number =>
 export const getExamAnswerState = (answer: ExamAnswer | undefined): ExamAnswerState => {
   if (answer === undefined) return 'empty'
   if (answer.type === 'single') return answer.optionIndex === null ? 'empty' : 'answered'
-  if (answer.type === 'matching') return toSlotsState(countFilledSlots(answer.optionIndexes), EXAM_SLOT_COUNT)
-  if (answer.type === 'ordering') return toSlotsState(countFilledSlots(answer.eventIndexes), EXAM_SLOT_COUNT)
-  return toSlotsState(answer.markedOptionIndexes.length, EXAM_MULTIPLE_MARK_COUNT)
+  if (answer.type === 'matching') return toSlotsState(countFilledSlots(answer.optionIndexes), EXAM_ANSWER_SLOT_COUNT)
+  if (answer.type === 'ordering') return toSlotsState(countFilledSlots(answer.eventIndexes), EXAM_ANSWER_SLOT_COUNT)
+  return toSlotsState(answer.markedOptionIndexes.length, EXAM_MULTIPLE_MAX_MARKED)
 }
 
-const emptySlots = (): Array<number | null> => Array.from({ length: EXAM_SLOT_COUNT }, () => null)
+const emptySlots = (): Array<number | null> => Array.from({ length: EXAM_ANSWER_SLOT_COUNT }, () => null)
 
 /** The answer a task starts from: nothing picked. */
 export const createEmptyExamAnswer = (task: ExamTask): ExamAnswer => {
@@ -72,7 +64,7 @@ export const toExamImageUrl = (baseUrl: string, imageSrc: string): string =>
   `${baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`}${imageSrc}`
 
 export const toOptionLetter = (optionIndex: number | null): string =>
-  optionIndex === null ? '—' : (EXAM_OPTION_LETTERS[optionIndex] ?? '?')
+  optionIndex === null ? '—' : (OPTION_LETTERS[optionIndex] ?? '?')
 
 /** `1–Г, 2–А, 3–—, 4–Б`: one pair per slot, as on the answer sheet. */
 export const formatSlotLetters = (slots: ReadonlyArray<number | null>): string =>

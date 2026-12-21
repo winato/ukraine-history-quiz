@@ -3,7 +3,3 @@ export interface RegisterForm {
   password: string
   confirmPassword: string
 }
-
-export interface ServerErrorPayload {
-  readonly message: string
-}

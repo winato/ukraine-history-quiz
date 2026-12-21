@@ -1,8 +1,6 @@
-import mongoose from 'mongoose'
 import * as cheerio from 'cheerio'
 import { Question, type QuestionDifficulty, type QuestionOption } from '../models/Question'
-
-const MONGODB_URI = process.env.MONGODB_URI ?? 'mongodb://localhost:27017/ukraine-quiz'
+import { runDbScript } from './script-db'
 
 // НМТ 2026 Історія України — all available test sessions on zno.osvita.ua
 const NMT_2026_TEST_IDS: ReadonlyArray<number> = [713, 848, 849]
@@ -93,7 +91,6 @@ const scrapeAllTests = async (): Promise<Array<ScrapedQuestion>> => {
 }
 
 const seed = async (): Promise<void> => {
-  await mongoose.connect(MONGODB_URI)
   console.log('Connected to MongoDB\n')
 
   console.log('Scraping НМТ 2026 questions from zno.osvita.ua...')
@@ -105,13 +102,6 @@ const seed = async (): Promise<void> => {
 
   await Question.insertMany(questions)
   console.log(`Seeded ${questions.length} real НМТ 2026 questions\n`)
-
-  await mongoose.disconnect()
 }
 
-try {
-  await seed()
-} catch (seedError: unknown) {
-  console.error('Seed failed:', seedError)
-  process.exit(1)
-}
+await runDbScript(seed)

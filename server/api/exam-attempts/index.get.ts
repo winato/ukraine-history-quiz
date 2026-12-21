@@ -6,27 +6,14 @@ import {
 import { defineAttemptHandler } from '~~/server/utils/attempt-handler'
 import { parseRequestQuery } from '~~/server/utils/contract'
 import {
+  EXAM_SUMMARY_FIELDS,
   finalizeExpiredExamAttempts,
   toCompletedExamAttempt,
   toExamAttemptSummary,
+  type StoredExamSummaryRecord,
 } from '~~/server/utils/exam-attempts'
 import { loadHistoryPage } from '~~/server/utils/history-page'
-import { ExamAttempt, type ExamAttemptRecord } from '~~/server/models/ExamAttempt'
-
-// Spelled out, not derived from the array: that construct breaks Nitro's unimport scan (see quiz-attempts.ts)
-type ExamSummaryField = 'variantSlug' | 'score' | 'maxScore' | 'finishReason' | 'startedAt' | 'completedAt'
-
-type ExamSummaryRecord = Pick<ExamAttemptRecord, '_id' | ExamSummaryField>
-
-// The list skips `answers`, the bulk of each document
-const EXAM_SUMMARY_FIELDS: ReadonlyArray<ExamSummaryField> = [
-  'variantSlug',
-  'score',
-  'maxScore',
-  'finishReason',
-  'startedAt',
-  'completedAt',
-]
+import { ExamAttempt } from '~~/server/models/ExamAttempt'
 
 export default defineAttemptHandler(async (event, { owner }): Promise<ExamAttemptPage> => {
   const { cursor } = parseRequestQuery(event, examAttemptListQuerySchema, 'Invalid cursor')
@@ -37,7 +24,7 @@ export default defineAttemptHandler(async (event, { owner }): Promise<ExamAttemp
     fields: EXAM_SUMMARY_FIELDS,
     pageSize: EXAM_HISTORY_PAGE_SIZE,
     cursor,
-    toCompleted: (storedAttempt: ExamSummaryRecord) => toCompletedExamAttempt(storedAttempt),
+    toCompleted: (storedAttempt: StoredExamSummaryRecord) => toCompletedExamAttempt(storedAttempt),
     toItem: toExamAttemptSummary,
   })
 }, { finalize: finalizeExpiredExamAttempts })

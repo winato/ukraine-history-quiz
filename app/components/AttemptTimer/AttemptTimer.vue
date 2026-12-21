@@ -7,11 +7,11 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { SECONDS_PER_MINUTE } from '#shared/time'
 import type { AttemptTimerProps, AttemptTimerState } from './AttemptTimer.types'
 
 const props = defineProps<AttemptTimerProps>()
 
-const SECONDS_PER_MINUTE = 60
 const WARNING_BELOW_SECONDS = 180
 const DANGER_BELOW_SECONDS = 60
 const CRITICAL_AT_OR_BELOW_SECONDS = 10

@@ -44,6 +44,8 @@ npm run test:e2e         # Playwright, starts its own dev server on :3001 with D
 
 ```
 shared/contract/        Zod schemas + OpenAPI document: the API's single source of truth
+shared/exam-rules.ts    option letters (quiz too), answer slots, max marks; no Zod, so the client can import it
+shared/time.ts          time unit constants
 openapi/openapi.json    generated spec (committed)
 orval.config.ts         client/hooks/mocks generation, incl. mock data rules
 app/
@@ -85,12 +87,13 @@ server/
   data/exams/           full НМТ variants (УЦОЯО demos 2023–2026) with answer keys, served from code; server-only
   utils/                db connection cache + duplicate-key check, contract validation, session user id,
                         api-errors (error catalog, `apiError(code)`), attempt-handler (auth + db + finalize wrapper,
-                        quiz and exam), attempt-lifecycle (grace, deadline, finish reason, `completeOnce`, expired
-                        lookup; shared), history-page (keyset paging; shared), quiz-attempts (find, complete,
+                        quiz and exam), attempt-lifecycle (grace, deadline, finish reason, `completeOnce`,
+                        `replaceSavedAnswer`, expired lookup; shared), history-page (keyset paging; shared), quiz-attempts (find, complete,
                         finalize), quiz-grading (pure), quiz-mappers (contract mappers), exam-grading (pure НМТ
                         scoring), exam-attempts (exam mappers, completion, finalization), api-docs guard.
                         Exam modules never import quiz ones
-  scripts/              tsx CLI scripts: seed, list-questions, sync-indexes, backfill-attempts (logic in `.core.ts`, tested in e2e)
+  scripts/              tsx CLI scripts: seed, list-questions, sync-indexes, backfill-attempts (logic in `.core.ts`, tested in e2e);
+                        `script-db.ts` (`runDbScript`) connects, disconnects and sets the exit code
 public/exams/<slug>/    images of the exam tasks (webp), referenced by relative `src` that the client prefixes with app.baseURL
 tests/
   unit/                 Vitest setup (MSW server, $fetch), contract spec, stubs for Nuxt virtual modules,
