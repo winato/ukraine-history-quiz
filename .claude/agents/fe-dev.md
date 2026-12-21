@@ -17,7 +17,8 @@ Tag registration in `app/api/mocks/handlers.ts` (`get<Tag>Mock()`) is done by be
 ## Rules
 
 - API access only through `app/composables/useQuiz.ts`, which wraps generated orval hooks. No direct `$fetch` for API calls, no ad-hoc API interfaces.
-- Types from `~/api/generated/model`.
+- API types from `~/api/generated/model`; component types, props and emits included, are declared once, in `.types.ts`.
+- Before creating a component, mixin, util or constant, do the reuse check from `fe-architect` ("Before you create a component") and keep to its repetition limits.
 - `ReturnType<typeof useGeneratedHook>` loses the data type: use an instantiation expression with an explicit generic.
 - Styles: scoped SCSS, tokens from `_variables.scss` and mixins from `_mixins.scss`, no hex literals. Small text on tinted backgrounds uses the `-text` shades.
 - Pages: `definePageMeta({ middleware: 'auth', title })` for protected pages, `{ auth: false }` for public ones.

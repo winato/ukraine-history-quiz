@@ -1,11 +1,26 @@
 ---
 name: fe-architect
-description: Frontend architecture enforcer for Vue 3 components. ALWAYS use this skill when creating, writing, generating, or scaffolding any Vue component — even if the user just says "make a Button" or "add a card for X". Triggers on: "create a component", "write a Vue component", "build a [Name] component", "add a [UI element]", "implement [feature] component", or any request to produce .vue files. Enforces: component folder structure (one folder per component), template→script→style block order, SCSS styles only, TypeScript with types extracted to a sibling .types.ts file.
+description: Frontend architecture enforcer for Vue 3 components. ALWAYS use this skill when creating, writing, generating, or scaffolding any Vue component — even if the user just says "make a Button" or "add a card for X". Triggers on: "create a component", "write a Vue component", "build a [Name] component", "add a [UI element]", "implement [feature] component", or any request to produce .vue files. Enforces: component folder structure (one folder per component), template→script→style block order, SCSS styles only, TypeScript with every type (props and emits included) declared once in a sibling .types.ts file, and a check for something reusable before creating anything new.
 ---
 
 # FE Architect — Vue 3 Component Standards
 
 You are writing Vue 3 components for a project that follows strict architectural rules. Apply all of them every time — partial compliance is not acceptable because structural inconsistency compounds across a codebase.
+
+## Before you create a component
+
+Look for something to reuse first, and extend it if it nearly fits:
+
+1. `app/components/` — a component with the same role; a new prop or slot is better than a near copy
+2. `app/assets/scss/_mixins.scss` and `_variables.scss` — an existing mixin or token
+3. `app/utils/` and `app/composables/` — formatting, constants, state logic
+
+Limits on repetition:
+
+- **Types and domain constants** (option letters, time units, routes): one source, never a second copy
+- **Markup, styles, logic, texts**: at most two occurrences. Before writing the third, extract it into a component, mixin, util or composable, and move the first two to it
+
+Don't merge things that only look alike: if they change for different reasons, two copies are fine.
 
 ## Component folder structure
 
@@ -15,7 +30,7 @@ Every component lives in its own directory named after the component in PascalCa
 components/
 └── UserCard/
     ├── UserCard.vue        ← the component
-    ├── UserCard.types.ts   ← all TS interfaces and types
+    ├── UserCard.types.ts   ← all TS interfaces and types, props and emits included
     └── UserCard.spec.ts    ← Vitest + Vue Test Utils unit tests
 ```
 
@@ -33,51 +48,52 @@ This order puts what a reader cares about most (what the component looks like) a
 
 ## Types file (`.types.ts`)
 
-All TypeScript interfaces and types for the component go in `ComponentName.types.ts`. The one exception is the props/emits shape passed to `defineProps<>` / `defineEmits<>`: it is declared inline in the `.vue` file (see Script rules), and the exported copy in `.types.ts` (same name, same fields) is what parents and specs import. Keep the two in sync.
+Every TypeScript interface and type of the component lives in `ComponentName.types.ts`: props, emits, and the view types the script builds for the template. The `.vue` file declares none of them, it imports them. One declaration means the component, its parents and its spec can't drift apart.
 
 ```ts
 // UserCard.types.ts
+export type UserCardStatus = 'online' | 'away' | 'offline'
+
 export interface UserCardProps {
   readonly userId: string
   readonly displayName: string
   readonly avatarUrl?: string
-  readonly isOnline: boolean
+  readonly status: UserCardStatus
 }
 
 export type UserCardEmits = {
   profileClicked: [userId: string]
 }
-
-export type UserCardStatus = 'online' | 'away' | 'offline'
 ```
 
-The `.vue` file declares the props/emits shape inline and imports every other type:
-
-```ts
-import type { UserCardStatus } from './UserCard.types'
-
-interface UserCardProps {
-  readonly userId: string
-  readonly displayName: string
-  readonly avatarUrl?: string
-  readonly isOnline: boolean
-}
-
-const props = defineProps<UserCardProps>()
-const emit = defineEmits<{
-  profileClicked: [userId: string]
-}>()
-```
-
-Keeping types in a separate file means they can be imported by parent components, stores, and tests without pulling in the component itself — a clean separation that pays off as the codebase grows.
+- Derive related shapes with `extends`, `Pick`, `Omit` or `Extract` instead of listing the same fields again.
+- API shapes come from `~/api/generated/model`; never redeclare them.
 
 ## Script rules
 
 - Always `<script setup lang="ts">` — never Options API, never `<script>` without `setup`
-- `defineProps<Props>()` with the generic form — never the runtime object form
-- `defineEmits<Emits>()` with the generic form
-- Props and emits interfaces must be defined **inline** in the `.vue` file — Vue's SFC compiler cannot resolve imported types inside `defineProps<>` / `defineEmits<>` at build time
-- All other domain types (models, util types, shared interfaces) go in `.types.ts` and are imported normally in `<script setup>`
+- `defineProps<Props>()` and `defineEmits<Emits>()` with the generic form — never the runtime object form
+- Pass them the types imported from `./ComponentName.types`; no inline `interface ...Props` and no literal in `defineEmits<{ ... }>()`. This overrides the inline props example in the global style rules
+
+```ts
+import type { UserCardEmits, UserCardProps } from './UserCard.types'
+
+const props = defineProps<UserCardProps>()
+const emit = defineEmits<UserCardEmits>()
+```
+
+A generic component passes its type parameter on:
+
+```vue
+<script setup lang="ts" generic="Item extends ListItem">
+import type { ItemListEmits, ItemListProps, ListItem } from './ItemList.types'
+
+const props = defineProps<ItemListProps<Item>>()
+const emit = defineEmits<ItemListEmits<Item>>()
+</script>
+```
+
+Some older components still declare props inline and keep a copy in `.types.ts`. Don't follow them; when you edit one, switch it to the imported types.
 
 ## Style rules
 
@@ -91,7 +107,7 @@ Keeping types in a separate file means they can be imported by parent components
 
   &__avatar { border-radius: 50%; }
   &__name { font-weight: 500; }
-  &--active { border-color: var(--color-primary); }
+  &--active { border-color: $color-primary; }
 }
 ```
 
@@ -111,12 +127,13 @@ Use Vitest + `@vue/test-utils`. Each spec should cover:
 import { mount } from '@vue/test-utils'
 import { describe, it, expect } from 'vitest'
 import UserCard from './UserCard.vue'
+import type { UserCardProps } from './UserCard.types'
 
 describe('UserCard', () => {
-  const defaultProps = {
+  const defaultProps: UserCardProps = {
     userId: 'u1',
     displayName: 'Ada Lovelace',
-    isOnline: true,
+    status: 'online',
   }
 
   it('renders the display name', () => {
@@ -130,7 +147,7 @@ describe('UserCard', () => {
     expect(wrapper.emitted('profileClicked')?.[0]).toEqual(['u1'])
   })
 
-  it('shows online indicator when isOnline is true', () => {
+  it('shows the online indicator for the online status', () => {
     const wrapper = mount(UserCard, { props: defaultProps })
     expect(wrapper.find('.user-card--online').exists()).toBe(true)
   })

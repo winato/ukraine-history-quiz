@@ -29,6 +29,7 @@ ESLint already enforces the global code style: don't report what `npm run lint` 
 
 - API hooks used outside `app/composables/useQuiz.ts`, `$fetch` for API calls.
 - Component structure off `fe-architect` (folder, `.types.ts`, block order), complex template logic.
+- Repetition the diff adds, by the limits in `fe-architect`: a type or domain constant declared a second time (e.g. props inline in `.vue` and in `.types.ts`), a third copy of markup, styles, logic or text. Name the existing copies. Skip duplicates that were there before (#64).
 - Hex literals instead of tokens, base color shades for small text on tinted backgrounds.
 - Missing `definePageMeta` auth/title on pages.
 
