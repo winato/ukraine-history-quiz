@@ -162,6 +162,13 @@ describe('/exam/take', () => {
     expect(wrapper.findAll('.exam-nav__task')[0]?.classes()).toContain('exam-nav__task--answered')
   })
 
+  it('counts an answer in the navigator right away', async () => {
+    const wrapper = await startSession()
+    expect(wrapper.find('.exam-nav__count').text()).toBe('Відповіді: 0 із 3')
+    await wrapper.findAll('input[type="radio"]')[1]!.trigger('change')
+    expect(wrapper.find('.exam-nav__count').text()).toBe('Відповіді: 1 із 3')
+  })
+
   it('autosaves an answer after a pause', async () => {
     const wrapper = await startSession()
     await wrapper.findAll('input[type="radio"]')[1]!.trigger('change')

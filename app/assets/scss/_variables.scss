@@ -98,6 +98,9 @@ $container-max-width: 1080px;
 $container-padding-x: 1.5rem;
 // The one height of page headers, border included
 $header-height: 4rem;
+// From this width a page has room for a sidebar next to its main card
+$breakpoint-sidebar: 900px;
+$sidebar-width: 15rem;
 // Keeps lines of question text readable: the cards around it fill the container
 $reading-max-width:   45rem;
 
