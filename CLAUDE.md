@@ -238,13 +238,17 @@ Exam keys: `['api','exams']` (variants, with `activeAttemptId`/`bestScore`), `['
   real requests through the client run with `// @vitest-environment node` and call composables via
   `app.runWithContext` + `effectScope` (see `app/composables/useQuiz.spec.ts`).
 - Page specs mock `~/composables/useQuiz` and stub Nuxt globals with `vi.stubGlobal`
-  (`definePageMeta`, `navigateTo`, `$fetch`), and stub `NuxtLink`/components in `mount`.
-- Server handler specs import `tests/unit/server/nitro-globals.ts` (stubs `defineEventHandler`, `createError`,
-  `getRouterParams`, `readBody`, `setResponseStatus`, `useRuntimeConfig`), mock `#auth` and `~~/server/utils/db`,
-  point the models at the in-memory fakes in `tests/unit/server/fake-models.ts` (they understand only the
-  filters/updates the handlers use: extend them with new queries), then `await import()` the handler.
+  (`definePageMeta`, `navigateTo`, `$fetch`), and register or stub other components in `mount`. `NuxtLink` is a plain
+  `<a :href>` by default (`setup.ts`); use `RouterLinkStub` to check its props.
+- Exam tasks for client specs come from `tests/unit/exam-task-fixtures.ts` (one per type, plus `EXAM_IMAGE_STUB`).
+- Server handler specs import `tests/unit/server/handler-harness.ts`, call `resetHandlerSpec(questions?)` in `beforeEach`
+  and `await import()` the handler. The harness mocks `#auth`, `~~/server/utils/db` and the attempt/question models, stops
+  the clock at `NOW` with `USER_ID` signed in, and has `signOut`, `withGuestCookie`, `secondsFromNow`, `FAKE_EVENT`.
+  Its `vi.mock` calls apply to the importing spec, so don't repeat them there. Under it: `nitro-globals.ts` (stubs
+  `defineEventHandler`, `createError`, `readBody`, …) and the in-memory `fake-models.ts` (they understand only the
+  filters/updates the handlers use: extend them with new queries).
   Exam handler specs use `fakeExamAttemptModel` and the real 2026 variant via `tests/unit/server/exam-fixtures.ts`.
-  Deadlines are tested with `vi.useFakeTimers({ toFake: ['Date'] })`.
+  Deadlines are tested against the stopped clock: `insertActiveAttempt({ expiresAt: secondsFromNow(-6) })`.
   `#auth` resolves to `tests/unit/stubs/nuxt-auth.ts`, which throws if a spec forgets to mock it.
   The next-auth handler spec (`server/api/auth/[...].spec.ts`) mocks `NuxtAuthHandler` to capture the options
   and calls `authorize` and the callbacks directly. `db.spec.ts` uses `vi.resetModules()` to reset the
@@ -262,7 +266,7 @@ Exam keys: `['api','exams']` (variants, with `activeAttemptId`/`bestScore`), `['
   start/submit attempts through the API. Exam attempts last `E2E_EXAM_DURATION_SECONDS` = 45 s
   (`NUXT_EXAM_DURATION_SECONDS`).
 - Use `gotoHydrated` before interacting with forms (pre-hydration submits are native).
-  Use `registerViaApi` for setup, `createTestCredentials` for unique emails.
+  Use `registerViaApi` for setup, `createTestCredentials` for unique emails, `helpers/quiz.ts` to answer questions in the UI.
 - Locally slowed down (`slowMo: 500`); run with `CI=1` for full speed.
 
 ## Mock preview and API docs

@@ -56,7 +56,6 @@ const mountPage = () =>
         Teleport: true,
         HistoryLoadMore: true,
         AttemptFinishInfo: true,
-        NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
       },
     },
   })

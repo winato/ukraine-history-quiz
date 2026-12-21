@@ -30,7 +30,6 @@ const mountList = (props: Partial<AttemptHistoryListProps<HistoryAttempt>> = {})
     },
     global: {
       components: { AttemptFinishInfo, HistoryLoadMore },
-      stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } },
     },
   })
 

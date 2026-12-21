@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { FAKE_EVENT } from '~~/tests/unit/server/handler-harness'
 import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
 import {
   GUEST_SESSIONS_PER_IP_PER_HOUR,
@@ -8,7 +9,6 @@ import {
 } from './rate-limit'
 
 const HOUR_MILLISECONDS = 60 * 60 * 1000
-const FAKE_EVENT = {} as Parameters<typeof assertGuestSessionRateLimit>[0]
 
 describe('createFixedWindowRateLimiter', () => {
   const buildLimiter = () => createFixedWindowRateLimiter({ limit: 2, windowMilliseconds: 1000 })

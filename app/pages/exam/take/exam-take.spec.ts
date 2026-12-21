@@ -16,13 +16,9 @@ import AttemptTimeUpNotice from '~/components/AttemptTimeUpNotice/AttemptTimeUpN
 import AttemptTimer from '~/components/AttemptTimer/AttemptTimer.vue'
 import ExamTakePage from './index.vue'
 import { buildApiError } from '~~/tests/unit/api-error'
+import { MATCHING_TASK, SINGLE_TASK } from '~~/tests/unit/exam-task-fixtures'
 
-const STEM = [{ kind: 'text' as const, text: 'Умова завдання' }]
-const TASKS: Array<ExamTask> = [
-  { number: 1, type: 'single', stem: STEM, maxPoints: 1, options: [{ text: 'А1' }, { text: 'Б1' }, { text: 'В1' }, { text: 'Г1' }] },
-  { number: 2, type: 'single', stem: STEM, maxPoints: 1, options: [{ text: 'А2' }, { text: 'Б2' }, { text: 'В2' }, { text: 'Г2' }] },
-  { number: 21, type: 'matching', stem: STEM, maxPoints: 4, items: ['1', '2', '3', '4'], options: ['А', 'Б', 'В', 'Г', 'Д'] },
-]
+const TASKS: Array<ExamTask> = [SINGLE_TASK, { ...SINGLE_TASK, number: 2 }, MATCHING_TASK]
 
 const ATTEMPT_ID = 'exam-attempt-1'
 // The device clock is deliberately off from the server's: only `expiresAt - serverNow` may matter
@@ -95,7 +91,6 @@ const mountPage = () =>
       stubs: {
         Teleport: true,
         ExamImage: true,
-        NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
       },
     },
   })

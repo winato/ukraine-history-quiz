@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test'
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import type { TestAttemptSession } from '../../shared/contract/tests'
 import { startAttemptViaApi } from './helpers/attempts'
 import { gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
+import { correctOptionButton, expectQuestion, QUESTIONS_PER_TEST } from './helpers/quiz'
 import { E2E_QUIZ_DURATION_SECONDS } from './e2e.config'
 
 interface SubmittedAnswer {
@@ -14,7 +15,6 @@ interface SubmittedPayload {
   readonly answers: ReadonlyArray<SubmittedAnswer>
 }
 
-const QUESTIONS_PER_TEST = 10
 const ANSWERED_IN_TIME = 3
 const SUBMIT_GRACE_MILLISECONDS = 5_000
 // Margin over the grace period, so the late requests are clearly past it
@@ -25,10 +25,6 @@ const FOREIGN_QUESTION_ID = 'ffffffffffffffffffffffff'
 
 // The attempt is 15 s long; the local slowMo would eat most of it
 test.use({ launchOptions: { slowMo: 0 } })
-
-// Fixture questions always have the correct answer in "А"
-const correctOptionButton = (page: Page): Locator =>
-  page.getByRole('button', { name: /^А\s*Правильна відповідь/ })
 
 const isAnswerSave = (url: string, method: string): boolean => url.endsWith('/answers') && method === 'PUT'
 
@@ -46,7 +42,7 @@ const answerQuestions = async (
 ): Promise<Array<number>> =>
   questionNumbers.reduce<Promise<Array<number>>>(async (previousStatuses, questionNumber) => {
     const saveStatuses = await previousStatuses
-    await expect(page.getByText(`Питання ${questionNumber} із ${QUESTIONS_PER_TEST}`)).toBeVisible()
+    await expectQuestion(page, questionNumber)
     const saveStatus = await selectCorrectOption(page)
     if (questionNumber < QUESTIONS_PER_TEST) await page.getByRole('button', { name: 'Далі' }).click()
     return [...saveStatuses, saveStatus]

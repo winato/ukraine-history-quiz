@@ -1,46 +1,31 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import mongoose from 'mongoose'
-import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
+import {
+  FAKE_EVENT,
+  GUEST_ID,
+  mockConnectToDatabase,
+  NOW,
+  resetHandlerSpec,
+  signOut,
+  USER_ID,
+  withGuestCookie,
+} from '~~/tests/unit/server/handler-harness'
 import type { AttemptRequestContext } from '~~/server/utils/attempt-handler'
 import type { AttemptOwner } from '~~/server/utils/attempt-owner'
 
-const mockGetServerSession = vi.fn()
-const mockConnectToDatabase = vi.fn()
-
-vi.mock('#auth', () => ({ getServerSession: mockGetServerSession }))
-vi.mock('~~/server/utils/db', () => ({ connectToDatabase: mockConnectToDatabase }))
-vi.mock('~~/server/models/TestAttempt', async () => ({
-  TestAttempt: (await import('~~/tests/unit/server/fake-models')).fakeTestAttemptModel,
-}))
-
 const { defineAttemptHandler } = await import('./attempt-handler')
-
-const NOW = new Date('2026-03-01T10:00:00.000Z')
-const USER_ID = new mongoose.Types.ObjectId()
-const GUEST_ID = 'guest-1'
 
 const mockFinalize = vi.fn(async (_owner: AttemptOwner, _now: Date): Promise<void> => undefined)
 const mockInnerHandler = vi.fn(async (_event: unknown, _context: AttemptRequestContext): Promise<string> => 'handled')
 const attemptHandler = defineAttemptHandler(mockInnerHandler, { finalize: mockFinalize })
 const guestAttemptHandler = defineAttemptHandler(mockInnerHandler, { finalize: mockFinalize, allowGuest: true })
-const FAKE_EVENT = {} as Parameters<typeof attemptHandler>[0]
-
-const signInAsGuest = (): void => {
-  nitroGlobals.getCookie.mockReturnValue('sealed-guest')
-  nitroGlobals.unsealSession.mockResolvedValue({ data: { guestId: GUEST_ID, expiresAt: '2026-03-08T10:00:00.000Z' } })
-}
 
 describe('defineAttemptHandler', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(NOW)
-    mockGetServerSession.mockResolvedValue({ user: { id: USER_ID.toString() } })
-    nitroGlobals.getCookie.mockReturnValue(undefined)
+    resetHandlerSpec()
   })
 
   it('rejects unauthenticated requests with 401 without touching the database, finalize or the handler', async () => {
-    mockGetServerSession.mockResolvedValue(null)
+    signOut()
 
     await expect(attemptHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 401, data: { code: 'UNAUTHORIZED' } })
     expect(mockConnectToDatabase).not.toHaveBeenCalled()
@@ -75,8 +60,8 @@ describe('defineAttemptHandler', () => {
   })
 
   it('rejects a guest with 401 unless allowGuest is on', async () => {
-    mockGetServerSession.mockResolvedValue(null)
-    signInAsGuest()
+    signOut()
+    withGuestCookie()
 
     await expect(attemptHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 401 })
     expect(await guestAttemptHandler(FAKE_EVENT)).toBe('handled')

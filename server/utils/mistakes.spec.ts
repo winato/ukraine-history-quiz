@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import mongoose from 'mongoose'
+import { USER_ID } from '~~/tests/unit/server/handler-harness'
 import {
   buildFakeQuestions,
   insertFakeAttempt,
@@ -7,16 +8,8 @@ import {
   resetFakeModels,
 } from '~~/tests/unit/server/fake-models'
 
-vi.mock('~~/server/models/TestAttempt', async () => ({
-  TestAttempt: (await import('~~/tests/unit/server/fake-models')).fakeTestAttemptModel,
-}))
-vi.mock('~~/server/models/Question', async () => ({
-  Question: (await import('~~/tests/unit/server/fake-models')).fakeQuestionModel,
-}))
-
 const { findMistakeQuestionIds } = await import('./mistakes')
 
-const USER_ID = new mongoose.Types.ObjectId()
 const QUESTIONS = buildFakeQuestions(3)
 const [FIRST_QUESTION, SECOND_QUESTION, THIRD_QUESTION] = QUESTIONS as [
   (typeof QUESTIONS)[number],

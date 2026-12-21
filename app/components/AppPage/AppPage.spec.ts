@@ -6,7 +6,6 @@ import AppPage from './AppPage.vue'
 const mountPage = (options: Pick<ComponentMountingOptions<typeof AppPage>, 'props' | 'slots'> = {}) =>
   mount(AppPage, {
     ...options,
-    global: { stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } },
   })
 
 describe('AppPage', () => {

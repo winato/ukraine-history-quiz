@@ -1,27 +1,13 @@
 import { expect } from '@playwright/test'
-import type { Locator, Page } from '@playwright/test'
 import { createTestCredentials, gotoHydrated } from './helpers/auth'
 import { createGuestSessionViaApi, GUEST_BANNER_TITLE, test } from './helpers/guest'
 import { submitAttemptViaApi } from './helpers/attempts'
+import { answerAllQuestions, QUESTIONS_PER_TEST } from './helpers/quiz'
 
 // Attempts last 15 s in e2e: answering all 10 questions at the local slowMo would run past the deadline
 test.use({ launchOptions: { slowMo: 0 } })
 
-const QUESTIONS_PER_TEST = 10
-const QUESTION_NUMBERS = Array.from({ length: QUESTIONS_PER_TEST }, (_unused, questionIndex) => questionIndex + 1)
 const UNKNOWN_ATTEMPT_ID = 'aaaaaaaaaaaaaaaaaaaaaaaa'
-
-const correctOptionButton = (page: Page): Locator => page.getByRole('button', { name: /^А\s*Правильна відповідь/ })
-
-const answerQuestion = async (page: Page, questionNumber: number): Promise<void> => {
-  const advanceButton = page.getByRole('button', {
-    name: questionNumber === QUESTIONS_PER_TEST ? 'Завершити тест' : 'Далі',
-  })
-  await expect(page.getByText(`Питання ${questionNumber} із ${QUESTIONS_PER_TEST}`)).toBeVisible()
-  await correctOptionButton(page).click()
-  await expect(advanceButton).toBeEnabled()
-  await advanceButton.click()
-}
 
 test('guest takes a quiz, registers from the result banner and finds it in the history', async ({ page }) => {
   const credentials = createTestCredentials()
@@ -33,10 +19,7 @@ test('guest takes a quiz, registers from the result banner and finds it in the h
   })
 
   await test.step('answer all questions', async () => {
-    await QUESTION_NUMBERS.reduce<Promise<void>>(async (previousAnswer, questionNumber) => {
-      await previousAnswer
-      await answerQuestion(page, questionNumber)
-    }, Promise.resolve())
+    await answerAllQuestions(page)
   })
 
   const attemptId = await test.step('see the result with the registration banner', async () => {

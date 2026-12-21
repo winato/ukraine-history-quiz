@@ -1,37 +1,20 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import mongoose from 'mongoose'
-import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
+import { beforeEach, describe, expect, it } from 'vitest'
 import {
-  fakeTestAttemptModel,
-  getFakeAttempts,
-  insertFakeAttempt,
-  resetFakeModels,
-} from '~~/tests/unit/server/fake-models'
-
-const mockGetServerSession = vi.fn()
-const mockConnectToDatabase = vi.fn()
-
-vi.mock('#auth', () => ({ getServerSession: mockGetServerSession }))
-vi.mock('~~/server/utils/db', () => ({ connectToDatabase: mockConnectToDatabase }))
-vi.mock('~~/server/models/TestAttempt', async () => ({
-  TestAttempt: (await import('~~/tests/unit/server/fake-models')).fakeTestAttemptModel,
-}))
+  FAKE_EVENT,
+  GUEST_ID,
+  mockConnectToDatabase,
+  resetHandlerSpec,
+  signInAsUser,
+  signOut,
+  USER_ID,
+  withGuestCookie,
+} from '~~/tests/unit/server/handler-harness'
+import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
+import { fakeTestAttemptModel, getFakeAttempts, insertFakeAttempt } from '~~/tests/unit/server/fake-models'
 
 const { claimGuestAttempts, claimGuestSession, ownerFilter, resolveAttemptOwner } = await import('./attempt-owner')
 
-const USER_ID = new mongoose.Types.ObjectId()
-const GUEST_ID = 'guest-1'
-const FAKE_EVENT = {} as Parameters<typeof resolveAttemptOwner>[0]
 const DUPLICATE_KEY_ERROR = Object.assign(new Error('E11000 duplicate key error'), { code: 11000 })
-
-const withGuestCookie = (guestId: string): void => {
-  nitroGlobals.getCookie.mockReturnValue('sealed-cookie')
-  nitroGlobals.unsealSession.mockResolvedValue({ data: { guestId, expiresAt: '2026-03-08T10:00:00.000Z' } })
-}
-
-const withUserSession = (): void => {
-  mockGetServerSession.mockResolvedValue({ user: { id: USER_ID.toString() } })
-}
 
 describe('ownerFilter', () => {
   it('scopes a user by userId and a guest by guestId only', () => {
@@ -42,8 +25,7 @@ describe('ownerFilter', () => {
 
 describe('claimGuestAttempts', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    resetFakeModels()
+    resetHandlerSpec()
   })
 
   it('moves the guest\'s attempts to the user and drops guestId, leaving other guests alone', async () => {
@@ -90,8 +72,7 @@ describe('claimGuestAttempts', () => {
 
 describe('claimGuestSession', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    resetFakeModels()
+    resetHandlerSpec()
   })
 
   it('does nothing without a guest cookie', async () => {
@@ -102,7 +83,7 @@ describe('claimGuestSession', () => {
   })
 
   it('claims the guest\'s attempts and clears the cookie', async () => {
-    withGuestCookie(GUEST_ID)
+    withGuestCookie()
     insertFakeAttempt({ guestId: GUEST_ID, status: 'completed' })
 
     await claimGuestSession(FAKE_EVENT, USER_ID)
@@ -114,10 +95,8 @@ describe('claimGuestSession', () => {
 
 describe('resolveAttemptOwner', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    resetFakeModels()
-    nitroGlobals.getCookie.mockReset()
-    mockGetServerSession.mockResolvedValue(null)
+    resetHandlerSpec()
+    signOut()
   })
 
   it('answers 401 without a session and a cookie, before touching the database', async () => {
@@ -126,7 +105,7 @@ describe('resolveAttemptOwner', () => {
   })
 
   it('answers 401 to a guest on a user-only handler', async () => {
-    withGuestCookie(GUEST_ID)
+    withGuestCookie()
     await expect(resolveAttemptOwner(FAKE_EVENT, { allowGuest: false })).rejects.toMatchObject({ statusCode: 401 })
   })
 
@@ -137,7 +116,7 @@ describe('resolveAttemptOwner', () => {
   })
 
   it('resolves a guest when guests are allowed', async () => {
-    withGuestCookie(GUEST_ID)
+    withGuestCookie()
 
     await expect(resolveAttemptOwner(FAKE_EVENT, { allowGuest: true })).resolves.toEqual({
       kind: 'guest',
@@ -147,7 +126,7 @@ describe('resolveAttemptOwner', () => {
   })
 
   it('resolves the user without claiming when there is no guest cookie', async () => {
-    withUserSession()
+    signInAsUser()
 
     await expect(resolveAttemptOwner(FAKE_EVENT, { allowGuest: false })).resolves.toEqual({
       kind: 'user',
@@ -158,8 +137,8 @@ describe('resolveAttemptOwner', () => {
   })
 
   it('prefers the user over a guest cookie, claims the guest\'s attempts once and clears the cookie', async () => {
-    withUserSession()
-    withGuestCookie(GUEST_ID)
+    signInAsUser()
+    withGuestCookie()
     insertFakeAttempt({ guestId: GUEST_ID, status: 'completed' })
 
     await expect(resolveAttemptOwner(FAKE_EVENT, { allowGuest: false })).resolves.toEqual({

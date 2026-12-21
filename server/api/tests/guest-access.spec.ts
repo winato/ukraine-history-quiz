@@ -1,27 +1,20 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import mongoose from 'mongoose'
 import { z } from 'zod'
 import { questionResponseSchema } from '#shared/contract/questions'
 import { submitTestResultSchema, testAttemptSessionSchema } from '#shared/contract/tests'
-import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
 import {
-  buildFakeQuestions,
-  getFakeAttempts,
-  insertFakeAttempt,
-  resetFakeModels,
-} from '~~/tests/unit/server/fake-models'
+  FAKE_EVENT,
+  GUEST_ID,
+  NOW,
+  resetHandlerSpec,
+  secondsFromNow,
+  signOut,
+  withGuestCookie,
+} from '~~/tests/unit/server/handler-harness'
+import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
+import { buildFakeQuestions, getFakeAttempts, insertFakeAttempt } from '~~/tests/unit/server/fake-models'
 import type { TestAttemptRecord } from '~~/server/models/TestAttempt'
-
-const mockGetServerSession = vi.fn()
-
-vi.mock('#auth', () => ({ getServerSession: mockGetServerSession }))
-vi.mock('~~/server/utils/db', () => ({ connectToDatabase: vi.fn() }))
-vi.mock('~~/server/models/TestAttempt', async () => ({
-  TestAttempt: (await import('~~/tests/unit/server/fake-models')).fakeTestAttemptModel,
-}))
-vi.mock('~~/server/models/Question', async () => ({
-  Question: (await import('~~/tests/unit/server/fake-models')).fakeQuestionModel,
-}))
 
 const { default: startHandler } = await import('./start.post')
 const { default: getAttemptHandler } = await import('./[id].get')
@@ -39,20 +32,8 @@ const strictSessionSchema = testAttemptSessionSchema
   })
   .strict()
 
-const NOW = new Date('2026-03-01T10:00:00.000Z')
-const GUEST_ID = 'guest-1'
 const OTHER_GUEST_ID = 'guest-2'
 const QUESTIONS = buildFakeQuestions(10)
-const FAKE_EVENT = {} as Parameters<typeof startHandler>[0]
-
-const secondsFromNow = (seconds: number): Date => new Date(NOW.getTime() + seconds * 1000)
-
-const actAsGuest = (guestId: string): void => {
-  nitroGlobals.getCookie.mockReturnValue('sealed-cookie')
-  nitroGlobals.unsealSession.mockResolvedValue({
-    data: { guestId, expiresAt: secondsFromNow(3600).toISOString() },
-  })
-}
 
 const insertGuestAttempt = (attempt: Partial<TestAttemptRecord> = {}): TestAttemptRecord =>
   insertFakeAttempt({
@@ -70,12 +51,9 @@ const withAttemptId = (attempt: TestAttemptRecord): void => {
 
 describe('attempt endpoints as a guest', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(NOW)
-    resetFakeModels(QUESTIONS)
-    mockGetServerSession.mockResolvedValue(null)
-    actAsGuest(GUEST_ID)
+    resetHandlerSpec(QUESTIONS)
+    signOut()
+    withGuestCookie(GUEST_ID)
   })
 
   describe('POST /api/tests/start', () => {

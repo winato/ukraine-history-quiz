@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import mongoose from 'mongoose'
-import '~~/tests/unit/server/nitro-globals'
+import { NOW, secondsFromNow, USER_ID } from '~~/tests/unit/server/handler-harness'
 import {
   buildFakeQuestions,
   getFakeAttempts,
@@ -9,21 +9,10 @@ import {
 } from '~~/tests/unit/server/fake-models'
 import type { TestAttemptRecord } from '~~/server/models/TestAttempt'
 
-vi.mock('~~/server/models/TestAttempt', async () => ({
-  TestAttempt: (await import('~~/tests/unit/server/fake-models')).fakeTestAttemptModel,
-}))
-vi.mock('~~/server/models/Question', async () => ({
-  Question: (await import('~~/tests/unit/server/fake-models')).fakeQuestionModel,
-}))
-
 const { finalizeExpiredAttempts } = await import('./quiz-attempts')
 
-const NOW = new Date('2026-03-01T10:00:00.000Z')
-const USER_ID = new mongoose.Types.ObjectId()
 const USER_OWNER = { kind: 'user', userId: USER_ID } as const
 const QUESTIONS = buildFakeQuestions(4)
-
-const secondsFromNow = (seconds: number): Date => new Date(NOW.getTime() + seconds * 1000)
 
 const insertActiveAttempt = (attempt: Partial<TestAttemptRecord>): TestAttemptRecord =>
   insertFakeAttempt({

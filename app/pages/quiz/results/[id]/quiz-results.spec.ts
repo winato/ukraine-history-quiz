@@ -68,9 +68,6 @@ const mountPage = () =>
   mount(QuizResultsPage, {
     global: {
       components: { AppHeader, AttemptAnswerReview, AttemptModeBadge, AttemptResultSummary, GuestRegisterPrompt },
-      stubs: {
-        NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
-      },
     },
   })
 

@@ -5,7 +5,6 @@ import GuestRegisterPrompt from './GuestRegisterPrompt.vue'
 const mountPrompt = (callbackPath = '/quiz/results/abc?x=1&y=2') =>
   mount(GuestRegisterPrompt, {
     props: { title: 'Заголовок', text: 'Опис', callbackPath },
-    global: { stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } },
   })
 
 describe('GuestRegisterPrompt', () => {

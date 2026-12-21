@@ -10,11 +10,6 @@ vi.stubGlobal('useAuth', () => ({ status: authStatus }))
 
 const mountLogo = () =>
   mount(AppLogo, {
-    global: {
-      stubs: {
-        NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
-      },
-    },
   })
 
 describe('AppLogo', () => {

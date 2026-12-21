@@ -1,20 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import mongoose from 'mongoose'
+import { beforeEach, describe, expect, it } from 'vitest'
+import type mongoose from 'mongoose'
 import { z } from 'zod'
 import { answerDetailSchema, testAttemptDetailSchema } from '#shared/contract/tests'
+import { FAKE_EVENT, NOW, resetHandlerSpec, USER_ID } from '~~/tests/unit/server/handler-harness'
 import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
-import { buildFakeQuestions, insertFakeAttempt, resetFakeModels } from '~~/tests/unit/server/fake-models'
-
-const mockGetServerSession = vi.fn()
-
-vi.mock('#auth', () => ({ getServerSession: mockGetServerSession }))
-vi.mock('~~/server/utils/db', () => ({ connectToDatabase: vi.fn() }))
-vi.mock('~~/server/models/TestAttempt', async () => ({
-  TestAttempt: (await import('~~/tests/unit/server/fake-models')).fakeTestAttemptModel,
-}))
-vi.mock('~~/server/models/Question', async () => ({
-  Question: (await import('~~/tests/unit/server/fake-models')).fakeQuestionModel,
-}))
+import { buildFakeQuestions, insertFakeAttempt } from '~~/tests/unit/server/fake-models'
 
 const { default: getTestAttemptHandler } = await import('./[id].get')
 
@@ -26,9 +16,6 @@ const strictDetailSchema = testAttemptDetailSchema
   })
   .strict()
 
-const NOW = new Date('2026-03-01T10:00:00.000Z')
-const USER_ID = new mongoose.Types.ObjectId()
-const FAKE_EVENT = {} as Parameters<typeof getTestAttemptHandler>[0]
 const QUESTIONS = buildFakeQuestions(2)
 const [FIRST_QUESTION, SECOND_QUESTION] = QUESTIONS
 
@@ -39,11 +26,7 @@ const getAttempt = (attemptId: mongoose.Types.ObjectId): ReturnType<typeof getTe
 
 describe('GET /api/tests/:id', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    vi.useFakeTimers({ toFake: ['Date'] })
-    vi.setSystemTime(NOW)
-    resetFakeModels(QUESTIONS)
-    mockGetServerSession.mockResolvedValue({ user: { id: USER_ID.toString() } })
+    resetHandlerSpec(QUESTIONS)
   })
 
   it('responds with 409 while the attempt is in progress, so correct answers stay hidden', async () => {

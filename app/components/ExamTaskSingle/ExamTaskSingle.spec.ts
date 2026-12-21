@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import ExamTaskSingle from './ExamTaskSingle.vue'
 import type { ExamTaskSingleProps } from './ExamTaskSingle.types'
+import { EXAM_IMAGE_STUB } from '~~/tests/unit/exam-task-fixtures'
 
 const PROPS: ExamTaskSingleProps = {
   taskNumber: 2,
@@ -10,10 +11,8 @@ const PROPS: ExamTaskSingleProps = {
   isDisabled: false,
 }
 
-const IMAGE_STUB = { props: ['image'], template: '<img :alt="image.alt">' }
-
 const mountSingle = (propsOverride: Partial<ExamTaskSingleProps> = {}) =>
-  mount(ExamTaskSingle, { props: { ...PROPS, ...propsOverride }, global: { stubs: { ExamImage: IMAGE_STUB } } })
+  mount(ExamTaskSingle, { props: { ...PROPS, ...propsOverride }, global: { stubs: { ExamImage: EXAM_IMAGE_STUB } } })
 
 describe('ExamTaskSingle', () => {
   it('renders one radio per option with its letter, grouped by task', () => {

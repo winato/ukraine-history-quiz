@@ -47,7 +47,6 @@ const mountSection = () =>
       stubs: {
         Teleport: true,
         AttemptFinishInfo: true,
-        NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
       },
     },
   })

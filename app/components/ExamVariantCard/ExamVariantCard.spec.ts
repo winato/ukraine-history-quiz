@@ -15,7 +15,6 @@ const VARIANT: ExamVariantSummary = {
 const mountCard = (variantOverride: Partial<ExamVariantSummary> = {}) =>
   mount(ExamVariantCard, {
     props: { variant: { ...VARIANT, ...variantOverride } },
-    global: { stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } },
   })
 
 describe('ExamVariantCard', () => {
