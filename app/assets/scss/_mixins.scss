@@ -41,12 +41,12 @@
 
 // On top of `button-base`. Use `AppButton`; the mixin is for a CTA that can't be a button, as in `ModeCard`
 @mixin button-primary {
-  color: $color-surface;
-  background: $color-primary;
+  color: $color-on-fill;
+  background: $color-primary-fill;
   box-shadow: $shadow-btn;
 
   &:hover:not(:disabled) {
-    background: $color-primary-dark;
+    background: $color-primary-fill-hover;
     box-shadow: $shadow-btn-lg;
     transform: translateY(-1px);
   }
@@ -104,7 +104,7 @@
 
 @mixin option-tile-selected {
   font-weight: 500;
-  color: $color-primary-dark;
+  color: $color-primary-text;
   background: $color-primary-subtle;
   border-color: $color-primary;
 }

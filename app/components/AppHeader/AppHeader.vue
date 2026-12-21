@@ -18,9 +18,11 @@ const props = defineProps<AppHeaderProps>()
 <style lang="scss" scoped>
 .app-header {
   position: relative;
-  background: rgba(255, 255, 255, 0.85);
+  // `backdrop-filter` makes a stacking context: without it the page content covers menus opened from the header
+  z-index: 10;
+  background: $color-surface-header;
   backdrop-filter: blur(8px);
-  border-bottom: 1px solid rgba(229, 231, 235, 0.8);
+  border-bottom: 1px solid $color-border-header;
 
   &__inner {
     display: flex;

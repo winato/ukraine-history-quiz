@@ -66,8 +66,13 @@ const handleSignOut = async (): Promise<void> => {
 <style lang="scss" scoped>
 .dashboard {
   &__email {
+    // Gives way first on a phone, so the buttons after it stay on the screen
+    overflow: hidden;
+    min-width: 0;
     font-size: 0.85rem;
+    white-space: nowrap;
     color: $color-text-secondary;
+    text-overflow: ellipsis;
   }
 
   &__title {

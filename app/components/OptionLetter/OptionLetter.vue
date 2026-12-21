@@ -36,8 +36,8 @@ const props = withDefaults(defineProps<OptionLetterProps>(), { size: 'md', state
   }
 
   &--selected {
-    color: $color-surface;
-    background: $color-primary;
+    color: $color-on-fill;
+    background: $color-primary-fill;
   }
 
   &--correct {

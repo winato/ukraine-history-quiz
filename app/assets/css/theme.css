@@ -1,0 +1,172 @@
+/*
+ * Every theme-dependent value. Components use the Sass aliases from _variables.scss, not these names.
+ * A new color needs a value in both blocks and an alias there (checked by tests/unit/theme-tokens.spec.ts).
+ * `dark` is put on <html> by @nuxtjs/color-mode before the first paint.
+ */
+:root {
+  color-scheme: light;
+
+  /* Primary */
+  --color-primary: #1d4ed8;
+  --color-primary-text: #1e40af;
+  --color-primary-fill: #1d4ed8;
+  --color-primary-fill-hover: #1e40af;
+  --color-on-fill: #fff;
+  --color-primary-subtle: #eff6ff;
+  --color-primary-border: #bfdbfe;
+  --color-primary-focus: #93c5fd;
+  --color-primary-light: #3b82f6;
+  --color-primary-tint: rgba(59, 130, 246, 0.1);
+  --color-primary-tint-border: rgba(59, 130, 246, 0.2);
+
+  /* Text */
+  --color-text-primary: #111827;
+  --color-text-body: #374151;
+  --color-text-subtle: #4b5563;
+  --color-text-secondary: #6b7280;
+
+  /* Surfaces */
+  --color-page: #fff;
+  --color-surface: #fff;
+  --color-surface-hover: #f9fafb;
+  --color-surface-header: rgba(255, 255, 255, 0.85);
+  --color-image-backing: #fff;
+  --color-border: #e5e7eb;
+  --color-border-dark: #d1d5db;
+  --color-border-translucent: rgba(229, 231, 235, 0.7);
+  --color-border-header: rgba(229, 231, 235, 0.8);
+  --color-overlay: rgba(17, 24, 39, 0.45);
+  --color-overlay-strong: rgba(17, 24, 39, 0.8);
+
+  /* Feedback */
+  --color-success: #16a34a;
+  --color-success-text: #15803d;
+  --color-success-dark: #166534;
+  --color-success-fill: #15803d;
+  --color-success-fill-hover: #166534;
+  --color-success-bg: #f0fdf4;
+  --color-success-border: #bbf7d0;
+  --color-success-border-strong: #86efac;
+  --color-success-subtle: #dcfce7;
+  --color-warning: #ca8a04;
+  --color-warning-text: #a16207;
+  --color-warning-dark: #b45309;
+  --color-warning-bg: #fefce8;
+  --color-warning-subtle: #fef9c3;
+  --color-urgent-text: #c2410c;
+  --color-urgent-bg: #fff7ed;
+  --color-error: #dc2626;
+  --color-error-text: #b91c1c;
+  --color-error-bg: #fef2f2;
+  --color-error-border: #fecaca;
+  --color-error-subtle: #fee2e2;
+  --color-danger-fill: #b91c1c;
+  --color-danger-fill-hover: #991b1b;
+
+  /* Brand */
+  --color-ukraine-blue: #1e40af;
+
+  /* Page backdrop */
+  --bg-gradient: linear-gradient(135deg, #eff6ff 0%, #fefce8 50%, #eff6ff 100%);
+  --bg-radial-blue: radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.07) 0%, transparent 60%);
+  --bg-radial-yellow: radial-gradient(ellipse at 80% 20%, rgba(234, 179, 8, 0.08) 0%, transparent 50%);
+  --bg-radial-blue-strong: radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.08) 0%, transparent 60%);
+  --bg-radial-yellow-strong: radial-gradient(ellipse at 80% 20%, rgba(234, 179, 8, 0.1) 0%, transparent 50%);
+
+  /* Shadows */
+  --shadow-xs: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
+  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.07);
+  --shadow-hover: 0 6px 20px rgba(0, 0, 0, 0.09);
+  --shadow-md: 0 20px 60px rgba(0, 0, 0, 0.08), 0 4px 16px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.1), 0 4px 16px rgba(0, 0, 0, 0.06);
+  --shadow-dialog: 0 20px 50px rgba(0, 0, 0, 0.2);
+  --shadow-btn: 0 4px 14px rgba(29, 78, 216, 0.3);
+  --shadow-btn-lg: 0 6px 18px rgba(29, 78, 216, 0.4);
+  --shadow-btn-success: 0 4px 14px rgba(22, 163, 74, 0.3);
+  --shadow-focus: 0 0 0 3px rgba(59, 130, 246, 0.12);
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  /* Primary */
+  --color-primary: #7ab2fb;
+  --color-primary-text: #a8cdfd;
+  --color-primary-fill: #2563eb;
+  --color-primary-fill-hover: #1d4ed8;
+  --color-on-fill: #fff;
+  --color-primary-subtle: #1c3152;
+  --color-primary-border: #35568c;
+  --color-primary-focus: #4b83d1;
+  --color-primary-light: #60a5fa;
+  --color-primary-tint: rgba(59, 130, 246, 0.16);
+  --color-primary-tint-border: rgba(96, 165, 250, 0.35);
+
+  /* Text */
+  --color-text-primary: #f1f5f9;
+  --color-text-body: #d3dce8;
+  --color-text-subtle: #bcc8d8;
+  --color-text-secondary: #a7b4c6;
+
+  /* Surfaces */
+  --color-page: #0f172a;
+  --color-surface: #1e293b;
+  --color-surface-hover: #273449;
+  --color-surface-header: rgba(15, 23, 42, 0.85);
+  --color-image-backing: #fff;
+  --color-border: #3a4a61;
+  --color-border-dark: #52637c;
+  --color-border-translucent: rgba(71, 85, 105, 0.5);
+  --color-border-header: rgba(71, 85, 105, 0.6);
+  --color-overlay: rgba(2, 6, 23, 0.65);
+  --color-overlay-strong: rgba(2, 6, 23, 0.88);
+
+  /* Feedback */
+  --color-success: #4ade80;
+  --color-success-text: #7ee8a5;
+  --color-success-dark: #a7f3c4;
+  --color-success-fill: #15803d;
+  --color-success-fill-hover: #166534;
+  --color-success-bg: #143126;
+  --color-success-border: #235c40;
+  --color-success-border-strong: #2f7d55;
+  --color-success-subtle: #194231;
+  --color-warning: #eab308;
+  --color-warning-text: #facc15;
+  --color-warning-dark: #fbbf24;
+  --color-warning-bg: #352c12;
+  --color-warning-subtle: #433714;
+  --color-urgent-text: #fdba74;
+  --color-urgent-bg: #432613;
+  --color-error: #f98080;
+  --color-error-text: #fca5a5;
+  --color-error-bg: #3d1f27;
+  --color-error-border: #7a323c;
+  --color-error-subtle: #4d232c;
+  --color-danger-fill: #b91c1c;
+  --color-danger-fill-hover: #991b1b;
+
+  /* Brand */
+  --color-ukraine-blue: #a8cdfd;
+
+  /* Page backdrop */
+  --bg-gradient: linear-gradient(135deg, #0f172a 0%, #17191f 50%, #0f172a 100%);
+  --bg-radial-blue: radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.09) 0%, transparent 60%);
+  --bg-radial-yellow: radial-gradient(ellipse at 80% 20%, rgba(234, 179, 8, 0.05) 0%, transparent 50%);
+  --bg-radial-blue-strong: radial-gradient(ellipse at 20% 50%, rgba(59, 130, 246, 0.12) 0%, transparent 60%);
+  --bg-radial-yellow-strong: radial-gradient(ellipse at 80% 20%, rgba(234, 179, 8, 0.07) 0%, transparent 50%);
+
+  /* Shadows */
+  --shadow-xs: 0 2px 8px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.35);
+  --shadow-hover: 0 6px 20px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 20px 60px rgba(0, 0, 0, 0.45), 0 4px 16px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.5), 0 4px 16px rgba(0, 0, 0, 0.3);
+  --shadow-dialog: 0 20px 50px rgba(0, 0, 0, 0.6);
+  --shadow-btn: 0 4px 14px rgba(2, 6, 23, 0.4);
+  --shadow-btn-lg: 0 6px 18px rgba(2, 6, 23, 0.55);
+  --shadow-btn-success: 0 4px 14px rgba(2, 6, 23, 0.4);
+  --shadow-focus: 0 0 0 3px rgba(96, 165, 250, 0.25);
+}

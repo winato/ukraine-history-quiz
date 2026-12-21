@@ -76,7 +76,7 @@ const segments = computed((): Array<QuizTrackSegment> =>
     }
 
     &--answered:hover:not(:disabled)::before {
-      background: $color-primary-dark;
+      background: $color-primary-text;
     }
 
     &:disabled {

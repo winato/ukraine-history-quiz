@@ -26,6 +26,7 @@
     "typecheck:tests": "tsc -p tsconfig.tests.json"
   },
   "dependencies": {
+    "@nuxtjs/color-mode": "^4.2.0",
     "@sidebase/nuxt-auth": "^0.9.4",
     "@tanstack/vue-query": "^5.80.7",
     "bcryptjs": "^3.0.2",

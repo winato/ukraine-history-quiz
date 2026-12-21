@@ -68,7 +68,7 @@ const toOptionState = (answer: AnswerDetail, optionIndex: number): OptionLetterS
     background: $color-surface;
     border: 2px solid transparent;
     border-radius: $radius-lg;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    box-shadow: $shadow-xs;
 
     &--correct { border-color: $color-success-border; }
     &--wrong   { border-color: $color-error-border; }
@@ -136,7 +136,6 @@ const toOptionState = (answer: AnswerDetail, optionIndex: number): OptionLetterS
 
   &__option-strikethrough {
     text-decoration: line-through;
-    opacity: 0.7;
   }
 
   &__option-tag {

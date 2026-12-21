@@ -94,13 +94,13 @@ const sectionViews = computed((): Array<SectionView> =>
     transition: background 0.15s, border-color 0.15s;
 
     &--answered {
-      color: $color-surface;
-      background: $color-primary;
-      border-color: $color-primary;
+      color: $color-on-fill;
+      background: $color-primary-fill;
+      border-color: $color-primary-fill;
     }
 
     &--partial {
-      color: $color-primary-dark;
+      color: $color-primary-text;
       background: $color-primary-subtle;
       border-color: $color-primary;
       border-style: dashed;
@@ -111,7 +111,7 @@ const sectionViews = computed((): Array<SectionView> =>
     }
 
     &:hover:not(:disabled) {
-      border-color: $color-primary-dark;
+      border-color: $color-primary-text;
     }
 
     &:disabled {

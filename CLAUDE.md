@@ -16,13 +16,24 @@ user's global rules, so it isn't repeated here. `app/api/generated/` is exempt f
 | API contract | Zod 4 → zod-openapi → `openapi/openapi.json` → orval |
 | Backend | Nitro routes in `server/api/`, MongoDB via Mongoose 8 |
 | Auth | `@sidebase/nuxt-auth` (authjs provider) + next-auth credentials, JWT sessions |
-| Styles | Scoped SCSS per component; tokens in `app/assets/scss/_variables.scss` and mixins (`page-shell`, `page-glow`, `container`, `button-base`, `button-primary`, `focus-ring`, `visually-hidden`, `tone`, `option-tile`, `option-tile-selected`, `alert-error`, `load-error`, `skeleton`, `skeleton-block`, `skeleton-stack`) in `_mixins.scss`, both auto-injected. Use tokens, not hex literals |
+| Styles | Scoped SCSS per component; tokens in `app/assets/scss/_variables.scss` and mixins (`page-shell`, `page-glow`, `container`, `button-base`, `button-primary`, `focus-ring`, `visually-hidden`, `tone`, `option-tile`, `option-tile-selected`, `alert-error`, `load-error`, `skeleton`, `skeleton-block`, `skeleton-stack`) in `_mixins.scss`, both auto-injected. Use tokens, not hex literals (see "Theme") |
 | Tests | Vitest 5 + Vue Test Utils + happy-dom, MSW 3; Playwright for e2e |
 
 Styles are plain SCSS (no Tailwind). Fonts: `@nuxt/fonts` self-hosts Ubuntu (weights in `nuxt.config.ts`), no Google CDN.
 Base components: pages use `AppPage` (backdrop, header, `main` in the one 1080px `container`), buttons and button-like links
 use `AppButton` (`variant`, `size`, `to`, `isDisabled`), plus `RetryButton` and `OptionLetter`. The score card on both results pages is `AttemptResultSummary`. Don't restyle buttons or set
 container widths in pages. `tests/unit/setup.ts` registers these globally for specs.
+
+**Theme** (light / dark): `app/assets/css/theme.css` holds every color, gradient and shadow as a custom property, light on `:root`
+and dark on `:root.dark`; `_variables.scss` has a Sass alias for each (`$color-surface: var(--color-surface)`), and components
+use only the aliases. To add a color: a value in both blocks + an alias (`tests/unit/theme-tokens.spec.ts` fails on a missing one and on
+a hardcoded color in a component). Sass color functions can't take these tokens. Filled backgrounds use `$color-*-fill` with
+`$color-on-fill` text; `$color-primary` is for links, borders and accents (in dark it is too light for white text).
+`$color-image-backing` stays white: exam scans are never recolored.
+`@nuxtjs/color-mode` puts the class on `<html>` before the first paint. The choice is in the `uhq-theme` cookie, not localStorage,
+so SSR knows it and hydration doesn't flash the system theme. Only `useTheme()` touches `useColorMode`; the UI is `ThemeSwitcher`
+(in `AppPage`, the landing header and `AuthCard`), whose menu supports any `role="menuitem*"` item added later.
+
 Use the `-text` shades (`$color-success-text`, …) for small text on tinted backgrounds: base shades fail WCAG AA.
 
 ## Commands
@@ -70,6 +81,7 @@ app/
   composables/useDeleteAttemptDialog.ts  state of the delete dialog in `components/AttemptHistorySection` (heading, list,
                         paging, dialog), which /quiz and /exam pass the whole history query and delete mutation;
                         the list itself is `components/AttemptHistoryList` (loading / error / empty / rows / paging)
+  composables/useTheme.ts  theme preference (`system | light | dark`), wraps `useColorMode`
   composables/useIsGuest.ts  "nobody is signed in"; false while the session is loading
   composables/useExam.ts  exam counterpart of useQuiz.ts: variants, start, autosave, history, detail, submit, delete
   composables/useExamProgress.ts  /exam/take client state: current task, answers, debounced per-task autosave
@@ -357,6 +369,6 @@ Feature order: `be-dev` → `fe-dev` (in parallel with server specs by `unit-tes
 - MSW 3 renamed `onUnhandledRequest` to `onUnhandledFrame`; the old name is silently ignored.
 - `nuxi typecheck` doesn't cover `tests/`: that's `npm run typecheck:tests`.
 - Page titles: `definePageMeta({ title })`, `app.vue` adds the site name (`PageMeta` augmented in `app/types/`).
-- `tests/e2e/accessibility.spec.ts` runs axe (WCAG 2.1 A/AA) on every page: a new page or state goes there too.
+- `tests/e2e/accessibility.spec.ts` runs axe (WCAG 2.1 A/AA) on every page, each state in both themes: a new page or state goes there too.
 - `server/api/auth/[...].ts` still has its own Zod credentials schema (`z.string().email()`); it's not
   part of the contract because next-auth owns that endpoint.

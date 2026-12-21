@@ -18,7 +18,7 @@ const isMistakesMode = computed((): boolean => props.mode === 'mistakes')
   font-size: 0.8rem;
   font-weight: 500;
   // Dark shade: small text on a tinted background needs it for 4.5:1 (WCAG AA)
-  color: $color-primary-dark;
+  color: $color-primary-text;
   background: $color-primary-subtle;
   border-radius: $radius-full;
 }

@@ -10,6 +10,7 @@
         <div class="app-page__header-right">
           <span v-if="props.headerLabel" class="app-page__header-label">{{ props.headerLabel }}</span>
           <slot name="header-right" />
+          <ThemeSwitcher />
         </div>
       </template>
     </AppHeader>
@@ -38,6 +39,9 @@ const props = defineProps<AppPageProps>()
     display: flex;
     align-items: center;
     gap: 0.75rem;
+    min-width: 0;
+    // Stays on the right when there is nothing on the left (guests have no back link)
+    margin-left: auto;
   }
 
   &__header-label {

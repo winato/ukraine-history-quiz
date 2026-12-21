@@ -115,7 +115,7 @@ const hasLoadFailed = computed((): boolean => props.isError && props.attempts ==
     transition: box-shadow 0.15s, transform 0.15s;
 
     &:hover {
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.09);
+      box-shadow: $shadow-hover;
       transform: translateY(-1px);
     }
   }
