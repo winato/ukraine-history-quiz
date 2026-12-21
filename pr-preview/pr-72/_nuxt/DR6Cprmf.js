@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+var e=({mistakeCount:e,hasLoadFailed:t})=>{if(t)return`Не вдалося завантажити помилки`;if(e===0)return`Тут з'являться питання, на які ви відповіли неправильно`};export{e as t};
