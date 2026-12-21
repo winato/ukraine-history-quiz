@@ -35,6 +35,8 @@ Turn the current branch's work into a GitHub pull request against `main`.
    gh pr view --json url,state 2>/dev/null
    ```
    - **OPEN**: push (step 5), run step 8 if there is a ticket, report its URL and stop: the push updates it.
+     If the new commits visibly change the UI, also add fresh screenshots (step 6) with
+     `gh pr comment --body "<what changed>" --attach <file>`.
    - **MERGED** or **CLOSED**: do not push to this branch or reopen it. PRs here are squash-merged, so the branch's old commits differ from what landed on `main` and a new PR would show them again. Instead:
      1. `git fetch origin main`
      2. List the commits not yet on `main`: those made after the PR's head commit (`gh pr view --json headRefOid`), i.e. `git log <headRefOid>..HEAD --oneline`.
@@ -68,6 +70,26 @@ Turn the current branch's work into a GitHub pull request against `main`.
      and the board's built-in "Item closed" workflow moves it to Done.
      End the body with the PR attribution line from the current session's instructions.
 
+   **Screenshots.** Required when the diff visibly changes the UI (`app/**/*.vue`, `app/assets/scss/`).
+   Skip them for refactors with no visual change, types, specs and backend-only work, and say so in the
+   test plan ("no visual change").
+   - Reuse shots already taken for this branch if they still match the code. Otherwise use the running dev
+     server on :3000 if it serves this checkout, or start `npm run dev:mocks` and stop it afterwards.
+   - Capture each changed page or state with `playwright-cli` into `.playwright-cli/` (gitignored), at
+     1280x800, plus 390x844 when the mobile layout changes:
+     ```bash
+     playwright-cli open http://localhost:3000/<page>
+     playwright-cli resize 1280 800
+     playwright-cli screenshot --filename=.playwright-cli/<page>-after.png
+     ```
+   - Add a `-before` shot when one was taken before the change; don't switch branches just to get it.
+   - Look at every image before attaching: right page, loaded state, no real emails or other personal data.
+   - Put them in the body between "Summary" and "Test plan"; `gh` replaces the path with the uploaded URL:
+     ```markdown
+     ## Screenshots
+     ![<Page> after](./.playwright-cli/<page>-after.png)
+     ```
+
 7. Create the PR with the `automerge` label, passing the body via heredoc:
    ```bash
    gh pr create --base main --label automerge --assignee @me --title "<title>" --body "$(cat <<'EOF'
@@ -75,6 +97,10 @@ Turn the current branch's work into a GitHub pull request against `main`.
    EOF
    )"
    ```
+   With screenshots, add `--attach ./.playwright-cli/<page>-after.png` for each file, from the repo root and
+   with the same path as in the body. `--attach` needs `gh` 2.99+ (`brew upgrade gh`). A failed
+   upload exits non-zero although the PR may exist: check `gh pr view` before retrying, create it without the
+   images only if it doesn't, and tell the user. Never commit screenshots to the repo.
    Every PR is assigned to `@me`.
    Every PR gets the `automerge` label by default: the `automerge.yml` workflow then squash-merges it once the required checks pass. Leave the label off only when the user says not to auto-merge (e.g. "без automerge", "don't merge", draft or WIP PRs).
 
