@@ -2,11 +2,12 @@ import type { QuestionResponse } from '#shared/contract/questions'
 import type {
   AnswerDetail,
   SavedAnswer,
+  SharedResult,
   SubmitTestResult,
   TestAttemptSession,
   TestAttemptSummary,
 } from '#shared/contract/tests'
-import type { AttemptSummaryRecord } from '~~/server/utils/quiz-attempts'
+import type { AttemptSummaryRecord, SharedResultRecord } from '~~/server/utils/quiz-attempts'
 import type { QuestionRecord } from '~~/server/utils/quiz-grading'
 import type { ActiveTestAttempt, AnswerRecord } from '~~/server/models/TestAttempt'
 
@@ -57,6 +58,15 @@ export const toSubmitTestResult = (attempt: AttemptSummaryRecord): SubmitTestRes
 export const toTestAttemptSummary = (attempt: AttemptSummaryRecord): TestAttemptSummary => ({
   ...toSubmitTestResult(attempt),
   completedAt: attempt.completedAt.toISOString(),
+})
+
+// Public: list the fields one by one, never spread the attempt or its summary (they carry its id)
+export const toSharedResult = (attempt: SharedResultRecord, answers: Array<AnswerDetail>): SharedResult => ({
+  score: attempt.score,
+  totalQuestions: attempt.totalQuestions,
+  percentage: toPercentage(attempt.score, attempt.totalQuestions),
+  completedAt: attempt.completedAt.toISOString(),
+  answers,
 })
 
 export const toAnswerDetail = (answer: AnswerRecord, question: QuestionRecord): AnswerDetail => ({

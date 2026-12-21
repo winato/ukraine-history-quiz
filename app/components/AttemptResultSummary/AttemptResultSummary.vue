@@ -9,7 +9,8 @@
     <p v-if="isTimedOut" class="attempt-result-summary__timeout-note">
       Час вийшов: зараховано відповіді, збережені до завершення часу
     </p>
-    <p class="attempt-result-summary__date">{{ formatDate(props.completedAt) }}</p>
+    <!-- The server formats the date in its own time zone; the browser corrects it on hydration -->
+    <p class="attempt-result-summary__date" data-allow-mismatch="text">{{ formatDate(props.completedAt) }}</p>
 
     <slot />
 

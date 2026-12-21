@@ -38,6 +38,8 @@ import type {
   ErrorResponse,
   ListTestAttemptsParams,
   MistakesSummary,
+  ShareLink,
+  SharedResult,
   StartTestAttemptPayload,
   SubmitTestPayload,
   SubmitTestResult,
@@ -603,3 +605,221 @@ export const useSubmitTest = <TError = ErrorType<ErrorResponse>,
       > => {
       return useMutation(getSubmitTestMutationOptions(options), queryClient);
     }
+    export const getShareTestAttemptUrl = (id: string,) => {
+
+
+
+
+  return `/api/tests/${id}/share`
+}
+
+/**
+ * @summary Create a public link to a completed attempt, or return the existing one
+ */
+export const shareTestAttempt = async (id: string, options?: Parameters<typeof apiFetcher>[1]): Promise<ShareLink> => {
+
+  return apiFetcher<ShareLink>(getShareTestAttemptUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getShareTestAttemptMutationKey = () => ['shareTestAttempt'] as const;
+
+export const getShareTestAttemptMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shareTestAttempt>>, TError,ShareTestAttemptMutationVariables, TContext>, request?: SecondParameter<typeof apiFetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof shareTestAttempt>>, TError,ShareTestAttemptMutationVariables, TContext> => {
+
+const mutationKey = getShareTestAttemptMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof shareTestAttempt>>, ShareTestAttemptMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  shareTestAttempt(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ShareTestAttemptMutationResult = NonNullable<Awaited<ReturnType<typeof shareTestAttempt>>>
+
+    export type ShareTestAttemptMutationError = ErrorType<ErrorResponse>
+    export type ShareTestAttemptMutationVariables = {id: string}
+
+    /** @summary Create a public link to a completed attempt, or return the existing one */
+export const useShareTestAttempt = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shareTestAttempt>>, TError,ShareTestAttemptMutationVariables, TContext>, request?: SecondParameter<typeof apiFetcher>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<typeof shareTestAttempt>>,
+        TError,
+        ShareTestAttemptMutationVariables,
+        TContext
+      > => {
+      return useMutation(getShareTestAttemptMutationOptions(options), queryClient);
+    }
+    export const getRevokeTestAttemptShareUrl = (id: string,) => {
+
+
+
+
+  return `/api/tests/${id}/share`
+}
+
+/**
+ * @summary Revoke the public link of an attempt; sharing it again creates a new one
+ */
+export const revokeTestAttemptShare = async (id: string, options?: Parameters<typeof apiFetcher>[1]): Promise<void> => {
+
+  return apiFetcher<void>(getRevokeTestAttemptShareUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRevokeTestAttemptShareMutationKey = () => ['revokeTestAttemptShare'] as const;
+
+export const getRevokeTestAttemptShareMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeTestAttemptShare>>, TError,RevokeTestAttemptShareMutationVariables, TContext>, request?: SecondParameter<typeof apiFetcher>}
+): UseMutationOptions<Awaited<ReturnType<typeof revokeTestAttemptShare>>, TError,RevokeTestAttemptShareMutationVariables, TContext> => {
+
+const mutationKey = getRevokeTestAttemptShareMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeTestAttemptShare>>, RevokeTestAttemptShareMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  revokeTestAttemptShare(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RevokeTestAttemptShareMutationResult = NonNullable<Awaited<ReturnType<typeof revokeTestAttemptShare>>>
+
+    export type RevokeTestAttemptShareMutationError = ErrorType<ErrorResponse>
+    export type RevokeTestAttemptShareMutationVariables = {id: string}
+
+    /** @summary Revoke the public link of an attempt; sharing it again creates a new one */
+export const useRevokeTestAttemptShare = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeTestAttemptShare>>, TError,RevokeTestAttemptShareMutationVariables, TContext>, request?: SecondParameter<typeof apiFetcher>}
+ , queryClient?: QueryClient): UseMutationReturnType<
+        Awaited<ReturnType<typeof revokeTestAttemptShare>>,
+        TError,
+        RevokeTestAttemptShareMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRevokeTestAttemptShareMutationOptions(options), queryClient);
+    }
+    export const getGetSharedResultUrl = (token: string,) => {
+
+
+
+
+  return `/api/shared-results/${token}`
+}
+
+/**
+ * @summary Get a shared result by its public token, without authentication
+ */
+export const getSharedResult = async (token: string, options?: Parameters<typeof apiFetcher>[1]): Promise<SharedResult> => {
+
+  return apiFetcher<SharedResult>(getGetSharedResultUrl(token),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSharedResultQueryKey = (token: MaybeRefOrGetter<string>,) => {
+    const queryKey = [
+    'api','shared-results',token
+    ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof getSharedResult>>, ErrorType<ErrorResponse>>;
+    }
+
+
+export const getGetSharedResultQueryOptions = <TData = Awaited<ReturnType<typeof getSharedResult>>, TError = ErrorType<ErrorResponse>>(token: MaybeRefOrGetter<string>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSharedResult>>, TError, TData>>, request?: SecondParameter<typeof apiFetcher>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  getGetSharedResultQueryKey(token);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSharedResult>>> = ({ signal }) => getSharedResult(toValue(token), { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: computed(() => toValue(token) !== null && toValue(token) !== undefined), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSharedResult>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSharedResult>>, TError> }
+}
+
+export type GetSharedResultQueryResult = NonNullable<Awaited<ReturnType<typeof getSharedResult>>>
+export type GetSharedResultQueryError = ErrorType<ErrorResponse>
+
+
+/** @summary Get a shared result by its public token, without authentication */
+export function useGetSharedResult<TData = Awaited<ReturnType<typeof getSharedResult>>, TError = ErrorType<ErrorResponse>>(
+ token: MaybeRefOrGetter<string>, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSharedResult>>, TError, TData>>, request?: SecondParameter<typeof apiFetcher>}
+ , queryClient?: QueryClient
+ ): UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSharedResult>>, TError> } {
+
+  const queryOptions = getGetSharedResultQueryOptions(token,options)
+
+  const query = useQuery(queryOptions as UseQueryOptions<Awaited<ReturnType<typeof getSharedResult>>, TError, TData>, queryClient) as UseQueryReturnType<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof getSharedResult>>, TError> };
+
+  query.queryKey = unref(queryOptions).queryKey as DataTag<QueryKey, Awaited<ReturnType<typeof getSharedResult>>, TError>;
+
+  return query;
+}
+
+
+
+
+
+

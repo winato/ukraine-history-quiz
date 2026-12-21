@@ -71,6 +71,8 @@ export * from './savedOrderingExamAnswer';
 export * from './savedOrderingExamAnswerType';
 export * from './savedSingleExamAnswer';
 export * from './savedSingleExamAnswerType';
+export * from './sharedResult';
+export * from './shareLink';
 export * from './singleExamAnswer';
 export * from './singleExamAnswerType';
 export * from './singleExamTask';

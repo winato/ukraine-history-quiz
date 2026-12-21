@@ -7,6 +7,7 @@ import AttemptModeBadge from '~/components/AttemptModeBadge/AttemptModeBadge.vue
 import AttemptAnswerReview from '~/components/AttemptAnswerReview/AttemptAnswerReview.vue'
 import AttemptResultSummary from '~/components/AttemptResultSummary/AttemptResultSummary.vue'
 import GuestRegisterPrompt from '~/components/GuestRegisterPrompt/GuestRegisterPrompt.vue'
+import ShareResult from '~/components/ShareResult/ShareResult.vue'
 import QuizResultsPage from './index.vue'
 import { buildApiError } from '~~/tests/unit/api-error'
 
@@ -45,6 +46,7 @@ const buildAttemptDetail = (overrides: Partial<TestAttemptDetail> = {}): TestAtt
   finishReason: 'submitted',
   mode: 'random',
   completedAt: '2026-01-15T10:30:00.000Z',
+  shareToken: null,
   answers: [
     {
       questionText: 'Коли Україна проголосила незалежність?',
@@ -67,7 +69,8 @@ const buildAttemptDetail = (overrides: Partial<TestAttemptDetail> = {}): TestAtt
 const mountPage = () =>
   mount(QuizResultsPage, {
     global: {
-      components: { AppHeader, AttemptAnswerReview, AttemptModeBadge, AttemptResultSummary, GuestRegisterPrompt },
+      components: { AppHeader, AttemptAnswerReview, AttemptModeBadge, AttemptResultSummary, GuestRegisterPrompt, ShareResult },
+      stubs: { ShareResult: true },
     },
   })
 
@@ -206,6 +209,12 @@ describe('QuizResultsPage', () => {
     expect(wrapper.find('.guest-prompt').exists()).toBe(false)
   })
 
+  it('lets a signed-in user share the result', () => {
+    attemptDetail.value = buildAttemptDetail({ shareToken: 'share-token' })
+    const wrapper = mountPage()
+    expect(wrapper.findComponent(ShareResult).props()).toEqual({ attemptId: 'attempt-123', shareToken: 'share-token' })
+  })
+
   describe('as a guest', () => {
     beforeEach(() => {
       authStatus.value = 'unauthenticated'
@@ -222,6 +231,10 @@ describe('QuizResultsPage', () => {
       const wrapper = mountPage()
       expect(wrapper.find('.attempt-result-summary__score').text()).toBe('85%')
       expect(wrapper.findAll('.attempt-review__answer')).toHaveLength(2)
+    })
+
+    it('does not offer sharing', () => {
+      expect(mountPage().findComponent(ShareResult).exists()).toBe(false)
     })
 
     it('hides the history links and the retry button', () => {

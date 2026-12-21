@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/vue-query'
+import { useQueryClient, type QueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import {
   getGetMistakesSummaryQueryKey,
@@ -9,13 +9,15 @@ import {
   useGetMistakesSummary,
   useGetTestAttempt,
   useListTestAttemptsInfinite,
+  useRevokeTestAttemptShare as useRevokeTestAttemptShareMutation,
   useSaveTestAnswer as useSaveTestAnswerMutation,
+  useShareTestAttempt as useShareTestAttemptMutation,
   useStartTestAttempt as useStartTestAttemptMutation,
   useSubmitTest as useSubmitTestMutation,
 } from '~/api/generated/endpoints'
 import { HISTORY_STALE_TIME_MS, historyInfiniteQueryOptions, removeDeletedAttempt } from '~/composables/attempt-cache'
 import type { ApiError } from '~/api/fetcher'
-import type { TestAttemptPage, TestAttemptSummary } from '~/api/generated/model'
+import type { ShareLink, TestAttemptDetail, TestAttemptPage, TestAttemptSummary } from '~/api/generated/model'
 import type { GetMistakesSummaryQueryResult, GetTestAttemptQueryResult } from '~/api/generated/endpoints'
 
 // Thin layer over the orval-generated hooks: it only adds caching policy and cache updates,
@@ -70,6 +72,34 @@ export const useSubmitTest = (): ReturnType<typeof useSubmitTestMutation<ApiErro
         void queryClient.invalidateQueries({ queryKey: getListTestAttemptsInfiniteQueryKey(), exact: true })
         void queryClient.invalidateQueries({ queryKey: getGetMistakesSummaryQueryKey(), exact: true })
       },
+    },
+  })
+}
+
+const setCachedShareToken = (queryClient: QueryClient, attemptId: string, shareToken: string | null): void => {
+  queryClient.setQueryData<TestAttemptDetail>(
+    getGetTestAttemptQueryKey(attemptId),
+    (attemptDetail) => attemptDetail && { ...attemptDetail, shareToken },
+  )
+}
+
+/** Creates the attempt's public link (or returns the existing one) and puts its token into the cached detail. */
+export const useShareTestAttempt = (): ReturnType<typeof useShareTestAttemptMutation<ApiError>> => {
+  const queryClient = useQueryClient()
+
+  return useShareTestAttemptMutation<ApiError>({
+    mutation: {
+      onSuccess: ({ token }: ShareLink, { id: attemptId }): void => setCachedShareToken(queryClient, attemptId, token),
+    },
+  })
+}
+
+export const useRevokeTestAttemptShare = (): ReturnType<typeof useRevokeTestAttemptShareMutation<ApiError>> => {
+  const queryClient = useQueryClient()
+
+  return useRevokeTestAttemptShareMutation<ApiError>({
+    mutation: {
+      onSuccess: (_revokeResult: unknown, { id: attemptId }): void => setCachedShareToken(queryClient, attemptId, null),
     },
   })
 }

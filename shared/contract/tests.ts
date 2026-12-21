@@ -65,8 +65,26 @@ export const answerDetailSchema = z
   .meta({ id: 'AnswerDetail' })
 
 export const testAttemptDetailSchema = testAttemptSummarySchema
-  .extend({ answers: z.array(answerDetailSchema) })
+  .extend({
+    answers: z.array(answerDetailSchema),
+    shareToken: z.string().nullable().meta({ description: 'Token of the public link; `null` while not shared' }),
+  })
   .meta({ id: 'TestAttemptDetail' })
+
+export const shareLinkSchema = z
+  .object({ token: z.string().meta({ description: 'Token of the public page `/r/{token}`' }) })
+  .meta({ id: 'ShareLink' })
+
+export const sharedResultParamsSchema = z.object({
+  token: z.string().min(1).meta({ param: { description: 'Token of a shared result' } }),
+})
+
+// Readable by anyone with the link: nothing here may identify the owner or the attempt.
+// The answers are part of what the owner shares
+export const sharedResultSchema = testAttemptSummarySchema
+  .pick({ score: true, totalQuestions: true, percentage: true, completedAt: true })
+  .extend({ answers: z.array(answerDetailSchema) })
+  .meta({ id: 'SharedResult' })
 
 const answerShape = {
   questionId: objectIdSchema,
@@ -139,6 +157,8 @@ export type TestAttemptListQuery = z.infer<typeof testAttemptListQuerySchema>
 export type TestAttemptPage = z.infer<typeof testAttemptListResponseSchema>
 export type AnswerDetail = z.infer<typeof answerDetailSchema>
 export type TestAttemptDetail = z.infer<typeof testAttemptDetailSchema>
+export type ShareLink = z.infer<typeof shareLinkSchema>
+export type SharedResult = z.infer<typeof sharedResultSchema>
 export type AttemptAnswer = z.infer<typeof attemptAnswerSchema>
 export type SavedAnswer = z.infer<typeof savedAnswerSchema>
 export type TestAttemptSession = z.infer<typeof testAttemptSessionSchema>

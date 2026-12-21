@@ -10,6 +10,8 @@ import {
 } from '#shared/contract/exams'
 import {
   mistakesSummarySchema,
+  sharedResultSchema,
+  shareLinkSchema,
   submitTestResultSchema,
   testAttemptDetailSchema,
   testAttemptListResponseSchema,
@@ -26,8 +28,10 @@ import {
 } from '~/api/generated/endpoints/exams/exams.msw'
 import {
   getGetMistakesSummaryResponseMock,
+  getGetSharedResultResponseMock,
   getGetTestAttemptResponseMock,
   getListTestAttemptsResponseMock,
+  getShareTestAttemptResponseMock,
   getStartTestAttemptResponseMock,
   getSubmitTestResponseMock,
 } from '~/api/generated/endpoints/tests/tests.msw'
@@ -41,6 +45,8 @@ describe('generated mocks satisfy the Zod contract', () => {
     ['submitTest', submitTestResultSchema, getSubmitTestResponseMock],
     ['getTestAttempt', testAttemptDetailSchema, getGetTestAttemptResponseMock],
     ['getMistakesSummary', mistakesSummarySchema, getGetMistakesSummaryResponseMock],
+    ['shareTestAttempt', shareLinkSchema, getShareTestAttemptResponseMock],
+    ['getSharedResult', sharedResultSchema, getGetSharedResultResponseMock],
     ['registerUser', registeredUserSchema, getRegisterUserResponseMock],
     ['createGuestSession', guestSessionSchema, getCreateGuestSessionResponseMock],
     ['listExamVariants', examVariantListSchema, getListExamVariantsResponseMock],

@@ -1,13 +1,15 @@
 import type mongoose from 'mongoose'
-import type { FinishReason } from '#shared/contract/tests'
+import type { AnswerDetail, FinishReason } from '#shared/contract/tests'
 import { apiError } from '~~/server/utils/api-errors'
 import { completeOnce, findExpiredAttempts } from '~~/server/utils/attempt-lifecycle'
 import { ownerFilter, type AttemptOwner } from '~~/server/utils/attempt-owner'
 import { gradeAnswers, type QuestionRecord, type QuizAnswerInput } from '~~/server/utils/quiz-grading'
+import { toAnswerDetail } from '~~/server/utils/quiz-mappers'
 import { Question } from '~~/server/models/Question'
 import {
   TestAttempt,
   type ActiveTestAttempt,
+  type AnswerRecord,
   type CompletedTestAttempt,
   type TestAttemptDocument,
   type TestAttemptRecord,
@@ -30,6 +32,18 @@ export const ATTEMPT_SUMMARY_FIELDS: ReadonlyArray<AttemptSummaryField> = [
 ]
 
 export type AttemptSummaryRecord = Pick<CompletedTestAttempt, '_id' | AttemptSummaryField>
+
+type SharedResultField = 'score' | 'totalQuestions' | 'completedAt' | 'answers'
+
+/** All that the public page of a shared result reads. */
+export const SHARED_RESULT_FIELDS: ReadonlyArray<SharedResultField> = [
+  'score',
+  'totalQuestions',
+  'completedAt',
+  'answers',
+]
+
+export type SharedResultRecord = Pick<CompletedTestAttempt, SharedResultField>
 
 interface CompleteAttemptInput {
   readonly attempt: ActiveTestAttempt
@@ -67,6 +81,17 @@ export const loadIssuedQuestions = async (
     const question = questionsById.get(questionId.toString())
     if (!question) throw apiError('DATA_MISSING', { statusMessage: 'Question data missing' })
     return question
+  })
+}
+
+/** The per-question review. It reveals correct answers: only for completed attempts. */
+export const loadAnswerDetails = async (answers: ReadonlyArray<AnswerRecord>): Promise<Array<AnswerDetail>> => {
+  const questions = await loadIssuedQuestions(answers.map((answer) => answer.questionId))
+
+  return answers.map((answer, answerIndex) => {
+    const question = questions[answerIndex]
+    if (!question) throw apiError('DATA_MISSING', { statusMessage: 'Question data missing' })
+    return toAnswerDetail(answer, question)
   })
 }
 
