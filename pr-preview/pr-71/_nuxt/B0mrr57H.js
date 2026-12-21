@@ -1,0 +1,1 @@
+import{D as e,O as t,x as n}from"#entry";var r=e(()=>{let{status:e}=n();if(e.value===`unauthenticated`)return t(`/login`)});export{r as default};
