@@ -24,6 +24,21 @@ export const startAttemptViaApi = async (
   return (await startResponse.json()) as TestAttemptSession
 }
 
+/** Saves option А for every question without submitting, so /quiz/take opens with all of them answered. */
+export const saveAllAnswersViaApi = async (
+  request: APIRequestContext,
+  { id: attemptId, questions }: TestAttemptSession,
+): Promise<void> => {
+  const saveResponses = await Promise.all(
+    questions.map((question) =>
+      request.put(`/api/tests/${attemptId}/answers`, {
+        data: { questionId: question.id, selectedOptionIndex: CORRECT_OPTION_INDEX },
+      }),
+    ),
+  )
+  expect(saveResponses.every((saveResponse) => saveResponse.ok())).toBe(true)
+}
+
 /** Submits the attempt, answering the first `wrongAnswerCount` questions wrong and the rest correctly. */
 export const submitSessionViaApi = async (
   request: APIRequestContext,

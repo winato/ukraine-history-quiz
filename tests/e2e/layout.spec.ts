@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { submitAttemptViaApi } from './helpers/attempts'
+import { saveAllAnswersViaApi, startAttemptViaApi, submitAttemptViaApi } from './helpers/attempts'
 import { gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
 import { EXAM_VARIANT_2026, submitExamAttemptViaApi } from './helpers/exams'
+import { expectQuestion, QUESTIONS_PER_TEST } from './helpers/quiz'
 
 interface ContentEdges {
   readonly left: number
@@ -13,6 +14,8 @@ const VIEWPORTS = [
   { name: 'desktop', width: 1280, height: 800 },
   { name: 'mobile', width: 375, height: 740 },
 ] as const
+
+const PHONE_WIDTHS: ReadonlyArray<number> = [320, 360, 375]
 
 const CONTAINER_WIDTH = 1080
 const CONTAINER_PADDING = 24
@@ -29,15 +32,19 @@ const getContentEdges = (container: Locator): Promise<ContentEdges> =>
     return { left: left + parseFloat(paddingLeft), right: right - parseFloat(paddingRight) }
   })
 
+const expectNoSidewaysScroll = async (page: Page): Promise<void> => {
+  const overflowWidth = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+  expect(overflowWidth).toBe(0)
+}
+
 const expectContainerEdges = async (page: Page, path: string, header: string, expectedEdges: ContentEdges): Promise<void> => {
   await test.step(path, async () => {
     await gotoHydrated(page, path)
     expect(await getContentEdges(page.locator(header))).toEqual(expectedEdges)
     expect(await getContentEdges(page.locator('main'))).toEqual(expectedEdges)
-    const overflowWidth = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-    expect(overflowWidth).toBe(0)
+    await expectNoSidewaysScroll(page)
   })
 }
 
@@ -64,6 +71,42 @@ VIEWPORTS.forEach(({ name, width, height }) => {
     await paths.reduce<Promise<void>>(async (previousPages, path) => {
       await previousPages
       await expectContainerEdges(page, path, '.app-header__inner', expectedEdges)
+    }, Promise.resolve())
+  })
+})
+
+const LAST_QUESTION_CASES = [
+  { name: 'with unanswered questions', hasAllAnswers: false },
+  { name: 'with every question answered', hasAllAnswers: true },
+] as const
+
+LAST_QUESTION_CASES.forEach(({ name, hasAllAnswers }) => {
+  test(`the last quiz question's buttons stay inside the card on phones (${name})`, async ({ page }) => {
+    await loginViaUi(page, await registerViaApi(page.request))
+    const attemptSession = await startAttemptViaApi(page.request)
+    if (hasAllAnswers) await saveAllAnswersViaApi(page.request, attemptSession)
+
+    await gotoHydrated(page, '/quiz/take')
+    await page.getByRole('button', { name: new RegExp(`^Питання ${QUESTIONS_PER_TEST},`) }).click()
+    await expectQuestion(page, QUESTIONS_PER_TEST)
+    await expect(page.getByRole('button', { name: /^Без відповіді:/ })).toHaveCount(hasAllAnswers ? 0 : 1)
+
+    await PHONE_WIDTHS.reduce<Promise<void>>(async (previousWidths, width) => {
+      await previousWidths
+      await test.step(`${width}px`, async () => {
+        await page.setViewportSize({ width, height: 740 })
+        const cardEdges = await getContentEdges(page.locator('.quiz-question-card'))
+        const submitEdges = await page
+          .getByRole('button', { name: 'Завершити тест' })
+          .evaluate((element) => {
+            const { left, right } = element.getBoundingClientRect()
+            return { left, right }
+          })
+        // Half a pixel of tolerance for fractional text widths
+        expect(submitEdges.left).toBeGreaterThanOrEqual(cardEdges.left - 0.5)
+        expect(submitEdges.right).toBeLessThanOrEqual(cardEdges.right + 0.5)
+        await expectNoSidewaysScroll(page)
+      })
     }, Promise.resolve())
   })
 })

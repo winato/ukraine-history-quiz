@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { FAKE_EVENT } from '~~/tests/unit/server/handler-harness'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { FAKE_EVENT, NOW } from '~~/tests/unit/server/handler-harness'
 import { nitroGlobals } from '~~/tests/unit/server/nitro-globals'
 import {
   GUEST_SESSIONS_PER_IP_PER_HOUR,
@@ -59,8 +59,14 @@ describe('createFixedWindowRateLimiter', () => {
 
 describe('assertGuestSessionRateLimit', () => {
   beforeEach(() => {
+    // The window starts at Date.now() of the first hit: on a running clock that can be later than the spec's own reading
+    vi.useFakeTimers({ now: NOW, toFake: ['Date'] })
     guestSessionRateLimiter.reset()
     nitroGlobals.getRequestIP.mockReturnValue('203.0.113.1')
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   const consumeHits = (hitCount: number): void =>
@@ -94,10 +100,11 @@ describe('assertGuestSessionRateLimit', () => {
   })
 
   it('allows requests again after an hour', () => {
-    const startedAt = Date.now()
     consumeHits(10)
-    expect(guestSessionRateLimiter.consume('203.0.113.1', startedAt)).toBe(false)
+    vi.setSystemTime(NOW.getTime() + HOUR_MILLISECONDS - 1)
+    expect(() => assertGuestSessionRateLimit(FAKE_EVENT)).toThrow(expect.objectContaining({ statusCode: 429 }))
 
-    expect(guestSessionRateLimiter.consume('203.0.113.1', startedAt + HOUR_MILLISECONDS)).toBe(true)
+    vi.setSystemTime(NOW.getTime() + HOUR_MILLISECONDS)
+    expect(() => assertGuestSessionRateLimit(FAKE_EVENT)).not.toThrow()
   })
 })
