@@ -4,9 +4,9 @@
       <AttemptTimer v-if="remainingSeconds !== null" :remaining-seconds="remainingSeconds" />
     </template>
 
-    <div v-if="startState.kind === 'loading'" class="exam-take__skeletons">
-      <div class="exam-take__skeleton exam-take__skeleton--nav" />
-      <div class="exam-take__skeleton exam-take__skeleton--task" />
+    <div v-if="startState.kind === 'loading'" class="exam-take__layout">
+      <div class="exam-take__nav exam-take__skeleton exam-take__skeleton--nav" />
+      <div class="exam-take__task exam-take__skeleton exam-take__skeleton--task" />
     </div>
 
     <ActiveAttemptChoice
@@ -25,27 +25,36 @@
     <div v-else-if="currentTask && currentAnswer">
       <AttemptTimeUpNotice v-if="isExpired" :has-submit-failed="hasSubmitFailed" @retry="submitAttempt" />
 
-      <ExamNav
-        :sections="sections"
-        :answer-states="answerStates"
-        :current-task-number="currentTask.number"
-        :is-disabled="isLocked"
-        @select="goToTaskNumber"
-      />
-
-      <ExamTaskCard :task="currentTask" :answer="currentAnswer" :is-disabled="isLocked" @answer="setAnswer">
-        <ExamTaskControls
-          :can-go-back="!isFirstTask"
-          :can-go-next="!isLastTask"
-          :is-submitting="isSubmitInProgress"
-          :has-submit-failed="hasSubmitFailed && !isExpired"
+      <div class="exam-take__layout">
+        <ExamNav
+          class="exam-take__nav"
+          :sections="sections"
+          :answer-states="answerStates"
+          :current-task-number="currentTask.number"
           :is-disabled="isLocked"
-          @previous="goToPrevious"
-          @next="goToNext"
-          @finish="isFinishDialogOpen = true"
-          @retry="submitAttempt"
+          @select="goToTaskNumber"
         />
-      </ExamTaskCard>
+
+        <ExamTaskCard
+          class="exam-take__task"
+          :task="currentTask"
+          :answer="currentAnswer"
+          :is-disabled="isLocked"
+          @answer="setAnswer"
+        >
+          <ExamTaskControls
+            :can-go-back="!isFirstTask"
+            :can-go-next="!isLastTask"
+            :is-submitting="isSubmitInProgress"
+            :has-submit-failed="hasSubmitFailed && !isExpired"
+            :is-disabled="isLocked"
+            @previous="goToPrevious"
+            @next="goToNext"
+            @finish="isFinishDialogOpen = true"
+            @retry="submitAttempt"
+          />
+        </ExamTaskCard>
+      </div>
     </div>
 
     <ConfirmDialog
@@ -152,15 +161,44 @@ const confirmFinish = async (): Promise<void> => {
 
 <style lang="scss" scoped>
 .exam-take {
-  &__skeletons {
-    @include skeleton-stack(1rem);
+  &__layout {
+    display: grid;
+    align-items: start;
+    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+
+    @media (min-width: $breakpoint-sidebar) {
+      gap: 1.5rem;
+      grid-template-columns: minmax(0, 1fr) $sidebar-width;
+    }
+  }
+
+  // The navigator comes first in the DOM: that is the order on phones and the keyboard order everywhere
+  &__nav {
+    @media (min-width: $breakpoint-sidebar) {
+      grid-column: 2;
+      grid-row: 1;
+    }
+  }
+
+  &__task {
+    @media (min-width: $breakpoint-sidebar) {
+      grid-column: 1;
+      grid-row: 1;
+    }
   }
 
   &__skeleton {
     @include skeleton-block($radius-xl);
 
     &--nav {
-      height: 9rem;
+      // The collapsed `ExamNav` row, so the task below it doesn't move when it loads
+      height: 3rem;
+      border-radius: $radius-lg;
+
+      @media (min-width: $breakpoint-sidebar) {
+        height: 29rem;
+      }
     }
 
     &--task {

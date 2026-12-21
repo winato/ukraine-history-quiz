@@ -162,6 +162,19 @@ test.describe('accessibility', () => {
       await expectNoAxeViolations(page)
     })
 
+    test('exam take page has no WCAG violations on a phone, with the task list collapsed and expanded', async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 740 })
+      await loginViaUi(page, await registerViaApi(page.request))
+      await gotoHydrated(page, `/exam/take?variant=${EXAM_VARIANT_2026}`)
+      const toggle = page.getByRole('button', { name: /^Відповіді:/ })
+      await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      await expectNoAxeViolations(page)
+
+      await toggle.click()
+      await expect(page.getByRole('button', { name: /^Завдання 30,/ })).toBeVisible()
+      await expectNoAxeViolations(page)
+    })
+
     test('exam finish dialog has no WCAG violations', async ({ page }) => {
       await loginViaUi(page, await registerViaApi(page.request))
       await gotoHydrated(page, `/exam/take?variant=${EXAM_VARIANT_2026}`)
