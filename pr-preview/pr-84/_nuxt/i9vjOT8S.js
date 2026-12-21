@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{t as e}from"./rVMDLz3b.js";var t=e=>typeof e==`string`&&e.startsWith(`/`)&&!/^\/[/\\]/.test(e),n=n=>t(n)?n:e.dashboard,r=(e,n)=>t(n)?`${e}?callbackUrl=${encodeURIComponent(n)}`:e;export{r as n,n as t};
