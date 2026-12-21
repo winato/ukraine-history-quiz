@@ -7,25 +7,15 @@ export const formatDate = (isoString: string): string =>
     minute: '2-digit',
   }).format(new Date(isoString))
 
-/** Color band of a score: `high` from 80%, `mid` from 50%, otherwise `low`. */
-export type ScoreLevel = 'high' | 'mid' | 'low'
-
-const HIGH_SCORE_MIN_PERCENTAGE = 80
-const MID_SCORE_MIN_PERCENTAGE = 50
-
-/** `85` → `high`, `50` → `mid`, `49` → `low`. */
-export const toScoreLevel = (percentage: number): ScoreLevel => {
-  if (percentage >= HIGH_SCORE_MIN_PERCENTAGE) return 'high'
-  if (percentage >= MID_SCORE_MIN_PERCENTAGE) return 'mid'
-  return 'low'
-}
-
 const MILLISECONDS_PER_SECOND = 1000
 const SECONDS_PER_MINUTE = 60
 
+/** The noun form for each plural category; whole numbers in Ukrainian only use `one`, `few` and `many`. */
+export type PluralForms = Readonly<Record<Intl.LDMLPluralRule, string>>
+
 const UKRAINIAN_PLURAL_RULES = new Intl.PluralRules('uk-UA')
 
-const MINUTE_FORMS: Record<Intl.LDMLPluralRule, string> = {
+const MINUTE_FORMS: PluralForms = {
   zero: 'хвилин',
   one: 'хвилина',
   two: 'хвилини',
@@ -34,7 +24,7 @@ const MINUTE_FORMS: Record<Intl.LDMLPluralRule, string> = {
   other: 'хвилини',
 }
 
-const SECOND_FORMS: Record<Intl.LDMLPluralRule, string> = {
+const SECOND_FORMS: PluralForms = {
   zero: 'секунд',
   one: 'секунда',
   two: 'секунди',
@@ -48,7 +38,8 @@ const splitMinutesAndSeconds = (totalSeconds: number): { readonly minutes: numbe
   seconds: totalSeconds % SECONDS_PER_MINUTE,
 })
 
-const pluralizeUnit = (count: number, forms: Record<Intl.LDMLPluralRule, string>): string =>
+/** `pluralize(21, MINUTE_FORMS)` → `21 хвилина`: the count with the matching Ukrainian form. */
+export const pluralize = (count: number, forms: PluralForms): string =>
   `${count} ${forms[UKRAINIAN_PLURAL_RULES.select(count)]}`
 
 /**
@@ -79,8 +70,8 @@ export const toIsoDuration = (totalSeconds: number): string => {
 export const formatSpokenDuration = (totalSeconds: number): string => {
   const { minutes, seconds } = splitMinutesAndSeconds(totalSeconds)
   const spokenParts = [
-    minutes > 0 ? pluralizeUnit(minutes, MINUTE_FORMS) : null,
-    seconds > 0 || minutes === 0 ? pluralizeUnit(seconds, SECOND_FORMS) : null,
+    minutes > 0 ? pluralize(minutes, MINUTE_FORMS) : null,
+    seconds > 0 || minutes === 0 ? pluralize(seconds, SECOND_FORMS) : null,
   ]
   return spokenParts.filter((spokenPart): spokenPart is string => spokenPart !== null).join(' ')
 }

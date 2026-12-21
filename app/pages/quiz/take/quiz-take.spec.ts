@@ -3,11 +3,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { ref } from 'vue'
 import type { QuestionResponse, SavedAnswer, TestAttemptSession } from '~/api/generated/model'
 import ActiveAttemptChoice from '~/components/ActiveAttemptChoice/ActiveAttemptChoice.vue'
+import AppHeader from '~/components/AppHeader/AppHeader.vue'
 import GuestRegisterPrompt from '~/components/GuestRegisterPrompt/GuestRegisterPrompt.vue'
 import QuizNav from '~/components/QuizNav/QuizNav.vue'
 import QuizQuestionCard from '~/components/QuizQuestionCard/QuizQuestionCard.vue'
-import QuizTimeUpNotice from '~/components/QuizTimeUpNotice/QuizTimeUpNotice.vue'
-import QuizTimer from '~/components/QuizTimer/QuizTimer.vue'
+import AttemptTimeUpNotice from '~/components/AttemptTimeUpNotice/AttemptTimeUpNotice.vue'
+import AttemptTimer from '~/components/AttemptTimer/AttemptTimer.vue'
 import QuizTrack from '~/components/QuizTrack/QuizTrack.vue'
 import QuizTakePage from './index.vue'
 import { buildApiError } from '~~/tests/unit/api-error'
@@ -110,10 +111,9 @@ enableAutoUnmount(afterEach)
 const mountPage = () =>
   mount(QuizTakePage, {
     global: {
-      components: { ActiveAttemptChoice, GuestRegisterPrompt, QuizNav, QuizQuestionCard, QuizTimeUpNotice, QuizTimer, QuizTrack },
+      components: { ActiveAttemptChoice, AppHeader, GuestRegisterPrompt, QuizNav, QuizQuestionCard, AttemptTimeUpNotice, AttemptTimer, QuizTrack },
       stubs: {
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
-        AppHeader: { template: '<header><slot name="left" /><slot name="right" /></header>' },
       },
     },
   })
@@ -234,7 +234,7 @@ describe('QuizTakePage', () => {
   it('does not create a guest session for a signed-in user and shows the back link', () => {
     const wrapper = mountPage()
     expect(mockCreateGuestSession).not.toHaveBeenCalled()
-    expect(wrapper.find('.quiz__back').attributes('href')).toBe('/quiz')
+    expect(wrapper.find('.app-header__back').attributes('href')).toBe('/quiz')
   })
 
   describe('as a guest', () => {
@@ -256,7 +256,7 @@ describe('QuizTakePage', () => {
     it('hides the back link', () => {
       setQuestions(QUESTIONS)
       const wrapper = mountPage()
-      expect(wrapper.find('.quiz__back').exists()).toBe(false)
+      expect(wrapper.find('.app-header__back').exists()).toBe(false)
     })
 
     it('still starts the attempt when the session call answers ALREADY_SIGNED_IN', async () => {
@@ -562,7 +562,7 @@ describe('QuizTakePage', () => {
   })
 
   describe('timer', () => {
-    const timerText = (wrapper: ReturnType<typeof mountPage>): string => wrapper.find('.quiz-timer__time').text()
+    const timerText = (wrapper: ReturnType<typeof mountPage>): string => wrapper.find('.attempt-timer__time').text()
 
     const answerFirstQuestion = async (wrapper: ReturnType<typeof mountPage>): Promise<void> => {
       await wrapper.findAll('.quiz-question-card__option')[1]?.trigger('click')
@@ -592,13 +592,13 @@ describe('QuizTakePage', () => {
     it('is not shown while the questions load', () => {
       setQuestions(undefined)
       const wrapper = mountPage()
-      expect(wrapper.find('.quiz-timer').exists()).toBe(false)
+      expect(wrapper.find('.attempt-timer').exists()).toBe(false)
     })
 
     it('starts at the server\'s remaining time once the attempt arrives', () => {
       const wrapper = mountPage()
       expect(timerText(wrapper)).toBe('10:00')
-      expect(wrapper.find('.quiz-timer').classes()).toContain('quiz-timer--normal')
+      expect(wrapper.find('.attempt-timer').classes()).toContain('attempt-timer--normal')
     })
 
     it('counts the server\'s remaining time from when the attempt arrives', async () => {
@@ -620,7 +620,7 @@ describe('QuizTakePage', () => {
       const wrapper = mountPage()
 
       expect(timerText(wrapper)).toBe('02:30')
-      expect(wrapper.find('.quiz-timer').classes()).toContain('quiz-timer--warning')
+      expect(wrapper.find('.attempt-timer').classes()).toContain('attempt-timer--warning')
     })
 
     it('counts down in mm:ss', async () => {
@@ -658,7 +658,7 @@ describe('QuizTakePage', () => {
       await runOutOfTime(wrapper)
 
       expect(timerText(wrapper)).toBe('00:00')
-      expect(wrapper.find('.quiz-time-up-notice__title').text()).toBe('Час вийшов')
+      expect(wrapper.find('.attempt-time-up-notice__title').text()).toBe('Час вийшов')
       expect(wrapper.findAll('.quiz-question-card__option').every((option) => option.attributes('disabled') !== undefined)).toBe(true)
       expect(wrapper.find('.quiz-nav__next').attributes('disabled')).toBeDefined()
       expect(wrapper.find('.quiz-track__segment').attributes('disabled')).toBeDefined()
@@ -702,10 +702,10 @@ describe('QuizTakePage', () => {
       await runOutOfTime(wrapper)
 
       expect(mockRouterPush).not.toHaveBeenCalled()
-      expect(wrapper.find('.quiz-time-up-notice__text').text()).toContain('Не вдалося відправити відповіді')
+      expect(wrapper.find('.attempt-time-up-notice__text').text()).toContain('Не вдалося відправити відповіді')
       expect(wrapper.findAll('.quiz-question-card__option')[1]?.classes()).toContain('quiz-question-card__option--selected')
 
-      await wrapper.find('.quiz-time-up-notice__retry').trigger('click')
+      await wrapper.find('.attempt-time-up-notice__retry').trigger('click')
       await flushPromises()
 
       expect(mockSubmitTest).toHaveBeenCalledTimes(2)

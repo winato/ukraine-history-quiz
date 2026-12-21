@@ -2,6 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { ExamAttemptSummary, ExamVariantSummary } from '~/api/generated/model'
+import AppHeader from '~/components/AppHeader/AppHeader.vue'
+import AttemptHistoryList from '~/components/AttemptHistoryList/AttemptHistoryList.vue'
 import ConfirmDialog from '~/components/ConfirmDialog/ConfirmDialog.vue'
 import ExamVariantCard from '~/components/ExamVariantCard/ExamVariantCard.vue'
 import ExamDashboardPage from './index.vue'
@@ -48,13 +50,12 @@ vi.stubGlobal('definePageMeta', vi.fn())
 const mountPage = () =>
   mount(ExamDashboardPage, {
     global: {
-      components: { ConfirmDialog, ExamVariantCard },
+      components: { AppHeader, AttemptHistoryList, ConfirmDialog, ExamVariantCard },
       stubs: {
         Teleport: true,
         HistoryLoadMore: true,
         AttemptFinishInfo: true,
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
-        AppHeader: { template: '<header><slot name="left" /><slot name="right" /></header>' },
       },
     },
   })
@@ -80,8 +81,12 @@ describe('/exam', () => {
     expect(wrapper.text()).toContain('Українським центром оцінювання якості освіти')
   })
 
+  it('links back to the mode cards on /dashboard', () => {
+    expect(mountPage().find('.app-header__back').attributes('href')).toBe('/dashboard')
+  })
+
   it('lists past attempts linking to their results', () => {
-    const attemptLink = mountPage().find('.exam-dashboard__attempt')
+    const attemptLink = mountPage().find('.attempt-history-list__link')
     expect(attemptLink.attributes('href')).toBe('/exam/results/exam-attempt-1')
     expect(attemptLink.text()).toContain('38 / 54')
   })
@@ -93,7 +98,7 @@ describe('/exam', () => {
 
   it('deletes an attempt after confirmation', async () => {
     const wrapper = mountPage()
-    await wrapper.get('.exam-dashboard__delete').trigger('click')
+    await wrapper.get('.attempt-history-list__delete').trigger('click')
     expect(wrapper.find('[role="alertdialog"]').text()).toContain('Результат 38 / 54')
 
     await wrapper.get('.confirm-dialog__btn--danger').trigger('click')
@@ -106,7 +111,7 @@ describe('/exam', () => {
   it('keeps the dialog open with an error when the delete fails', async () => {
     mockDeleteAttempt.mockRejectedValue(new Error('Network'))
     const wrapper = mountPage()
-    await wrapper.get('.exam-dashboard__delete').trigger('click')
+    await wrapper.get('.attempt-history-list__delete').trigger('click')
     await wrapper.get('.confirm-dialog__btn--danger').trigger('click')
     await flushPromises()
     expect(wrapper.find('[role="alert"]').text()).toContain('Не вдалося видалити результат')

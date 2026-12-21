@@ -1,6 +1,6 @@
 <template>
   <section class="active-attempt-choice" :aria-labelledby="titleId">
-    <h2 :id="titleId" class="active-attempt-choice__title">{{ title }}</h2>
+    <h2 :id="titleId" class="active-attempt-choice__title">{{ props.title }}</h2>
     <p class="active-attempt-choice__text">
       Продовжте його або завершіть: збережені відповіді буде зараховано, а питання без відповіді — ні.
     </p>
@@ -26,12 +26,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useId } from 'vue'
-import type { AttemptMode } from '~/api/generated/model'
+import { useId } from 'vue'
 
 interface ActiveAttemptChoiceProps {
-  readonly activeMode: AttemptMode
-  readonly title?: string
+  readonly title: string
   readonly isPending: boolean
 }
 
@@ -42,12 +40,6 @@ const emit = defineEmits<{
 }>()
 
 const titleId = useId()
-
-const title = computed(
-  (): string =>
-    props.title ??
-    (props.activeMode === 'mistakes' ? 'У вас є незавершена робота над помилками' : 'У вас є незавершений тест'),
-)
 </script>
 
 <style lang="scss" scoped>

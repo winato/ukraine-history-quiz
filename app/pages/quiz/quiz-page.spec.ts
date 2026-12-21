@@ -1,7 +1,9 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
+import AppHeader from '~/components/AppHeader/AppHeader.vue'
 import AttemptFinishInfo from '~/components/AttemptFinishInfo/AttemptFinishInfo.vue'
+import AttemptHistoryList from '~/components/AttemptHistoryList/AttemptHistoryList.vue'
 import ConfirmDialog from '~/components/ConfirmDialog/ConfirmDialog.vue'
 import AttemptModeBadge from '~/components/AttemptModeBadge/AttemptModeBadge.vue'
 import HistoryLoadMore from '~/components/HistoryLoadMore/HistoryLoadMore.vue'
@@ -47,12 +49,19 @@ const ATTEMPTS: Array<TestAttemptSummary> = [
 const mountPage = () =>
   mount(QuizPage, {
     global: {
-      components: { AttemptFinishInfo, AttemptModeBadge, ConfirmDialog, HistoryLoadMore, MistakesPracticeButton },
+      components: {
+        AppHeader,
+        AttemptFinishInfo,
+        AttemptHistoryList,
+        AttemptModeBadge,
+        ConfirmDialog,
+        HistoryLoadMore,
+        MistakesPracticeButton,
+      },
       stubs: {
         Teleport: true,
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
         AppLogo: true,
-        AppHeader: { template: '<header><slot name="left" /><slot name="right" /></header>' },
       },
     },
   })
@@ -74,7 +83,7 @@ describe('QuizPage', () => {
   })
 
   it('links back to the mode cards on /dashboard', () => {
-    const backLink = mountPage().find('.quiz-page__back')
+    const backLink = mountPage().find('.app-header__back')
     expect(backLink.attributes('href')).toBe('/dashboard')
   })
 
@@ -99,14 +108,14 @@ describe('QuizPage', () => {
   it('renders three skeletons while loading', () => {
     isLoading.value = true
     const wrapper = mountPage()
-    expect(wrapper.findAll('.quiz-page__skeleton')).toHaveLength(3)
-    expect(wrapper.find('.quiz-page__list').exists()).toBe(false)
+    expect(wrapper.findAll('.attempt-history-list__skeleton')).toHaveLength(3)
+    expect(wrapper.find('.attempt-history-list').exists()).toBe(false)
   })
 
   it('renders an error message when the request fails', () => {
     isError.value = true
     const wrapper = mountPage()
-    expect(wrapper.find('.quiz-page__error').text()).toContain('Не вдалося завантажити історію')
+    expect(wrapper.find('.attempt-history-list__error').text()).toContain('Не вдалося завантажити історію')
   })
 
   it('keeps the loaded attempts on screen when a later page fails', () => {
@@ -114,8 +123,8 @@ describe('QuizPage', () => {
     isError.value = true
     isFetchNextPageError.value = true
     const wrapper = mountPage()
-    expect(wrapper.find('.quiz-page__error').exists()).toBe(false)
-    expect(wrapper.findAll('.quiz-page__attempt')).toHaveLength(3)
+    expect(wrapper.find('.attempt-history-list__error').exists()).toBe(false)
+    expect(wrapper.findAll('.attempt-history-list__link')).toHaveLength(3)
     expect(wrapper.find('.history-load-more__retry').exists()).toBe(true)
   })
 
@@ -130,18 +139,18 @@ describe('QuizPage', () => {
   it('renders the empty state when history is empty', () => {
     testHistory.value = []
     const wrapper = mountPage()
-    expect(wrapper.find('.quiz-page__empty-title').text()).toBe('Ще немає тестів')
+    expect(wrapper.find('.attempt-history-list__empty-title').text()).toBe('Ще немає тестів')
   })
 
   it('renders the empty state when history is undefined', () => {
     const wrapper = mountPage()
-    expect(wrapper.find('.quiz-page__empty').exists()).toBe(true)
+    expect(wrapper.find('.attempt-history-list__empty').exists()).toBe(true)
   })
 
   it('renders one link per attempt pointing to its results page', () => {
     testHistory.value = ATTEMPTS
     const wrapper = mountPage()
-    const attemptLinks = wrapper.findAll('.quiz-page__attempt')
+    const attemptLinks = wrapper.findAll('.attempt-history-list__link')
     expect(attemptLinks).toHaveLength(3)
     expect(attemptLinks.map((attemptLink) => attemptLink.attributes('href'))).toEqual([
       '/quiz/results/attempt-high',
@@ -153,26 +162,26 @@ describe('QuizPage', () => {
   it('renders the score and percentage of an attempt', () => {
     testHistory.value = ATTEMPTS
     const wrapper = mountPage()
-    const firstAttempt = wrapper.find('.quiz-page__attempt')
-    expect(firstAttempt.find('.quiz-page__attempt-score').text()).toBe('17 / 20 правильно')
-    expect(firstAttempt.find('.quiz-page__badge').text()).toBe('85%')
+    const firstAttempt = wrapper.find('.attempt-history-list__link')
+    expect(firstAttempt.find('.attempt-history-list__title').text()).toBe('17 / 20 правильно')
+    expect(firstAttempt.find('.quiz-page__score').text()).toBe('85%')
   })
 
   it('renders a formatted completion date', () => {
     testHistory.value = ATTEMPTS
     const wrapper = mountPage()
-    expect(wrapper.find('.quiz-page__attempt-date').text()).toContain('2026')
+    expect(wrapper.find('.attempt-history-list__date').text()).toContain('2026')
   })
 
   it.each([
-    ['attempt-high', 'score--high'],
-    ['attempt-mid', 'score--mid'],
-    ['attempt-low', 'score--low'],
+    ['attempt-high', 'quiz-page__score--high'],
+    ['attempt-mid', 'quiz-page__score--mid'],
+    ['attempt-low', 'quiz-page__score--low'],
   ])('applies the right score class to %s', (attemptId: string, expectedClass: string) => {
     testHistory.value = ATTEMPTS
     const wrapper = mountPage()
     const attemptLink = wrapper.find(`[href="/quiz/results/${attemptId}"]`)
-    expect(attemptLink.find('.quiz-page__badge').classes()).toContain(expectedClass)
+    expect(attemptLink.find('.quiz-page__score').classes()).toContain(expectedClass)
   })
 
   describe('mistakes mode', () => {
@@ -209,7 +218,7 @@ describe('QuizPage', () => {
     ]
 
     const attemptMeta = (wrapper: ReturnType<typeof mountPage>, attemptId: string) =>
-      wrapper.find(`[href="/quiz/results/${attemptId}"] .quiz-page__attempt-meta`)
+      wrapper.find(`[href="/quiz/results/${attemptId}"] .attempt-history-list__meta`)
 
     beforeEach(() => {
       testHistory.value = FINISHED_ATTEMPTS
@@ -230,7 +239,7 @@ describe('QuizPage', () => {
     it('shows neither for a legacy attempt without a start date', () => {
       const meta = attemptMeta(mountPage(), 'attempt-legacy')
       expect(meta.find('.attempt-finish-info').exists()).toBe(false)
-      expect(meta.text()).toBe(meta.find('.quiz-page__attempt-date').text())
+      expect(meta.text()).toBe(meta.find('.attempt-history-list__date').text())
     })
   })
 
@@ -238,15 +247,15 @@ describe('QuizPage', () => {
     const openDialogForFirstAttempt = async () => {
       testHistory.value = ATTEMPTS
       const wrapper = mountPage()
-      await wrapper.find('.quiz-page__delete').trigger('click')
+      await wrapper.find('.attempt-history-list__delete').trigger('click')
       return wrapper
     }
 
     it('renders a delete button per attempt, outside the results link', () => {
       testHistory.value = ATTEMPTS
       const wrapper = mountPage()
-      expect(wrapper.findAll('.quiz-page__delete')).toHaveLength(3)
-      expect(wrapper.find('.quiz-page__attempt .quiz-page__delete').exists()).toBe(false)
+      expect(wrapper.findAll('.attempt-history-list__delete')).toHaveLength(3)
+      expect(wrapper.find('.attempt-history-list__link .attempt-history-list__delete').exists()).toBe(false)
     })
 
     it('does not show the confirmation dialog initially', () => {

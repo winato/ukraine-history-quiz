@@ -2,10 +2,7 @@
   <div class="exam-dashboard">
     <div class="exam-dashboard__bg" />
 
-    <AppHeader>
-      <template #left>
-        <NuxtLink to="/dashboard" class="exam-dashboard__back">← Режими</NuxtLink>
-      </template>
+    <AppHeader back-to="/dashboard" back-label="Режими">
       <template #right>
         <span class="exam-dashboard__header-label">Повний тест НМТ</span>
       </template>
@@ -30,43 +27,23 @@
 
       <h2 class="exam-dashboard__section-title">Ваші результати</h2>
 
-      <div v-if="isHistoryLoading" class="exam-dashboard__skeleton" />
-      <div v-else-if="hasHistoryLoadFailed" class="exam-dashboard__error">
-        Не вдалося завантажити історію. Спробуйте оновити сторінку.
-      </div>
-      <p v-else-if="!examHistory || examHistory.length === 0" class="exam-dashboard__empty">
-        Ви ще не проходили повний тест.
-      </p>
-      <div v-else class="exam-dashboard__list">
-        <div v-for="attempt in examHistory" :key="attempt.id" class="exam-dashboard__attempt-item">
-          <NuxtLink :to="`/exam/results/${attempt.id}`" class="exam-dashboard__attempt">
-            <span class="exam-dashboard__attempt-title">{{ attempt.variant.title }}</span>
-            <span class="exam-dashboard__attempt-meta">
-              {{ formatDate(attempt.completedAt) }}
-              <AttemptFinishInfo
-                :finish-reason="attempt.finishReason"
-                :started-at="attempt.startedAt"
-                :completed-at="attempt.completedAt"
-              />
-            </span>
-            <span class="exam-dashboard__attempt-score">{{ attempt.score }} / {{ attempt.maxScore }}</span>
-          </NuxtLink>
-          <button
-            type="button"
-            class="exam-dashboard__delete"
-            :aria-label="`Видалити результат від ${formatDate(attempt.completedAt)}`"
-            @click="openDeleteDialog(attempt)"
-          >
-            Видалити
-          </button>
-        </div>
-        <HistoryLoadMore
-          :has-next-page="hasNextPage"
-          :is-fetching-next-page="isFetchingNextPage"
-          :has-fetch-failed="isFetchNextPageError"
-          @load-more="loadNextHistoryPage"
-        />
-      </div>
+      <AttemptHistoryList
+        :attempts="examHistory"
+        :is-loading="isHistoryLoading"
+        :is-error="isHistoryError"
+        :has-next-page="hasNextPage"
+        :is-fetching-next-page="isFetchingNextPage"
+        :is-fetch-next-page-error="isFetchNextPageError"
+        :to-result-path="toResultPath"
+        empty-title="Ви ще не проходили повний тест."
+        @load-more="loadNextHistoryPage"
+        @delete-requested="openDialog"
+      >
+        <template #title="{ attempt }">{{ attempt.variant.title }}</template>
+        <template #score="{ attempt }">
+          <span class="exam-dashboard__score">{{ attempt.score }} / {{ attempt.maxScore }}</span>
+        </template>
+      </AttemptHistoryList>
 
       <p class="exam-dashboard__attribution">
         Завдання взято з демонстраційних варіантів НМТ з історії України, оприлюднених Українським центром
@@ -75,23 +52,22 @@
     </main>
 
     <ConfirmDialog
-      :is-open="attemptPendingDelete !== null"
+      :is-open="isDialogOpen"
       title="Видалити результат?"
-      :message="deleteDialogMessage"
+      :message="dialogMessage"
       confirm-label="Видалити назавжди"
       :is-pending="isDeleting"
       :error-message="deleteErrorMessage"
       @confirm="confirmDelete"
-      @cancel="attemptPendingDelete = null"
+      @cancel="closeDialog"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { useDeleteAttemptDialog } from '~/composables/useDeleteAttemptDialog'
 import { useDeleteExamAttempt, useExamHistory, useExamVariants } from '~/composables/useExam'
 import type { ExamAttemptSummary } from '~/api/generated/model'
-import { formatDate } from '~/utils/quiz'
 
 definePageMeta({ middleware: 'auth', title: 'Повний тест НМТ' })
 
@@ -107,34 +83,13 @@ const {
 } = useExamHistory()
 const { mutateAsync: deleteAttempt, isPending: isDeleting } = useDeleteExamAttempt()
 
-// A failed next page also sets `isError`; the loaded attempts stay on screen then
-const hasHistoryLoadFailed = computed((): boolean => isHistoryError.value && examHistory.value === undefined)
+const { isDialogOpen, dialogMessage, deleteErrorMessage, openDialog, closeDialog, confirmDelete } =
+  useDeleteAttemptDialog({
+    deleteAttempt,
+    describeAttempt: ({ score, maxScore }: ExamAttemptSummary): string => `${score} / ${maxScore}`,
+  })
 
-const attemptPendingDelete = ref<ExamAttemptSummary | null>(null)
-const deleteErrorMessage = ref<string | undefined>(undefined)
-
-const deleteDialogMessage = computed((): string => {
-  const attempt = attemptPendingDelete.value
-  if (!attempt) return ''
-  return `Результат ${attempt.score} / ${attempt.maxScore} від ${formatDate(attempt.completedAt)} буде видалено назавжди. Цю дію неможливо скасувати.`
-})
-
-const openDeleteDialog = (attempt: ExamAttemptSummary): void => {
-  deleteErrorMessage.value = undefined
-  attemptPendingDelete.value = attempt
-}
-
-const confirmDelete = async (): Promise<void> => {
-  const attempt = attemptPendingDelete.value
-  if (!attempt) return
-
-  try {
-    await deleteAttempt({ id: attempt.id })
-    attemptPendingDelete.value = null
-  } catch {
-    deleteErrorMessage.value = 'Не вдалося видалити результат. Спробуйте ще раз.'
-  }
-}
+const toResultPath = (attemptId: string): string => `/exam/results/${attemptId}`
 
 const loadNextHistoryPage = async (): Promise<void> => {
   // Failures surface through `isFetchNextPageError`, which shows the retry button
@@ -150,22 +105,8 @@ const loadNextHistoryPage = async (): Promise<void> => {
     @include page-glow;
   }
 
-  &__back {
-    font-size: 0.875rem;
-    font-weight: 500;
-    text-decoration: none;
-    color: $color-primary;
-    transition: opacity 0.15s;
-
-    &:hover {
-      opacity: 0.75;
-    }
-  }
-
   &__header-label {
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: $color-text-secondary;
+    @include header-label;
   }
 
   &__main {
@@ -199,10 +140,7 @@ const loadNextHistoryPage = async (): Promise<void> => {
   }
 
   &__skeleton {
-    height: 10rem;
-    border-radius: $radius-lg;
-
-    @include skeleton;
+    @include skeleton-block($height: 10rem);
   }
 
   &__error {
@@ -218,83 +156,11 @@ const loadNextHistoryPage = async (): Promise<void> => {
     color: $color-text-primary;
   }
 
-  &__empty {
-    margin: 0;
-    padding: 2rem;
-    font-size: 0.9rem;
-    text-align: center;
-    color: $color-text-secondary;
-    background: $color-surface;
-    border: 2px dashed $color-border;
-    border-radius: $radius-xl;
-  }
-
-  &__list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  &__attempt-item {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding-right: 1rem;
-    background: $color-surface;
-    border-radius: $radius-lg;
-    box-shadow: $shadow-sm;
-  }
-
-  &__attempt {
-    display: grid;
-    flex: 1;
-    grid-template-columns: 1fr auto;
-    gap: 0.25rem 1rem;
-    padding: 1.1rem 0.5rem 1.1rem 1.5rem;
-    text-decoration: none;
-  }
-
-  &__attempt-title {
-    font-size: 0.95rem;
-    font-weight: 500;
-    color: $color-text-primary;
-  }
-
-  &__attempt-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    grid-row: 2;
-    gap: 0.5rem;
-    font-size: 0.8rem;
-    font-weight: 300;
-    color: $color-text-muted;
-  }
-
-  &__attempt-score {
-    grid-row: 1 / span 2;
-    align-self: center;
+  &__score {
     font-size: 1rem;
     font-weight: 700;
+    white-space: nowrap;
     color: $color-text-primary;
-  }
-
-  &__delete {
-    padding: 0.4rem 0.75rem;
-    font-family: $font-primary;
-    font-size: 0.8rem;
-    font-weight: 500;
-    color: $color-error;
-    background: transparent;
-    border: 1.5px solid transparent;
-    border-radius: $radius-sm;
-    cursor: pointer;
-
-    &:hover,
-    &:focus-visible {
-      background: $color-error-bg;
-      border-color: $color-error-border;
-    }
   }
 
   &__attribution {

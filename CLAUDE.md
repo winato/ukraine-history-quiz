@@ -16,7 +16,7 @@ user's global rules, so it isn't repeated here. `app/api/generated/` is exempt f
 | API contract | Zod 4 → zod-openapi → `openapi/openapi.json` → orval |
 | Backend | Nitro routes in `server/api/`, MongoDB via Mongoose 8 |
 | Auth | `@sidebase/nuxt-auth` (authjs provider) + next-auth credentials, JWT sessions |
-| Styles | Scoped SCSS per component; tokens in `app/assets/scss/_variables.scss` and mixins (`page-shell`, `page-glow`, `button-primary`, `button-danger`, `alert-error`, `load-error`, `skeleton`) in `_mixins.scss`, both auto-injected. Use tokens, not hex literals |
+| Styles | Scoped SCSS per component; tokens in `app/assets/scss/_variables.scss` and mixins (`page-shell`, `page-glow`, `button-primary`, `button-danger`, `alert-error`, `load-error`, `skeleton`, `skeleton-block`, `skeleton-stack`, `header-label`, `header-status`) in `_mixins.scss`, both auto-injected. Use tokens, not hex literals |
 | Tests | Vitest 5 + Vue Test Utils + happy-dom, MSW 3; Playwright for e2e |
 
 Styles are plain SCSS (no Tailwind). Fonts: `@nuxt/fonts` self-hosts Ubuntu (weights in `nuxt.config.ts`), no Google CDN.
@@ -60,11 +60,16 @@ app/
                         `expiresAt - serverNow`, `isLocked`, auto-submit at 0:00, navigate to the result
   composables/useQuizStart.ts  /quiz/take start: guest session + start + mode conflict as one `startState`
                         (`loading | guestLimit | tooManyRequests | noMistakes | conflict | error | ready`)
+  composables/useExamStart.ts  exam counterpart of useQuizStart.ts: `loading | unknownVariant | conflict | error | ready`
+  composables/useDeleteAttemptDialog.ts  state of the delete dialog on both history pages (/quiz, /exam); the list
+                        itself is `components/AttemptHistoryList` (loading / error / empty / rows / paging)
   composables/useExam.ts  exam counterpart of useQuiz.ts: variants, start, autosave, history, detail, submit, delete
   composables/useExamProgress.ts  /exam/take client state: current task, answers, debounced per-task autosave
   utils/api-error.ts    `isApiError(error, code)` / `getApiErrorCode`: the client branches on `data.code`, never on
                         HTTP status (specs build errors with `buildApiError` from `tests/unit/api-error.ts`)
-  utils/exam.ts         pure exam helpers: answer state, sections, letters, Ukrainian points plural
+  utils/exam.ts         pure exam helpers: answer state, sections, letters, `formatPoints`
+  utils/format.ts       dates, durations, `pluralize(count, forms)` (Ukrainian plurals); shared by quiz and exam
+  utils/score.ts        `toScoreLevel`: color band of a percentage. Exam code never imports quiz-specific modules
   pages/                file routes: / (landing), /login, /register, /dashboard (mode cards, signed-in home,
                         guests too), /quiz (quiz intro + history),
                         /quiz/take, /quiz/results/[id], /exam (variants + history), /exam/take?variant=,
@@ -180,7 +185,7 @@ Exam keys: `['api','exams']` (variants, with `activeAttemptId`/`bestScore`), `['
 - Attempt lifecycle: `POST /api/tests/start` (one active attempt per user, partial unique index; resumes it) →
   `PUT /api/tests/{id}/answers` (autosave, atomic pipeline update) → `POST /api/tests/{id}/submit`.
   Duration = `runtimeConfig.quizDurationSeconds` (`NUXT_QUIZ_DURATION_SECONDS`, default 600),
-  `SUBMIT_GRACE_SECONDS = 5`. The client counts `expiresAt - serverNow` down from receipt (`QuizTimer` in the
+  `SUBMIT_GRACE_SECONDS = 5`. The client counts `expiresAt - serverNow` down from receipt (`AttemptTimer` in the
   header), so it reaches 0:00 just after the server deadline; at 0:00 `/quiz/take` locks and auto-submits the
   snapshot (`null` gaps), which lands in the grace period: graded from the body, recorded as `timeout`
   (a submit after `expiresAt` is always `timeout`). Manual submits still need every question answered. No cron: `finalizeExpiredAttempts(owner, now)` grades expired attempts from saved

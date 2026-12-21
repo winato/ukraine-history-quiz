@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { ref } from 'vue'
 import type { MistakesSummary, TestAttemptDetail } from '~/api/generated/model'
+import AppHeader from '~/components/AppHeader/AppHeader.vue'
 import AttemptModeBadge from '~/components/AttemptModeBadge/AttemptModeBadge.vue'
 import AttemptAnswerReview from '~/components/AttemptAnswerReview/AttemptAnswerReview.vue'
 import GuestRegisterPrompt from '~/components/GuestRegisterPrompt/GuestRegisterPrompt.vue'
@@ -65,10 +66,9 @@ const buildAttemptDetail = (overrides: Partial<TestAttemptDetail> = {}): TestAtt
 const mountPage = () =>
   mount(QuizResultsPage, {
     global: {
-      components: { AttemptAnswerReview, AttemptModeBadge, GuestRegisterPrompt },
+      components: { AppHeader, AttemptAnswerReview, AttemptModeBadge, GuestRegisterPrompt },
       stubs: {
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
-        AppHeader: { template: '<header><slot name="left" /><slot name="right" /></header>' },
       },
     },
   })
@@ -228,7 +228,7 @@ describe('QuizResultsPage', () => {
 
     it('hides the history links and the retry button', () => {
       const wrapper = mountPage()
-      expect(wrapper.find('.results__back').exists()).toBe(false)
+      expect(wrapper.find('.app-header__back').exists()).toBe(false)
       expect(wrapper.find('.results__btn-primary').exists()).toBe(false)
       expect(wrapper.find('.results__btn-secondary').exists()).toBe(false)
     })

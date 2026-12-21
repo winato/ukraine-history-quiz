@@ -1,3 +1,4 @@
+import { pluralize, type PluralForms } from '~/utils/format'
 import type { ExamAnswer, ExamTask, ExamTaskType } from '~/api/generated/model'
 
 /** Option letters as printed in НМТ papers (Ґ is never used). */
@@ -86,12 +87,14 @@ export const formatOptionNumbers = (optionIndexes: ReadonlyArray<number>): strin
         .map((optionIndex) => String(optionIndex + 1))
         .join(', ')
 
-/** `5 балів`, `1 бал`, `3 бали`: Ukrainian plural of «бал». */
-export const formatPoints = (points: number): string => {
-  const lastDigit = points % 10
-  const lastTwoDigits = points % 100
-  const isTeen = lastTwoDigits >= 11 && lastTwoDigits <= 14
-  if (lastDigit === 1 && !isTeen) return `${points} бал`
-  if (lastDigit >= 2 && lastDigit <= 4 && !isTeen) return `${points} бали`
-  return `${points} балів`
+const POINT_FORMS: PluralForms = {
+  zero: 'балів',
+  one: 'бал',
+  two: 'бали',
+  few: 'бали',
+  many: 'балів',
+  other: 'бала',
 }
+
+/** `5 балів`, `1 бал`, `3 бали`. */
+export const formatPoints = (points: number): string => pluralize(points, POINT_FORMS)

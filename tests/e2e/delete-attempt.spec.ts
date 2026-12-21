@@ -15,7 +15,7 @@ test('deletes an old result only after confirmation', async ({ page, request }) 
   const attemptId = await submitAttemptViaApi(page.request)
   await gotoHydrated(page, '/quiz')
 
-  const attemptRow = page.locator('.quiz-page__attempt-item')
+  const attemptRow = page.locator('.attempt-history-list__item')
   await expect(attemptRow).toHaveCount(1)
 
   await test.step('cancel keeps the result', async () => {

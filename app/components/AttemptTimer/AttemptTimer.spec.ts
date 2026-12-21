@@ -1,14 +1,14 @@
 import { mount } from '@vue/test-utils'
 import { describe, it, expect } from 'vitest'
-import QuizTimer from './QuizTimer.vue'
-import type { QuizTimerState } from './QuizTimer.types'
+import AttemptTimer from './AttemptTimer.vue'
+import type { AttemptTimerState } from './AttemptTimer.types'
 
-const mountTimer = (remainingSeconds: number) => mount(QuizTimer, { props: { remainingSeconds } })
+const mountTimer = (remainingSeconds: number) => mount(AttemptTimer, { props: { remainingSeconds } })
 
 const announcementText = (wrapper: ReturnType<typeof mountTimer>): string =>
-  wrapper.find('.quiz-timer__announcement').text()
+  wrapper.find('.attempt-timer__announcement').text()
 
-describe('QuizTimer', () => {
+describe('AttemptTimer', () => {
   it.each([
     [600, '10:00'],
     [599, '09:59'],
@@ -16,10 +16,10 @@ describe('QuizTimer', () => {
     [9, '00:09'],
     [0, '00:00'],
   ])('formats %i seconds as %s', (remainingSeconds, expectedTime) => {
-    expect(mountTimer(remainingSeconds).find('.quiz-timer__time').text()).toBe(expectedTime)
+    expect(mountTimer(remainingSeconds).find('.attempt-timer__time').text()).toBe(expectedTime)
   })
 
-  it.each<[number, QuizTimerState]>([
+  it.each<[number, AttemptTimerState]>([
     [600, 'normal'],
     [180, 'normal'],
     [179, 'warning'],
@@ -31,19 +31,19 @@ describe('QuizTimer', () => {
   ])('at %i seconds has the %s modifier only', (remainingSeconds, expectedState) => {
     const stateModifiers = mountTimer(remainingSeconds)
       .classes()
-      .filter((className) => className.startsWith('quiz-timer--'))
-    expect(stateModifiers).toEqual([`quiz-timer--${expectedState}`])
+      .filter((className) => className.startsWith('attempt-timer--'))
+    expect(stateModifiers).toEqual([`attempt-timer--${expectedState}`])
   })
 
   it('exposes the time as a labelled timer', () => {
-    const timeElement = mountTimer(600).find('.quiz-timer__time')
+    const timeElement = mountTimer(600).find('.attempt-timer__time')
     expect(timeElement.attributes('role')).toBe('timer')
     expect(timeElement.attributes('aria-label')).toBe('Залишилось часу')
   })
 
   it('has a polite live region that is silent on load', () => {
     const wrapper = mountTimer(120)
-    expect(wrapper.find('.quiz-timer__announcement').attributes('aria-live')).toBe('polite')
+    expect(wrapper.find('.attempt-timer__announcement').attributes('aria-live')).toBe('polite')
     expect(announcementText(wrapper)).toBe('')
   })
 
