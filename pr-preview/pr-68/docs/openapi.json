@@ -1,0 +1,2888 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Ukraine History Quiz API",
+    "version": "1.0.0"
+  },
+  "tags": [
+    {
+      "name": "tests",
+      "description": "Test attempts of the current user or guest"
+    },
+    {
+      "name": "auth",
+      "description": "Registration"
+    },
+    {
+      "name": "guest",
+      "description": "Guest mode: one quiz without registration"
+    },
+    {
+      "name": "exams",
+      "description": "Full НМТ exam: a 60-minute attempt on one demo variant, users only"
+    }
+  ],
+  "paths": {
+    "/api/tests": {
+      "get": {
+        "operationId": "listTestAttempts",
+        "tags": [
+          "tests"
+        ],
+        "summary": "List completed test attempts of the current user, newest first, 10 per page",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "`nextCursor` of the previous page; omit for the first page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of test attempt summaries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestAttemptPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No user session (a guest cookie is not enough)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tests/start": {
+      "post": {
+        "operationId": "startTestAttempt",
+        "tags": [
+          "tests"
+        ],
+        "summary": "Start a test attempt with 10 questions, or resume the active one",
+        "description": "A user or guest has at most one active attempt. It is resumed when `mode` is omitted or matches; an active attempt in another mode answers 409 unless `finishActiveAttempt` is set, which grades it from its saved answers first. `random` issues 10 random questions; `mistakes` issues up to 10 of the questions whose latest answer was incorrect. The time limit is the full duration for 10 questions and proportionally less for fewer. The deadline is set once, at creation, and is never extended. A guest (cookie from `POST /api/guest/session`) gets one attempt: once it is completed, further starts answer 403.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartTestAttemptPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The active attempt, resumed with its saved answers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestAttemptSession"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "A new attempt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestAttemptSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neither a user session nor a guest cookie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Guest already completed an attempt: `message` asks to register",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An active attempt in another mode; resend with `finishActiveAttempt` to replace it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "`mode: mistakes` but there are no mistakes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No questions available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tests/mistakes/summary": {
+      "get": {
+        "operationId": "getMistakesSummary",
+        "tags": [
+          "tests"
+        ],
+        "summary": "Count the questions whose latest answer in a completed attempt was incorrect",
+        "responses": {
+          "200": {
+            "description": "Number of current mistakes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MistakesSummary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No user session (a guest cookie is not enough)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tests/{id}": {
+      "get": {
+        "operationId": "getTestAttempt",
+        "tags": [
+          "tests"
+        ],
+        "summary": "Get a completed test attempt with per-question review",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$",
+              "description": "MongoDB ObjectId",
+              "example": "665f1c2b9a1e4b0012a3b4c5"
+            },
+            "description": "Test attempt ID",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Test attempt details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestAttemptDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid attempt ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neither a user session nor a guest cookie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Attempt not found or owned by another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Attempt still in progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteTestAttempt",
+        "tags": [
+          "tests"
+        ],
+        "summary": "Permanently delete a test attempt of the current user, or abandon the active one",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$",
+              "description": "MongoDB ObjectId",
+              "example": "665f1c2b9a1e4b0012a3b4c5"
+            },
+            "description": "Test attempt ID",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "Invalid attempt ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No user session (a guest cookie is not enough)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Attempt not found or owned by another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tests/{id}/answers": {
+      "put": {
+        "operationId": "saveTestAnswer",
+        "tags": [
+          "tests"
+        ],
+        "summary": "Save or clear (`null`) the answer to one question of the active attempt",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$",
+              "description": "MongoDB ObjectId",
+              "example": "665f1c2b9a1e4b0012a3b4c5"
+            },
+            "description": "Test attempt ID",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttemptAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "400": {
+            "description": "Invalid body, foreign question or option index out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neither a user session nor a guest cookie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Attempt not found or owned by another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Attempt expired or already completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tests/{id}/submit": {
+      "post": {
+        "operationId": "submitTest",
+        "tags": [
+          "tests"
+        ],
+        "summary": "Submit the final answers and grade the attempt",
+        "description": "In time: grades the body. After the deadline plus a 5 s grace: ignores the body and grades the saved answers (`finishReason: timeout`). An already completed attempt returns its existing result.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$",
+              "description": "MongoDB ObjectId",
+              "example": "665f1c2b9a1e4b0012a3b4c5"
+            },
+            "description": "Test attempt ID",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitTestPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Graded attempt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitTestResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, or answers do not cover exactly the issued questions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Neither a user session nor a guest cookie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Attempt not found or owned by another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exams": {
+      "get": {
+        "operationId": "listExamVariants",
+        "tags": [
+          "exams"
+        ],
+        "summary": "List the exam variants, newest first, with the user's active attempt and best score on each",
+        "responses": {
+          "200": {
+            "description": "Exam variants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamVariantList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No user session (a guest cookie is not enough)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exams/{slug}/start": {
+      "post": {
+        "operationId": "startExamAttempt",
+        "tags": [
+          "exams"
+        ],
+        "summary": "Start an exam attempt on a variant, or resume the active one",
+        "description": "A user has at most one active exam attempt (independent of the quiz). An active attempt on the same variant is resumed; one on another variant answers 409 unless `finishActiveAttempt` is set, which grades it from its saved answers first. The deadline is set once, at creation, and is never extended.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z\\d-]+$",
+              "description": "Exam variant slug",
+              "example": "nmt-2026-demo"
+            },
+            "description": "Exam variant slug",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartExamAttemptPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The active attempt, resumed with its saved answers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamAttemptSession"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "A new attempt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamAttemptSession"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid slug or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No user session (a guest cookie is not enough)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown exam variant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An active attempt on another variant; resend with `finishActiveAttempt` to replace it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exam-attempts": {
+      "get": {
+        "operationId": "listExamAttempts",
+        "tags": [
+          "exams"
+        ],
+        "summary": "List completed exam attempts of the current user, newest first, 10 per page",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "`nextCursor` of the previous page; omit for the first page"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of exam attempt summaries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamAttemptPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No user session (a guest cookie is not enough)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exam-attempts/{id}": {
+      "get": {
+        "operationId": "getExamAttempt",
+        "tags": [
+          "exams"
+        ],
+        "summary": "Get a completed exam attempt with section totals and a per-task review",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$",
+              "description": "MongoDB ObjectId",
+              "example": "665f1c2b9a1e4b0012a3b4c5"
+            },
+            "description": "Exam attempt ID",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Exam attempt details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamAttemptDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid attempt ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No user session (a guest cookie is not enough)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Exam attempt not found or owned by another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Attempt still in progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteExamAttempt",
+        "tags": [
+          "exams"
+        ],
+        "summary": "Permanently delete an exam attempt of the current user, or abandon the active one",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$",
+              "description": "MongoDB ObjectId",
+              "example": "665f1c2b9a1e4b0012a3b4c5"
+            },
+            "description": "Exam attempt ID",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "400": {
+            "description": "Invalid attempt ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No user session (a guest cookie is not enough)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Exam attempt not found or owned by another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exam-attempts/{id}/answers": {
+      "put": {
+        "operationId": "saveExamAnswer",
+        "tags": [
+          "exams"
+        ],
+        "summary": "Save the answer to one task of the active exam attempt (`null` slots clear it)",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$",
+              "description": "MongoDB ObjectId",
+              "example": "665f1c2b9a1e4b0012a3b4c5"
+            },
+            "description": "Exam attempt ID",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExamAnswer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "400": {
+            "description": "Invalid body, unknown task, answer type not matching the task, or index out of range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No user session (a guest cookie is not enough)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Exam attempt not found or owned by another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Attempt expired or already completed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/exam-attempts/{id}/submit": {
+      "post": {
+        "operationId": "submitExamAttempt",
+        "tags": [
+          "exams"
+        ],
+        "summary": "Submit the final answers and grade the exam attempt",
+        "description": "Blanks are allowed: a task without an answer scores 0. In time: grades the body. After the deadline plus a 5 s grace: ignores the body and grades the saved answers (`finishReason: timeout`). An already completed attempt returns its existing result.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f\\d]{24}$",
+              "description": "MongoDB ObjectId",
+              "example": "665f1c2b9a1e4b0012a3b4c5"
+            },
+            "description": "Exam attempt ID",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitExamAttemptPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Graded attempt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamAttemptSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body, duplicate or unknown task, or answer type not matching the task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No user session (a guest cookie is not enough)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Exam attempt not found or owned by another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guest/session": {
+      "post": {
+        "operationId": "createGuestSession",
+        "tags": [
+          "guest"
+        ],
+        "summary": "Get a guest identity (httpOnly cookie) to take one quiz without registration",
+        "description": "Reuses a valid guest cookie; otherwise sets a new one (7 days), at most 10 new guest sessions per IP per hour. Registering or signing in moves the guest attempts to the account and clears the cookie.",
+        "responses": {
+          "200": {
+            "description": "Guest cookie is set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuestSession"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many guest sessions from this IP",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "operationId": "registerUser",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Create an account with email and password",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Created user; attempts of a guest cookie are moved to it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisteredUser"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid email or password",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email already registered",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "StartTestAttemptPayload": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "description": "Defaults to `random`. Omitted, the active attempt is resumed whatever its mode; given, an active attempt in another mode is a 409",
+            "$ref": "#/components/schemas/AttemptMode"
+          },
+          "finishActiveAttempt": {
+            "description": "Grade an active attempt in another mode from its saved answers, then start",
+            "type": "boolean"
+          }
+        }
+      },
+      "AttemptMode": {
+        "type": "string",
+        "enum": [
+          "random",
+          "mistakes"
+        ],
+        "description": "`mistakes`: only questions whose latest answer was incorrect"
+      },
+      "AttemptAnswer": {
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$",
+            "description": "MongoDB ObjectId",
+            "example": "665f1c2b9a1e4b0012a3b4c5"
+          },
+          "selectedOptionIndex": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "questionId",
+          "selectedOptionIndex"
+        ]
+      },
+      "SubmitTestPayload": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttemptAnswer"
+            }
+          }
+        },
+        "required": [
+          "answers"
+        ]
+      },
+      "StartExamAttemptPayload": {
+        "type": "object",
+        "properties": {
+          "finishActiveAttempt": {
+            "description": "Grade an active attempt on another variant from its saved answers, then start",
+            "type": "boolean"
+          }
+        }
+      },
+      "ExamAnswer": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SingleExamAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/MatchingExamAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/OrderingExamAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/MultipleExamAnswer"
+          }
+        ],
+        "type": "object",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "single": "#/components/schemas/SingleExamAnswer",
+            "matching": "#/components/schemas/MatchingExamAnswer",
+            "ordering": "#/components/schemas/OrderingExamAnswer",
+            "multiple": "#/components/schemas/MultipleExamAnswer"
+          }
+        }
+      },
+      "SingleExamAnswer": {
+        "type": "object",
+        "properties": {
+          "taskNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "type": {
+            "type": "string",
+            "const": "single"
+          },
+          "optionIndex": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "taskNumber",
+          "type",
+          "optionIndex"
+        ]
+      },
+      "MatchingExamAnswer": {
+        "type": "object",
+        "properties": {
+          "taskNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "type": {
+            "type": "string",
+            "const": "matching"
+          },
+          "optionIndexes": {
+            "minItems": 4,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Item → option index; repeats are allowed, each pair is graded on its own"
+          }
+        },
+        "required": [
+          "taskNumber",
+          "type",
+          "optionIndexes"
+        ]
+      },
+      "OrderingExamAnswer": {
+        "type": "object",
+        "properties": {
+          "taskNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "type": {
+            "type": "string",
+            "const": "ordering"
+          },
+          "eventIndexes": {
+            "minItems": 4,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Position → event index"
+          }
+        },
+        "required": [
+          "taskNumber",
+          "type",
+          "eventIndexes"
+        ]
+      },
+      "MultipleExamAnswer": {
+        "type": "object",
+        "properties": {
+          "taskNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "type": {
+            "type": "string",
+            "const": "multiple"
+          },
+          "markedOptionIndexes": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "description": "Marked options, at most three, unique"
+          }
+        },
+        "required": [
+          "taskNumber",
+          "type",
+          "markedOptionIndexes"
+        ]
+      },
+      "SubmitExamAttemptPayload": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamAnswer"
+            },
+            "description": "Any subset of the tasks, one answer per task; a task without an answer scores 0"
+          }
+        },
+        "required": [
+          "answers"
+        ]
+      },
+      "RegisterPayload": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "TestAttemptPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TestAttemptSummary"
+            }
+          },
+          "nextCursor": {
+            "description": "`null` on the last page",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "TestAttemptSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$",
+            "description": "MongoDB ObjectId",
+            "example": "665f1c2b9a1e4b0012a3b4c5"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "totalQuestions": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "percentage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "finishReason": {
+            "$ref": "#/components/schemas/FinishReason"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AttemptMode"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "score",
+          "totalQuestions",
+          "percentage",
+          "finishReason",
+          "mode",
+          "completedAt"
+        ],
+        "additionalProperties": false
+      },
+      "FinishReason": {
+        "type": "string",
+        "enum": [
+          "submitted",
+          "timeout"
+        ],
+        "description": "`timeout`: graded from saved answers after the deadline"
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "statusCode": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "statusMessage": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "$ref": "#/components/schemas/ApiErrorCode"
+              },
+              "issues": {
+                "description": "Every validation issue (flattened Zod error), for `VALIDATION_FAILED`"
+              }
+            },
+            "required": [
+              "code"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "statusCode",
+          "message",
+          "data"
+        ],
+        "additionalProperties": false
+      },
+      "ApiErrorCode": {
+        "type": "string",
+        "enum": [
+          "UNAUTHORIZED",
+          "VALIDATION_FAILED",
+          "INVALID_CURSOR",
+          "INVALID_SUBMISSION",
+          "NOT_FOUND",
+          "ATTEMPT_NOT_FOUND",
+          "EXAM_VARIANT_NOT_FOUND",
+          "ATTEMPT_IN_PROGRESS",
+          "ATTEMPT_EXPIRED",
+          "ATTEMPT_COMPLETED",
+          "ACTIVE_ATTEMPT_CONFLICT",
+          "ALREADY_SIGNED_IN",
+          "EMAIL_TAKEN",
+          "GUEST_LIMIT_REACHED",
+          "NO_MISTAKES",
+          "TOO_MANY_REQUESTS",
+          "DATA_MISSING",
+          "NO_QUESTIONS",
+          "DATABASE_UNAVAILABLE"
+        ]
+      },
+      "TestAttemptSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$",
+            "description": "MongoDB ObjectId",
+            "example": "665f1c2b9a1e4b0012a3b4c5"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuestionResponse"
+            }
+          },
+          "savedAnswers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedAnswer"
+            }
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AttemptMode"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          },
+          "serverNow": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "questions",
+          "savedAnswers",
+          "mode",
+          "startedAt",
+          "expiresAt",
+          "serverNow"
+        ],
+        "additionalProperties": false
+      },
+      "QuestionResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$",
+            "description": "MongoDB ObjectId",
+            "example": "665f1c2b9a1e4b0012a3b4c5"
+          },
+          "text": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "category": {
+            "type": "string"
+          },
+          "difficulty": {
+            "$ref": "#/components/schemas/QuestionDifficulty"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "options",
+          "category",
+          "difficulty"
+        ],
+        "additionalProperties": false
+      },
+      "QuestionDifficulty": {
+        "type": "string",
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ]
+      },
+      "SavedAnswer": {
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$",
+            "description": "MongoDB ObjectId",
+            "example": "665f1c2b9a1e4b0012a3b4c5"
+          },
+          "selectedOptionIndex": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "questionId",
+          "selectedOptionIndex"
+        ],
+        "additionalProperties": false
+      },
+      "MistakesSummary": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Questions whose latest answer was incorrect"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "additionalProperties": false
+      },
+      "TestAttemptDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$",
+            "description": "MongoDB ObjectId",
+            "example": "665f1c2b9a1e4b0012a3b4c5"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "totalQuestions": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "percentage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "finishReason": {
+            "$ref": "#/components/schemas/FinishReason"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AttemptMode"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AnswerDetail"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "score",
+          "totalQuestions",
+          "percentage",
+          "finishReason",
+          "mode",
+          "completedAt",
+          "answers"
+        ],
+        "additionalProperties": false
+      },
+      "AnswerDetail": {
+        "type": "object",
+        "properties": {
+          "questionText": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "selectedOptionIndex": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "correctOptionIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "isCorrect": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "questionText",
+          "options",
+          "selectedOptionIndex",
+          "correctOptionIndex",
+          "isCorrect"
+        ],
+        "additionalProperties": false
+      },
+      "SubmitTestResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$",
+            "description": "MongoDB ObjectId",
+            "example": "665f1c2b9a1e4b0012a3b4c5"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "totalQuestions": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "percentage": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "finishReason": {
+            "$ref": "#/components/schemas/FinishReason"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/AttemptMode"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "score",
+          "totalQuestions",
+          "percentage",
+          "finishReason",
+          "mode"
+        ],
+        "additionalProperties": false
+      },
+      "ExamVariantList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/ExamVariantSummary"
+        }
+      },
+      "ExamVariantSummary": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z\\d-]+$",
+            "description": "Exam variant slug",
+            "example": "nmt-2026-demo"
+          },
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 2100
+          },
+          "taskCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "maxPoints": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "durationSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "activeAttemptId": {
+            "description": "The user's unfinished attempt on this variant",
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$",
+            "example": "665f1c2b9a1e4b0012a3b4c5"
+          },
+          "bestScore": {
+            "description": "Best score of the user's completed attempts",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "year",
+          "taskCount",
+          "maxPoints",
+          "durationSeconds"
+        ],
+        "additionalProperties": false
+      },
+      "ExamAttemptSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$",
+            "description": "MongoDB ObjectId",
+            "example": "665f1c2b9a1e4b0012a3b4c5"
+          },
+          "variant": {
+            "$ref": "#/components/schemas/ExamVariantRef"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamTask"
+            }
+          },
+          "savedAnswers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SavedExamAnswer"
+            }
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          },
+          "serverNow": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "variant",
+          "tasks",
+          "savedAnswers",
+          "startedAt",
+          "expiresAt",
+          "serverNow"
+        ],
+        "additionalProperties": false
+      },
+      "ExamVariantRef": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z\\d-]+$",
+            "description": "Exam variant slug",
+            "example": "nmt-2026-demo"
+          },
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 2100
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "year"
+        ],
+        "additionalProperties": false
+      },
+      "ExamTask": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SingleExamTask"
+          },
+          {
+            "$ref": "#/components/schemas/MatchingExamTask"
+          },
+          {
+            "$ref": "#/components/schemas/OrderingExamTask"
+          },
+          {
+            "$ref": "#/components/schemas/MultipleExamTask"
+          }
+        ],
+        "type": "object",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "single": "#/components/schemas/SingleExamTask",
+            "matching": "#/components/schemas/MatchingExamTask",
+            "ordering": "#/components/schemas/OrderingExamTask",
+            "multiple": "#/components/schemas/MultipleExamTask"
+          }
+        }
+      },
+      "SingleExamTask": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "stem": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamStemBlock"
+            }
+          },
+          "maxPoints": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "type": "string",
+            "const": "single"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamChoice"
+            }
+          }
+        },
+        "required": [
+          "number",
+          "stem",
+          "maxPoints",
+          "type",
+          "options"
+        ],
+        "additionalProperties": false,
+        "description": "Four options А–Г, one correct"
+      },
+      "ExamStemBlock": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ExamTextBlock"
+          },
+          {
+            "$ref": "#/components/schemas/ExamQuoteBlock"
+          },
+          {
+            "$ref": "#/components/schemas/ExamImageBlock"
+          }
+        ],
+        "type": "object",
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "text": "#/components/schemas/ExamTextBlock",
+            "quote": "#/components/schemas/ExamQuoteBlock",
+            "image": "#/components/schemas/ExamImageBlock"
+          }
+        }
+      },
+      "ExamTextBlock": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "text"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "ExamQuoteBlock": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "quote"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "additionalProperties": false,
+        "description": "A quoted historical source, shown as a blockquote"
+      },
+      "ExamImageBlock": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "image"
+          },
+          "image": {
+            "$ref": "#/components/schemas/ExamImage"
+          }
+        },
+        "required": [
+          "kind",
+          "image"
+        ],
+        "additionalProperties": false
+      },
+      "ExamImage": {
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "string",
+            "description": "Relative to the app base URL, e.g. `exams/nmt-2026-demo/task-01.webp`"
+          },
+          "alt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "src",
+          "alt"
+        ],
+        "additionalProperties": false
+      },
+      "ExamChoice": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "image": {
+            "$ref": "#/components/schemas/ExamImage"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Text, an image, or an image with its caption"
+      },
+      "MatchingExamTask": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "stem": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamStemBlock"
+            }
+          },
+          "maxPoints": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "type": "string",
+            "const": "matching"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Items 1–4"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Options А–Д"
+          }
+        },
+        "required": [
+          "number",
+          "stem",
+          "maxPoints",
+          "type",
+          "items",
+          "options"
+        ],
+        "additionalProperties": false,
+        "description": "Each item 1–4 matched with one of the options А–Д"
+      },
+      "OrderingExamTask": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "stem": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamStemBlock"
+            }
+          },
+          "maxPoints": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "type": "string",
+            "const": "ordering"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamChoice"
+            },
+            "description": "Events А–Г"
+          }
+        },
+        "required": [
+          "number",
+          "stem",
+          "maxPoints",
+          "type",
+          "events"
+        ],
+        "additionalProperties": false,
+        "description": "Events А–Г put in chronological order"
+      },
+      "MultipleExamTask": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "stem": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamStemBlock"
+            }
+          },
+          "maxPoints": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "type": "string",
+            "const": "multiple"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "number",
+          "stem",
+          "maxPoints",
+          "type",
+          "options"
+        ],
+        "additionalProperties": false,
+        "description": "Seven options 1–7, exactly three correct"
+      },
+      "SavedExamAnswer": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SavedSingleExamAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/SavedMatchingExamAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/SavedOrderingExamAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/SavedMultipleExamAnswer"
+          }
+        ],
+        "type": "object",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "single": "#/components/schemas/SavedSingleExamAnswer",
+            "matching": "#/components/schemas/SavedMatchingExamAnswer",
+            "ordering": "#/components/schemas/SavedOrderingExamAnswer",
+            "multiple": "#/components/schemas/SavedMultipleExamAnswer"
+          }
+        }
+      },
+      "SavedSingleExamAnswer": {
+        "type": "object",
+        "properties": {
+          "taskNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "type": {
+            "type": "string",
+            "const": "single"
+          },
+          "optionIndex": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "taskNumber",
+          "type",
+          "optionIndex"
+        ],
+        "additionalProperties": false
+      },
+      "SavedMatchingExamAnswer": {
+        "type": "object",
+        "properties": {
+          "taskNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "type": {
+            "type": "string",
+            "const": "matching"
+          },
+          "optionIndexes": {
+            "minItems": 4,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Item → option index; repeats are allowed, each pair is graded on its own"
+          }
+        },
+        "required": [
+          "taskNumber",
+          "type",
+          "optionIndexes"
+        ],
+        "additionalProperties": false
+      },
+      "SavedOrderingExamAnswer": {
+        "type": "object",
+        "properties": {
+          "taskNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "type": {
+            "type": "string",
+            "const": "ordering"
+          },
+          "eventIndexes": {
+            "minItems": 4,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Position → event index"
+          }
+        },
+        "required": [
+          "taskNumber",
+          "type",
+          "eventIndexes"
+        ],
+        "additionalProperties": false
+      },
+      "SavedMultipleExamAnswer": {
+        "type": "object",
+        "properties": {
+          "taskNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "type": {
+            "type": "string",
+            "const": "multiple"
+          },
+          "markedOptionIndexes": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 6
+            },
+            "description": "Marked options, at most three, unique"
+          }
+        },
+        "required": [
+          "taskNumber",
+          "type",
+          "markedOptionIndexes"
+        ],
+        "additionalProperties": false
+      },
+      "ExamAttemptPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamAttemptSummary"
+            }
+          },
+          "nextCursor": {
+            "description": "`null` on the last page",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "ExamAttemptSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$",
+            "description": "MongoDB ObjectId",
+            "example": "665f1c2b9a1e4b0012a3b4c5"
+          },
+          "variant": {
+            "$ref": "#/components/schemas/ExamVariantRef"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "maxScore": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "finishReason": {
+            "$ref": "#/components/schemas/FinishReason"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "variant",
+          "score",
+          "maxScore",
+          "finishReason",
+          "startedAt",
+          "completedAt"
+        ],
+        "additionalProperties": false
+      },
+      "ExamAttemptDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$",
+            "description": "MongoDB ObjectId",
+            "example": "665f1c2b9a1e4b0012a3b4c5"
+          },
+          "variant": {
+            "$ref": "#/components/schemas/ExamVariantRef"
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "maxScore": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "finishReason": {
+            "$ref": "#/components/schemas/FinishReason"
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamSectionScore"
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamTaskReview"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "variant",
+          "score",
+          "maxScore",
+          "finishReason",
+          "startedAt",
+          "completedAt",
+          "sections",
+          "tasks"
+        ],
+        "additionalProperties": false
+      },
+      "ExamSectionScore": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/ExamTaskType"
+          },
+          "firstTaskNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "lastTaskNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "score": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "maxScore": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "type",
+          "firstTaskNumber",
+          "lastTaskNumber",
+          "score",
+          "maxScore"
+        ],
+        "additionalProperties": false,
+        "description": "Totals of one run of same-type tasks, e.g. 1–20"
+      },
+      "ExamTaskType": {
+        "type": "string",
+        "enum": [
+          "single",
+          "matching",
+          "ordering",
+          "multiple"
+        ],
+        "description": "`single` 1–20, `matching` 21–24, `ordering` 25–27, `multiple` 28–30"
+      },
+      "ExamTaskReview": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SingleExamTaskReview"
+          },
+          {
+            "$ref": "#/components/schemas/MatchingExamTaskReview"
+          },
+          {
+            "$ref": "#/components/schemas/OrderingExamTaskReview"
+          },
+          {
+            "$ref": "#/components/schemas/MultipleExamTaskReview"
+          }
+        ],
+        "type": "object",
+        "discriminator": {
+          "propertyName": "type",
+          "mapping": {
+            "single": "#/components/schemas/SingleExamTaskReview",
+            "matching": "#/components/schemas/MatchingExamTaskReview",
+            "ordering": "#/components/schemas/OrderingExamTaskReview",
+            "multiple": "#/components/schemas/MultipleExamTaskReview"
+          }
+        }
+      },
+      "SingleExamTaskReview": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "stem": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamStemBlock"
+            }
+          },
+          "maxPoints": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "type": "string",
+            "const": "single"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamChoice"
+            }
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "selectedOptionIndex": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "correctOptionIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "number",
+          "stem",
+          "maxPoints",
+          "type",
+          "options",
+          "points",
+          "selectedOptionIndex",
+          "correctOptionIndex"
+        ],
+        "additionalProperties": false
+      },
+      "MatchingExamTaskReview": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "stem": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamStemBlock"
+            }
+          },
+          "maxPoints": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "type": "string",
+            "const": "matching"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Items 1–4"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Options А–Д"
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "selectedOptionIndexes": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "correctOptionIndexes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "required": [
+          "number",
+          "stem",
+          "maxPoints",
+          "type",
+          "items",
+          "options",
+          "points",
+          "selectedOptionIndexes",
+          "correctOptionIndexes"
+        ],
+        "additionalProperties": false
+      },
+      "OrderingExamTaskReview": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "stem": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamStemBlock"
+            }
+          },
+          "maxPoints": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "type": "string",
+            "const": "ordering"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamChoice"
+            },
+            "description": "Events А–Г"
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "selectedEventIndexes": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "correctEventIndexes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "required": [
+          "number",
+          "stem",
+          "maxPoints",
+          "type",
+          "events",
+          "points",
+          "selectedEventIndexes",
+          "correctEventIndexes"
+        ],
+        "additionalProperties": false
+      },
+      "MultipleExamTaskReview": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "stem": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExamStemBlock"
+            }
+          },
+          "maxPoints": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "type": {
+            "type": "string",
+            "const": "multiple"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "points": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "markedOptionIndexes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "correctOptionIndexes": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "required": [
+          "number",
+          "stem",
+          "maxPoints",
+          "type",
+          "options",
+          "points",
+          "markedOptionIndexes",
+          "correctOptionIndexes"
+        ],
+        "additionalProperties": false
+      },
+      "GuestSession": {
+        "type": "object",
+        "properties": {
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-15T10:30:00.000Z",
+            "description": "When the guest cookie expires"
+          }
+        },
+        "required": [
+          "expiresAt"
+        ],
+        "additionalProperties": false
+      },
+      "RegisteredUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f\\d]{24}$",
+            "description": "MongoDB ObjectId",
+            "example": "665f1c2b9a1e4b0012a3b4c5"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          }
+        },
+        "required": [
+          "id",
+          "email"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}
