@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{Ct as e,J as t,St as n,U as r,tt as i}from"#entry";import{t as a}from"./BmP83cE4.js";var o=Object.assign(a(t({__name:`OptionLetter`,props:{letter:{},size:{default:`md`},state:{default:`neutral`}},setup(t){let a=t;return(t,o)=>(i(),r(`span`,{class:n([`option-letter`,`option-letter--${a.size}`,`option-letter--${a.state}`])},e(a.letter),3))}}),[[`__scopeId`,`data-v-0ebb6e36`]]),{__name:`OptionLetter`});export{o as t};

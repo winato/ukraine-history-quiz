@@ -1,0 +1,1 @@
+import{O as e,k as t}from"#entry";import{t as n}from"./h-e_lLyp.js";import{t as r}from"./rVMDLz3b.js";var i=e(()=>{if(n().value)return t(r.login)});export{i as default};

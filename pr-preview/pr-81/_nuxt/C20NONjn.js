@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{B as e,E as t,J as n,T as r,tt as i,ut as a,x as o,z as s}from"#entry";import{t as c}from"./rVMDLz3b.js";import{t as l}from"./BmP83cE4.js";var u=Object.assign(l(n({__name:`AppLogo`,setup(n){let{status:l}=o(),u=s(()=>l.value===`authenticated`?c.dashboard:c.landing);return(n,o)=>(i(),t(r,{to:u.value,class:`app-logo`},{default:a(()=>[...o[0]||=[e(`span`,{class:`app-logo__flag`},`🇺🇦`,-1),e(`span`,{class:`app-logo__brand`},`Ukraine History Quiz`,-1)]]),_:1},8,[`to`]))}}),[[`__scopeId`,`data-v-169d8c74`]]),{__name:`AppLogo`});export{u as t};
