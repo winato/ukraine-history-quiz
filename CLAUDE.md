@@ -302,7 +302,7 @@ vendored skills. Vendored examples are generic: use them for API knowledge, neve
 | Start a GitHub issue | `start-ticket` | — |
 | New branch | `branch-creator` | — |
 | Open a PR | `create-pr` | Attach `playwright-cli` screenshots (`gh pr create --attach`) only for visible UI changes |
-| Vue component | `fe-architect` (structure) + `vue` (API reference) | `vue` examples put `<script>` first and use `console.log`: follow `fe-architect` order (template → script → style) and global rules. `shallowRef` advice is fine |
+| Vue component | `fe-architect` (structure) + `vue` (API reference) | `vue` examples put `<script>` first and use `console.log`: follow `fe-architect` order (template → script → style) and global rules. Props and emits are declared only in `.types.ts` and imported into the `.vue` file: this overrides the inline props example in the global rules. `shallowRef` advice is fine |
 | Any SCSS | `scss-order` | — |
 | Unit tests | Testing section below | — |
 | E2E tests, browser checks | `playwright-cli` | Run suites with `PLAYWRIGHT_HTML_OPEN=never npm run test:e2e` (not bare `npx playwright test`: the npm script/config sets the :3001 server and e2e DB). For manual checks open `http://localhost:3000` (`npm run dev`, needs Mongo) or use `npm run dev:mocks` (no Mongo). Generated test code must use `gotoHydrated`, `registerViaApi`, `helpers/attempts.ts` |
