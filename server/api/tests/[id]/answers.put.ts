@@ -8,27 +8,25 @@ import {
   finalizeExpiredAttempts,
   findOwnedAttempt,
   isInProgress,
-  toActiveAttempt,
 } from '~~/server/utils/quiz-attempts'
 import type { QuestionRecord } from '~~/server/utils/quiz-grading'
 import { Question } from '~~/server/models/Question'
-import { TestAttempt, type TestAttemptRecord } from '~~/server/models/TestAttempt'
+import { TestAttempt, type CompletedTestAttempt } from '~~/server/models/TestAttempt'
 
 // A named alias: inline in `.select(['options']).lean<...>()` this type breaks Nitro's unimport scan,
 // which then skips auto-imports (`setResponseStatus`) further down the file
 type QuestionOptionsRecord = Pick<QuestionRecord, 'options'>
 
-const notAcceptingAnswers = (attempt: TestAttemptRecord): Error =>
+const notAcceptingAnswers = (attempt: CompletedTestAttempt): Error =>
   apiError(attempt.finishReason === 'timeout' ? 'ATTEMPT_EXPIRED' : 'ATTEMPT_COMPLETED')
 
 export default defineAttemptHandler(async (event, { owner, now }): Promise<null> => {
   const { id: attemptId } = parseRouterParams(event, testAttemptIdParamsSchema, 'Invalid attempt ID')
   const { questionId, selectedOptionIndex } = await parseRequestBody(event, saveTestAnswerPayloadSchema)
 
-  const attemptRecord = await findOwnedAttempt(attemptId, owner)
-  if (!isInProgress(attemptRecord)) throw notAcceptingAnswers(attemptRecord)
+  const attempt = await findOwnedAttempt(attemptId, owner)
+  if (!isInProgress(attempt)) throw notAcceptingAnswers(attempt)
 
-  const attempt = toActiveAttempt(attemptRecord)
   const issuedQuestionIndex = attempt.questionIds.findIndex(
     (issuedQuestionId) => issuedQuestionId.toString() === questionId,
   )
@@ -69,7 +67,7 @@ export default defineAttemptHandler(async (event, { owner, now }): Promise<null>
     // The deadline passed or a submit completed it between the read and the update
     const currentAttempt = await findOwnedAttempt(attemptId, owner)
     const completedAttempt = isInProgress(currentAttempt)
-      ? await completeAttemptFromSaved(toActiveAttempt(currentAttempt), 'timeout', now)
+      ? await completeAttemptFromSaved(currentAttempt, 'timeout', now)
       : currentAttempt
     throw notAcceptingAnswers(completedAttempt)
   }

@@ -5,19 +5,15 @@ import { completeOnce, findExpiredAttempts } from '~~/server/utils/attempt-lifec
 import { ownerFilter, type AttemptOwner } from '~~/server/utils/attempt-owner'
 import { gradeAnswers, type QuestionRecord, type QuizAnswerInput } from '~~/server/utils/quiz-grading'
 import { Question } from '~~/server/models/Question'
-import { TestAttempt, type TestAttemptDocument, type TestAttemptRecord } from '~~/server/models/TestAttempt'
+import {
+  TestAttempt,
+  type ActiveTestAttempt,
+  type CompletedTestAttempt,
+  type TestAttemptDocument,
+  type TestAttemptRecord,
+} from '~~/server/models/TestAttempt'
 
 export const QUIZ_QUESTION_COUNT = 10
-
-export interface ActiveTestAttempt extends TestAttemptRecord {
-  questionIds: Array<mongoose.Types.ObjectId>
-  startedAt: Date
-  expiresAt: Date
-}
-
-type GradedFields = Pick<TestAttemptRecord, 'score' | 'totalQuestions' | 'completedAt'>
-
-export type CompletedTestAttempt = TestAttemptRecord & Required<GradedFields>
 
 // Spelled out as a union, not derived via `typeof FIELDS[number]` from a `satisfies` literal: that pair of
 // constructs breaks Nitro's unimport scan, which then injects no auto-imports into this file
@@ -33,9 +29,7 @@ export const ATTEMPT_SUMMARY_FIELDS: ReadonlyArray<AttemptSummaryField> = [
   'mode',
 ]
 
-export type AttemptSummaryRecord = Pick<TestAttemptRecord, '_id' | AttemptSummaryField>
-
-export type AttemptResult = AttemptSummaryRecord & Required<GradedFields>
+export type AttemptSummaryRecord = Pick<CompletedTestAttempt, '_id' | AttemptSummaryField>
 
 interface CompleteAttemptInput {
   readonly attempt: ActiveTestAttempt
@@ -51,20 +45,7 @@ export const getQuizDurationSeconds = (): number => Number(useRuntimeConfig().qu
 export const getAttemptDurationSeconds = (questionCount: number): number =>
   Math.ceil((getQuizDurationSeconds() * questionCount) / QUIZ_QUESTION_COUNT)
 
-// Legacy documents have no `status`; they were always saved graded
-export const isInProgress = (attempt: TestAttemptRecord): boolean => attempt.status === 'in_progress'
-
-export const toActiveAttempt = (attempt: TestAttemptRecord): ActiveTestAttempt => {
-  const { questionIds, startedAt, expiresAt } = attempt
-  if (!questionIds || !startedAt || !expiresAt) throw apiError('DATA_MISSING')
-  return { ...attempt, questionIds, startedAt, expiresAt }
-}
-
-export const toCompletedAttempt = <Attempt extends GradedFields>(attempt: Attempt): Attempt & Required<GradedFields> => {
-  const { score, totalQuestions, completedAt } = attempt
-  if (score === undefined || totalQuestions === undefined || !completedAt) throw apiError('DATA_MISSING')
-  return { ...attempt, score, totalQuestions, completedAt }
-}
+export const isInProgress = (attempt: TestAttemptRecord): attempt is ActiveTestAttempt => attempt.status === 'in_progress'
 
 /** Finds an attempt of the owner; anyone else's attempt is a 404 too, so its existence isn't leaked. */
 export const findOwnedAttempt = async (attemptId: string, owner: AttemptOwner): Promise<TestAttemptRecord> => {
@@ -100,13 +81,11 @@ export const completeAttempt = async ({
   const gradedAnswers = gradeAnswers(questions, answers)
   const score = gradedAnswers.filter((answer) => answer.isCorrect).length
 
-  const storedAttempt = await completeOnce<TestAttemptDocument, TestAttemptRecord>(TestAttempt, attempt, {
+  return completeOnce<TestAttemptDocument, CompletedTestAttempt>(TestAttempt, attempt, {
     finishReason,
     now,
     gradedFields: { answers: gradedAnswers, score, totalQuestions: attempt.questionIds.length },
   })
-
-  return toCompletedAttempt(storedAttempt)
 }
 
 /** Completes an attempt from the answers saved so far: past its deadline, or ended by the user. */
@@ -125,9 +104,9 @@ export const completeAttemptFromSaved = async (
 
 /** Grades the owner's attempts past their deadline; quiz routes pass it to `defineAttemptHandler` as `finalize`. */
 export const finalizeExpiredAttempts = async (owner: AttemptOwner, now: Date): Promise<void> => {
-  const expiredAttempts = await findExpiredAttempts<TestAttemptDocument, TestAttemptRecord>(TestAttempt, ownerFilter(owner), now)
+  const expiredAttempts = await findExpiredAttempts<TestAttemptDocument, ActiveTestAttempt>(TestAttempt, ownerFilter(owner), now)
 
   await Promise.all(
-    expiredAttempts.map((expiredAttempt) => completeAttemptFromSaved(toActiveAttempt(expiredAttempt), 'timeout', now)),
+    expiredAttempts.map((expiredAttempt) => completeAttemptFromSaved(expiredAttempt, 'timeout', now)),
   )
 }

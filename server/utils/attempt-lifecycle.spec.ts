@@ -8,7 +8,7 @@ import {
   insertFakeAttempt,
   resetFakeModels,
 } from '~~/tests/unit/server/fake-models'
-import type { TestAttemptDocument, TestAttemptRecord } from '~~/server/models/TestAttempt'
+import type { CompletedTestAttempt, TestAttemptDocument, TestAttemptRecord } from '~~/server/models/TestAttempt'
 import {
   type TimedAttempt,
   SUBMIT_GRACE_SECONDS,
@@ -87,7 +87,7 @@ describe('completeOnce', () => {
   it('stores the graded fields with status, finish reason and completion time', async () => {
     const attempt = insertActiveAttempt(secondsFromNow(60))
 
-    const completedAttempt = await completeOnce<TestAttemptDocument, TestAttemptRecord>(ATTEMPT_MODEL, attempt, {
+    const completedAttempt = await completeOnce<TestAttemptDocument, CompletedTestAttempt>(ATTEMPT_MODEL, attempt, {
       finishReason: 'submitted',
       now: NOW,
       gradedFields: { score: 3 },
@@ -100,7 +100,7 @@ describe('completeOnce', () => {
   it('ends a timed-out attempt at its deadline, however late it is finalized', async () => {
     const attempt = insertActiveAttempt(secondsFromNow(-600))
 
-    const completedAttempt = await completeOnce<TestAttemptDocument, TestAttemptRecord>(ATTEMPT_MODEL, attempt, {
+    const completedAttempt = await completeOnce<TestAttemptDocument, CompletedTestAttempt>(ATTEMPT_MODEL, attempt, {
       finishReason: 'timeout',
       now: NOW,
       gradedFields: {},
@@ -111,8 +111,8 @@ describe('completeOnce', () => {
 
   it('grades once: a second completion gets the stored result, not its own', async () => {
     const attempt = insertActiveAttempt(secondsFromNow(60))
-    const complete = (score: number): Promise<TestAttemptRecord> =>
-      completeOnce<TestAttemptDocument, TestAttemptRecord>(ATTEMPT_MODEL, attempt, {
+    const complete = (score: number): Promise<CompletedTestAttempt> =>
+      completeOnce<TestAttemptDocument, CompletedTestAttempt>(ATTEMPT_MODEL, attempt, {
         finishReason: 'submitted',
         now: NOW,
         gradedFields: { score },
@@ -122,7 +122,7 @@ describe('completeOnce', () => {
     const secondResult = await complete(9)
 
     expect(secondResult.score).toBe(3)
-    expect(getFakeAttempts()[0]?.score).toBe(3)
+    expect(getFakeAttempts()[0]).toMatchObject({ score: 3 })
   })
 
   it('answers 404 when the attempt is gone, with the caller\'s message', async () => {

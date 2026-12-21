@@ -1,12 +1,12 @@
 import mongoose from 'mongoose'
 import { vi } from 'vitest'
 import type { QuestionRecord } from '~~/server/utils/quiz-grading'
-import type { AnswerRecord, TestAttemptRecord } from '~~/server/models/TestAttempt'
+import type { AnswerRecord, TestAttemptFields, TestAttemptRecord } from '~~/server/models/TestAttempt'
 import type { ExamAnswerRecord, ExamAttemptRecord } from '~~/server/models/ExamAttempt'
 
 /**
  * In-memory stand-ins for the Mongoose models, so handler specs run the real attempt logic
- * (`server/utils/test-attempts.ts`) against stored documents. They understand only the filters and
+ * (`server/utils/quiz-attempts.ts`) against stored documents. They understand only the filters and
  * updates the handlers use. Wire them in with:
  * `vi.mock('~~/server/models/TestAttempt', async () => ({ TestAttempt: (await import('~~/tests/unit/server/fake-models')).fakeTestAttemptModel }))`
  */
@@ -299,15 +299,31 @@ export const resetFakeModels = (questions: Array<QuestionRecord> = []): void => 
   store.questions = [...questions]
 }
 
-/** Owned by a random user unless `attempt` sets `userId` or `guestId`. */
-export const insertFakeAttempt = (attempt: Partial<TestAttemptRecord>): TestAttemptRecord => {
+const FAKE_ATTEMPT_DURATION_MILLISECONDS = 600_000
+
+/**
+ * Owned by a random user unless `attempt` sets `userId` or `guestId`; completed (submitted, 0 of 1, now) unless
+ * it sets `status`. Pass `startedAt: undefined` for an attempt saved before start times were stored.
+ */
+export const insertFakeAttempt = (
+  attempt: Partial<TestAttemptFields & Pick<TestAttemptRecord, '_id'>>,
+): TestAttemptRecord => {
   const hasOwner = attempt.userId !== undefined || attempt.guestId !== undefined
-  const storedAttempt: TestAttemptRecord = {
+  const status = attempt.status ?? 'completed'
+  const startedAt = attempt.startedAt ?? new Date()
+  const storedAttempt = {
     _id: new mongoose.Types.ObjectId(),
     ...(hasOwner ? {} : { userId: new mongoose.Types.ObjectId() }),
+    status,
+    mode: 'random',
+    questionIds: [],
+    startedAt,
+    expiresAt: new Date(startedAt.getTime() + FAKE_ATTEMPT_DURATION_MILLISECONDS),
     answers: [],
+    ...(status === 'completed' ? { finishReason: 'submitted', score: 0, totalQuestions: 1, completedAt: new Date() } : {}),
     ...attempt,
-  }
+    // The spread hides from TypeScript that the fields follow `status`
+  } as TestAttemptRecord
   store.attempts = [...store.attempts, storedAttempt]
   return storedAttempt
 }

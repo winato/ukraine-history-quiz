@@ -41,7 +41,7 @@ export const claimGuestAttempts = async (guestId: string, userId: mongoose.Types
   } catch (error) {
     if (!isDuplicateKeyError(error)) throw error
     // `updateMany` stops at the duplicate: claim whatever completed attempts it didn't reach
-    await TestAttempt.updateMany({ guestId, status: { $ne: 'in_progress' } }, claimUpdate)
+    await TestAttempt.updateMany({ guestId, status: 'completed' }, claimUpdate)
   }
 }
 

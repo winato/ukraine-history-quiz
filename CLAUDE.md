@@ -31,6 +31,7 @@ npm run dev              # app on :3000, needs Mongo
 npm run dev:mocks        # app with MSW mocks in the browser, no Mongo, SSR off
 npm run seed             # scrape НМТ questions from zno.osvita.ua into Mongo
 npm run questions        # list questions in the DB
+npm run db:backfill-attempts   # fill fields missing on attempts of old versions; dry run, `-- --apply` writes
 npm run api:generate     # contract → openapi.json → app/api/generated (run after any contract change)
 npm run typecheck        # nuxi typecheck (app, server, shared; NOT tests/)
 npm run typecheck:tests  # tsc over tests/ (unit harness + Playwright), tsconfig.tests.json
@@ -89,7 +90,7 @@ server/
                         finalize), quiz-grading (pure), quiz-mappers (contract mappers), exam-grading (pure НМТ
                         scoring), exam-attempts (exam mappers, completion, finalization), api-docs guard.
                         Exam modules never import quiz ones
-  scripts/              tsx CLI scripts: seed, list-questions
+  scripts/              tsx CLI scripts: seed, list-questions, sync-indexes, backfill-attempts (logic in `.core.ts`, tested in e2e)
 public/exams/<slug>/    images of the exam tasks (webp), referenced by relative `src` that the client prefixes with app.baseURL
 tests/
   unit/                 Vitest setup (MSW server, $fetch), contract spec, stubs for Nuxt virtual modules,
@@ -178,8 +179,10 @@ Exam keys: `['api','exams']` (variants, with `activeAttemptId`/`bestScore`), `['
 - `TestAttempt`: exactly one of userId / guestId (pre-validate), `status` (`in_progress` | `completed`), `finishReason` (`submitted` | `timeout`),
   `questionIds` (issued set, display order), `startedAt`, `expiresAt` (set once, never extended), answers
   `{ questionId, selectedOptionIndex: number | null, isCorrect? }`, and on completion score, totalQuestions,
-  completedAt. Percentage isn't stored; it's computed in mappers. Legacy documents have no status/questionIds:
-  treat them as completed and `submitted` (`status: { $ne: 'in_progress' }`, `TestAttemptRecord` fields optional).
+  completedAt (required once `completed`). Percentage isn't stored; it's computed in mappers. `TestAttemptRecord` is a
+  union on `status` (`ActiveTestAttempt | CompletedTestAttempt`); narrow it with `isInProgress`. Attempts saved by old
+  versions are completed with `npm run db:backfill-attempts` (dry run; `-- --apply` writes), which must run before
+  deploying: the code has no fallbacks. Only `startedAt` / `expiresAt` may still be missing on those.
   A TTL index removes unclaimed guest attempts 7 days after `startedAt`. Index changes on existing DBs:
   `npm run db:sync-indexes`.
 - Attempt lifecycle: `POST /api/tests/start` (one active attempt per user, partial unique index; resumes it) →

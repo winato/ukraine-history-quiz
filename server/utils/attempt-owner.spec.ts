@@ -76,7 +76,7 @@ describe('claimGuestAttempts', () => {
     await claimGuestAttempts(GUEST_ID, USER_ID)
 
     expect(fakeTestAttemptModel.updateMany).toHaveBeenLastCalledWith(
-      { guestId: GUEST_ID, status: { $ne: 'in_progress' } },
+      { guestId: GUEST_ID, status: 'completed' },
       expect.anything(),
     )
     expect(getFakeAttempts().map((attempt) => attempt.userId?.toString())).toEqual([undefined, USER_ID.toString()])

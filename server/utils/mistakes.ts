@@ -9,15 +9,14 @@ interface LatestAnswerGroup {
 
 /**
  * Questions whose latest graded answer by the user is incorrect (`null` / unanswered included), across all
- * completed attempts, legacy ones too. Questions deleted from the DB are left out, so the count matches what
+ * completed attempts. Questions deleted from the DB are left out, so the count matches what
  * a mistakes attempt can issue.
  */
 export const findMistakeQuestionIds = async (
   userId: mongoose.Types.ObjectId,
 ): Promise<Array<mongoose.Types.ObjectId>> => {
   const latestAnswers = await TestAttempt.aggregate<LatestAnswerGroup>([
-    // `$ne`, not `completed`: legacy attempts have no status
-    { $match: { userId, status: { $ne: 'in_progress' } } },
+    { $match: { userId, status: 'completed' } },
     // Sorting before `$unwind` keeps the `{ userId, status, completedAt, _id }` index usable; `$first` then
     // takes each question's answer from the newest attempt
     { $sort: { completedAt: -1, _id: -1 } },

@@ -141,6 +141,16 @@ guest attempts collide. Replace it once with:
 npm run db:sync-indexes
 ```
 
+Attempts saved by older versions lack fields that the app now requires. **Before deploying this version** to a
+database with such attempts, fill them in; otherwise those attempts disappear from the history and the mistakes
+list. The script only adds missing fields, can be run again, and is safe while the previous version is still live.
+Run it from a checkout (the Docker image doesn't include it):
+
+```bash
+MONGODB_URI=… npm run db:backfill-attempts              # dry run: only counts
+MONGODB_URI=… npm run db:backfill-attempts -- --apply   # writes
+```
+
 ### Using it
 
 - **Frontend:** use the hooks through [`app/composables/useQuiz.ts`](app/composables/useQuiz.ts), which adds caching policy and cache updates. Types come from `~/api/generated/model`.

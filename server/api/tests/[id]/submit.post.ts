@@ -15,12 +15,10 @@ import {
   findOwnedAttempt,
   isInProgress,
   loadIssuedQuestions,
-  toActiveAttempt,
-  toCompletedAttempt,
-  type ActiveTestAttempt,
 } from '~~/server/utils/quiz-attempts'
 import type { QuestionRecord } from '~~/server/utils/quiz-grading'
 import { toSubmitTestResult } from '~~/server/utils/quiz-mappers'
+import type { ActiveTestAttempt } from '~~/server/models/TestAttempt'
 
 const badSubmission = (statusMessage: string): Error => apiError('INVALID_SUBMISSION', { statusMessage })
 
@@ -62,12 +60,10 @@ export default defineAttemptHandler(async (event, { owner, now }): Promise<Submi
 
   // A late submit finds its attempt already timed out by `defineAttemptHandler` and gets that result,
   // whatever the body says
-  const attemptRecord = await findOwnedAttempt(attemptId, owner)
+  const attempt = await findOwnedAttempt(attemptId, owner)
 
   // Idempotent: a double click, an auto-submit racing a manual one or a retry gets the stored result
-  if (!isInProgress(attemptRecord)) return toSubmitTestResult(toCompletedAttempt(attemptRecord))
-
-  const attempt = toActiveAttempt(attemptRecord)
+  if (!isInProgress(attempt)) return toSubmitTestResult(attempt)
 
   // Late (the deadline passed after finalization ran): the body is ignored, saved answers are graded
   if (isPastSubmitDeadline(attempt, now)) {

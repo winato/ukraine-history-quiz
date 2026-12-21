@@ -16,18 +16,17 @@ import {
   finalizeExpiredAttempts,
   getAttemptDurationSeconds,
   loadIssuedQuestions,
-  toActiveAttempt,
 } from '~~/server/utils/quiz-attempts'
 import type { QuestionRecord } from '~~/server/utils/quiz-grading'
 import { toTestAttemptSession } from '~~/server/utils/quiz-mappers'
 import { Question } from '~~/server/models/Question'
-import { TestAttempt, type TestAttemptRecord } from '~~/server/models/TestAttempt'
+import { TestAttempt, type ActiveTestAttempt } from '~~/server/models/TestAttempt'
 
-const findActiveAttempt = (owner: AttemptOwner): Promise<TestAttemptRecord | null> =>
-  TestAttempt.findOne({ ...ownerFilter(owner), status: 'in_progress' }).lean<TestAttemptRecord>()
+const findActiveAttempt = (owner: AttemptOwner): Promise<ActiveTestAttempt | null> =>
+  TestAttempt.findOne({ ...ownerFilter(owner), status: 'in_progress' }).lean<ActiveTestAttempt>()
 
 const hasCompletedAttempt = async (owner: AttemptOwner): Promise<boolean> =>
-  (await TestAttempt.exists({ ...ownerFilter(owner), status: { $ne: 'in_progress' } })) !== null
+  (await TestAttempt.exists({ ...ownerFilter(owner), status: 'completed' })) !== null
 
 const sampleRandomQuestions = (): Promise<Array<QuestionRecord>> =>
   Question.aggregate<QuestionRecord>([{ $sample: { size: QUIZ_QUESTION_COUNT } }])
@@ -52,22 +51,21 @@ export default defineAttemptHandler(async (event, { owner, now }): Promise<TestA
     (await parseRequestBody(event, startTestAttemptPayloadSchema.optional())) ?? {}
   const mode = requestedMode ?? 'random'
 
-  const resumeAttempt = async (activeAttemptRecord: TestAttemptRecord): Promise<TestAttemptSession> => {
-    const activeAttempt = toActiveAttempt(activeAttemptRecord)
+  const resumeAttempt = async (activeAttempt: ActiveTestAttempt): Promise<TestAttemptSession> => {
     const questions = await loadIssuedQuestions(activeAttempt.questionIds)
     setResponseStatus(event, 200)
     return toTestAttemptSession(activeAttempt, questions, now)
   }
 
   // Anything still in progress after finalization is unexpired: a reload resumes it with its answers
-  const activeAttemptRecord = await findActiveAttempt(owner)
-  if (activeAttemptRecord) {
-    const isRequestedMode = requestedMode === undefined || (activeAttemptRecord.mode ?? 'random') === requestedMode
-    if (isRequestedMode) return resumeAttempt(activeAttemptRecord)
+  const activeAttempt = await findActiveAttempt(owner)
+  if (activeAttempt) {
+    const isRequestedMode = requestedMode === undefined || activeAttempt.mode === requestedMode
+    if (isRequestedMode) return resumeAttempt(activeAttempt)
     // Silently resuming would hand the user a different kind of test than the one they picked
     if (!shouldFinishActive) throw apiError('ACTIVE_ATTEMPT_CONFLICT')
     // The user chose to end it: graded like a submit, with unanswered questions counted incorrect
-    await completeAttemptFromSaved(toActiveAttempt(activeAttemptRecord), 'submitted', now)
+    await completeAttemptFromSaved(activeAttempt, 'submitted', now)
   }
 
   // A guest gets one quiz: after it, registering is the way to take more
@@ -89,16 +87,12 @@ export default defineAttemptHandler(async (event, { owner, now }): Promise<TestA
     })
 
     setResponseStatus(event, 201)
-    return toTestAttemptSession(
-      toActiveAttempt(createdAttempt.toObject<TestAttemptRecord>()),
-      sampledQuestions,
-      now,
-    )
+    return toTestAttemptSession(createdAttempt.toObject<ActiveTestAttempt>(), sampledQuestions, now)
   } catch (error) {
     // A parallel `start` created the active attempt first (partial unique index): return that one
     if (!isDuplicateKeyError(error)) throw error
-    const racedAttemptRecord = await findActiveAttempt(owner)
-    if (!racedAttemptRecord) throw error
-    return resumeAttempt(racedAttemptRecord)
+    const racedAttempt = await findActiveAttempt(owner)
+    if (!racedAttempt) throw error
+    return resumeAttempt(racedAttempt)
   }
 }, { finalize: finalizeExpiredAttempts, allowGuest: true })

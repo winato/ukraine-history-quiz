@@ -15,29 +15,51 @@ export interface AnswerRecord {
   isCorrect?: boolean
 }
 
-/**
- * A stored attempt as `.lean()` returns it. Fields added with server-side attempts are optional because
- * attempts saved before them (legacy, always completed) don't have them.
- */
-export interface TestAttemptRecord {
-  _id: mongoose.Types.ObjectId
+interface TestAttemptBase {
   // Exactly one of userId / guestId is set: a guest's attempt gets userId (and loses guestId) when claimed
   userId?: mongoose.Types.ObjectId
   guestId?: string
-  status?: AttemptStatus
-  finishReason?: FinishReason
-  // Absent on attempts saved before modes existed: those are `random`
-  mode?: AttemptMode
-  questionIds?: Array<mongoose.Types.ObjectId>
+  mode: AttemptMode
+  // The issued questions, in display order
+  questionIds: Array<mongoose.Types.ObjectId>
+  answers: Array<AnswerRecord>
+}
+
+/** An attempt being taken, as `.lean()` returns it. */
+export interface ActiveTestAttempt extends TestAttemptBase {
+  _id: mongoose.Types.ObjectId
+  status: 'in_progress'
+  startedAt: Date
+  expiresAt: Date
+}
+
+/** A graded attempt, as `.lean()` returns it. */
+export interface CompletedTestAttempt extends TestAttemptBase {
+  _id: mongoose.Types.ObjectId
+  status: 'completed'
+  finishReason: FinishReason
+  // Unknown for attempts saved before the server tracked attempt time (`db:backfill-attempts` can't derive them)
   startedAt?: Date
   expiresAt?: Date
-  answers: Array<AnswerRecord>
+  score: number
+  totalQuestions: number
+  completedAt: Date
+}
+
+export type TestAttemptRecord = ActiveTestAttempt | CompletedTestAttempt
+
+/** The schema's fields in one shape, whatever the status. */
+export interface TestAttemptFields extends TestAttemptBase {
+  status: AttemptStatus
+  startedAt: Date
+  expiresAt: Date
+  finishReason?: FinishReason
   score?: number
   totalQuestions?: number
   completedAt?: Date
 }
 
-export interface TestAttemptDocument extends Document<mongoose.Types.ObjectId>, Omit<TestAttemptRecord, '_id'> {}
+export interface TestAttemptDocument extends Document<mongoose.Types.ObjectId>, TestAttemptFields {}
 
 const answerRecordSchema = new Schema<AnswerRecord>(
   {
@@ -48,21 +70,26 @@ const answerRecordSchema = new Schema<AnswerRecord>(
   { _id: false },
 )
 
+// A function expression, not an arrow: Mongoose passes the document as `this`
+const isCompleted = function (this: TestAttemptDocument): boolean {
+  return this.status === 'completed'
+}
+
 const testAttemptSchema = new Schema<TestAttemptDocument>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User' },
     guestId: { type: String },
     status: { type: String, enum: [...ATTEMPT_STATUSES], required: true },
-    finishReason: { type: String, enum: [...FINISH_REASONS] },
-    mode: { type: String, enum: [...ATTEMPT_MODES] },
+    finishReason: { type: String, enum: [...FINISH_REASONS], required: isCompleted },
+    mode: { type: String, enum: [...ATTEMPT_MODES], required: true },
     questionIds: { type: [{ type: Schema.Types.ObjectId, ref: 'Question' }], required: true },
     startedAt: { type: Date, required: true },
     // Set once at creation and never extended: the deadline can't be moved by the client
     expiresAt: { type: Date, required: true },
     answers: { type: [answerRecordSchema], default: [] },
-    score: { type: Number, min: 0 },
-    totalQuestions: { type: Number, min: 1 },
-    completedAt: { type: Date },
+    score: { type: Number, min: 0, required: isCompleted },
+    totalQuestions: { type: Number, min: 1, required: isCompleted },
+    completedAt: { type: Date, required: isCompleted },
   },
   {
     timestamps: false,
