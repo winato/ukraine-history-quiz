@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+var e=e=>typeof e==`object`&&!!e,t=t=>{if(!e(t)||!e(t.data)||!e(t.data.data))return;let{code:n}=t.data.data;return typeof n==`string`?n:void 0},n=(e,n)=>t(e)===n;export{n as t};

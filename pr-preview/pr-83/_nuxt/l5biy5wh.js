@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{J as e,K as t,V as n,tt as r,ut as i}from"#entry";import{t as a}from"./BsYZO-b5.js";var o=Object.assign(e({__name:`RetryButton`,props:{variant:{default:`danger`}},setup(e){let o=e;return(e,s)=>(r(),n(a,{variant:o.variant,size:`sm`},{default:i(()=>[...s[0]||=[t(`Спробувати знову`,-1)]]),_:1},8,[`variant`]))}}),{__name:`RetryButton`});export{o as t};
