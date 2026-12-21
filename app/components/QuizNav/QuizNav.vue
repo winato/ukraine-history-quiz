@@ -67,12 +67,28 @@ const submitButtonLabel = computed((): string => (props.isSubmitting ? 'Відп
     justify-content: space-between;
     align-items: center;
     margin-top: 1.75rem;
+
+    @media (max-width: 480px) {
+      flex-wrap: wrap;
+      align-items: flex-end;
+      // Any wider column gap would break the submit label into two lines at 360px
+      gap: 0.75rem 0.25rem;
+    }
   }
 
   &__finish {
     display: flex;
     align-items: center;
     gap: 1rem;
+
+    // The hint and the button don't fit beside "Назад" on phones: the hint moves above the button, and on the
+    // narrowest screens, where less than the basis is left, the whole group moves below "Назад"
+    @media (max-width: 480px) {
+      flex: 1 1 9rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.75rem 1rem;
+    }
   }
 
   &__unanswered-hint {
