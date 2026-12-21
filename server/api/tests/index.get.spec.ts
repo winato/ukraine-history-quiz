@@ -39,8 +39,8 @@ describe('GET /api/tests', () => {
     await expect(listTestAttemptsHandler(FAKE_EVENT)).rejects.toMatchObject({ statusCode: 401 })
   })
 
-  it('lists completed and legacy attempts newest first, without the active one or other users\'', async () => {
-    const legacyAttempt = insertFakeAttempt({ userId: USER_ID, score: 1, totalQuestions: 2, completedAt: minutesAgo(60) })
+  it('lists completed attempts newest first, without the active one or other users\'', async () => {
+    const olderAttempt = insertFakeAttempt({ userId: USER_ID, score: 1, totalQuestions: 2, completedAt: minutesAgo(60) })
     const submittedAttempt = insertFakeAttempt({
       userId: USER_ID,
       status: 'completed',
@@ -64,7 +64,7 @@ describe('GET /api/tests', () => {
     expect(nextCursor).toBeNull()
     expect(attemptSummaries.map((summary) => summary.id)).toEqual([
       submittedAttempt._id.toString(),
-      legacyAttempt._id.toString(),
+      olderAttempt._id.toString(),
     ])
     expect(attemptSummaries[1]).toMatchObject({ finishReason: 'submitted', percentage: 50 })
     attemptSummaries.forEach((summary) => {

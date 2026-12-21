@@ -6,9 +6,9 @@ import type {
   TestAttemptSession,
   TestAttemptSummary,
 } from '#shared/contract/tests'
-import type { ActiveTestAttempt, AttemptResult } from '~~/server/utils/quiz-attempts'
+import type { AttemptSummaryRecord } from '~~/server/utils/quiz-attempts'
 import type { QuestionRecord } from '~~/server/utils/quiz-grading'
-import type { AnswerRecord } from '~~/server/models/TestAttempt'
+import type { ActiveTestAttempt, AnswerRecord } from '~~/server/models/TestAttempt'
 
 const toPercentage = (score: number, totalQuestions: number): number =>
   Math.round((score / totalQuestions) * 100)
@@ -38,24 +38,23 @@ export const toTestAttemptSession = (
   id: attempt._id.toString(),
   questions: questions.map(toQuestionResponse),
   savedAnswers: attempt.answers.map(toSavedAnswer),
-  mode: attempt.mode ?? 'random',
+  mode: attempt.mode,
   startedAt: attempt.startedAt.toISOString(),
   expiresAt: attempt.expiresAt.toISOString(),
   serverNow: now.toISOString(),
 })
 
-export const toSubmitTestResult = (attempt: AttemptResult): SubmitTestResult => ({
+export const toSubmitTestResult = (attempt: AttemptSummaryRecord): SubmitTestResult => ({
   id: attempt._id.toString(),
   score: attempt.score,
   totalQuestions: attempt.totalQuestions,
   percentage: toPercentage(attempt.score, attempt.totalQuestions),
-  // Legacy attempts predate timeouts: they were all submitted
-  finishReason: attempt.finishReason ?? 'submitted',
-  mode: attempt.mode ?? 'random',
+  finishReason: attempt.finishReason,
+  mode: attempt.mode,
   ...(attempt.startedAt ? { startedAt: attempt.startedAt.toISOString() } : {}),
 })
 
-export const toTestAttemptSummary = (attempt: AttemptResult): TestAttemptSummary => ({
+export const toTestAttemptSummary = (attempt: AttemptSummaryRecord): TestAttemptSummary => ({
   ...toSubmitTestResult(attempt),
   completedAt: attempt.completedAt.toISOString(),
 })

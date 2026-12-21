@@ -31,7 +31,6 @@ export const testAttemptSummarySchema = z
     totalQuestions: z.number().int().min(1),
     percentage: z.number().int().min(0).max(100),
     finishReason: finishReasonSchema,
-    // Attempts saved before modes existed are reported as `random`
     mode: attemptModeSchema,
     // Absent on attempts saved before the server started tracking attempt time
     startedAt: isoDateTimeSchema.optional(),

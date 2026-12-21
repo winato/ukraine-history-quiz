@@ -91,9 +91,10 @@ describe('GET /api/tests/:id', () => {
     })
   })
 
-  it('maps a legacy attempt without status as submitted', async () => {
+  it('leaves out the start time of an attempt saved before it was stored', async () => {
     const attempt = insertFakeAttempt({
       userId: USER_ID,
+      startedAt: undefined,
       score: 1,
       totalQuestions: 1,
       completedAt: NOW,
@@ -103,7 +104,6 @@ describe('GET /api/tests/:id', () => {
     const attemptDetail = await getAttempt(attempt._id)
 
     expect(strictDetailSchema.safeParse(attemptDetail).error?.issues).toBeUndefined()
-    expect(attemptDetail.finishReason).toBe('submitted')
     expect(attemptDetail).not.toHaveProperty('startedAt')
   })
 

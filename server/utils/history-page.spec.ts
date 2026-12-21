@@ -3,7 +3,7 @@ import mongoose from 'mongoose'
 import type { Model } from 'mongoose'
 import '~~/tests/unit/server/nitro-globals'
 import { fakeTestAttemptModel, insertFakeAttempt, resetFakeModels } from '~~/tests/unit/server/fake-models'
-import type { TestAttemptDocument, TestAttemptRecord } from '~~/server/models/TestAttempt'
+import type { CompletedTestAttempt, TestAttemptDocument, TestAttemptRecord } from '~~/server/models/TestAttempt'
 import { loadHistoryPage } from './history-page'
 
 const USER_ID = new mongoose.Types.ObjectId()
@@ -11,19 +11,7 @@ const USER_ID = new mongoose.Types.ObjectId()
 const ATTEMPT_MODEL = fakeTestAttemptModel as unknown as Model<TestAttemptDocument>
 const PAGE_SIZE = 2
 
-type ListedAttempt = Pick<TestAttemptRecord, '_id' | 'score' | 'completedAt'>
-
-interface CompletedListedAttempt {
-  readonly _id: mongoose.Types.ObjectId
-  readonly completedAt: Date
-  readonly score: number
-}
-
-const toCompleted = (attempt: ListedAttempt): CompletedListedAttempt => ({
-  _id: attempt._id,
-  completedAt: attempt.completedAt ?? new Date(0),
-  score: attempt.score ?? 0,
-})
+type ListedAttempt = Pick<CompletedTestAttempt, '_id' | 'score' | 'completedAt'>
 
 const loadPage = (cursor?: string) =>
   loadHistoryPage({
@@ -32,8 +20,8 @@ const loadPage = (cursor?: string) =>
     fields: ['score', 'completedAt'],
     pageSize: PAGE_SIZE,
     cursor,
-    toCompleted,
-    toItem: (attempt: CompletedListedAttempt): number => attempt.score,
+    toCompleted: (attempt: ListedAttempt) => attempt,
+    toItem: (attempt: ListedAttempt): number => attempt.score,
   })
 
 const insertCompletedAttempt = (score: number, completedAt: string, attempt: Partial<TestAttemptRecord> = {}): void => {

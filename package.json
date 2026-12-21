@@ -16,6 +16,7 @@
     "seed": "npx tsx server/scripts/seed.ts",
     "questions": "npx tsx server/scripts/list-questions.ts",
     "db:sync-indexes": "npx tsx server/scripts/sync-indexes.ts",
+    "db:backfill-attempts": "npx tsx server/scripts/backfill-attempts.ts",
     "typecheck": "nuxi typecheck",
     "api:spec": "tsx scripts/generate-openapi.ts",
     "api:client": "orval",

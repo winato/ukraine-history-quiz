@@ -62,17 +62,6 @@ describe('findMistakeQuestionIds', () => {
     expect(await findMistakeIds()).toEqual(idsOf(FIRST_QUESTION))
   })
 
-  it('counts legacy attempts, which have no status', async () => {
-    insertFakeAttempt({
-      userId: USER_ID,
-      completedAt: EARLIER,
-      score: 0,
-      totalQuestions: 1,
-      answers: [{ questionId: FIRST_QUESTION._id, selectedOptionIndex: 1, isCorrect: false }],
-    })
-    expect(await findMistakeIds()).toEqual(idsOf(FIRST_QUESTION))
-  })
-
   it('ignores in-progress attempts', async () => {
     insertFakeCompletedAttempt(USER_ID, EARLIER, [{ question: FIRST_QUESTION, isCorrect: false }])
     insertFakeAttempt({

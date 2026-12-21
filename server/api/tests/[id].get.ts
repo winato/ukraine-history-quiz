@@ -7,19 +7,17 @@ import {
   findOwnedAttempt,
   isInProgress,
   loadIssuedQuestions,
-  toCompletedAttempt,
 } from '~~/server/utils/quiz-attempts'
 import { toAnswerDetail, toTestAttemptSummary } from '~~/server/utils/quiz-mappers'
 
 export default defineAttemptHandler(async (event, { owner }): Promise<TestAttemptDetail> => {
   const { id: attemptId } = parseRouterParams(event, testAttemptIdParamsSchema, 'Invalid attempt ID')
 
-  const attemptRecord = await findOwnedAttempt(attemptId, owner)
+  const attempt = await findOwnedAttempt(attemptId, owner)
 
   // The detail reveals correct answers, so it must not be readable before the attempt is finished
-  if (isInProgress(attemptRecord)) throw apiError('ATTEMPT_IN_PROGRESS')
+  if (isInProgress(attempt)) throw apiError('ATTEMPT_IN_PROGRESS')
 
-  const attempt = toCompletedAttempt(attemptRecord)
   const questions = await loadIssuedQuestions(attempt.answers.map((answer) => answer.questionId))
 
   return {
