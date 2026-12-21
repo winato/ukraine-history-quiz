@@ -26,10 +26,18 @@ const answerQuestion = async (page: Page, questionNumber: number): Promise<void>
   await advanceButton.click()
 }
 
-/** On /quiz/take: answers every question correctly, one after another, and submits. */
-export const answerAllQuestions = async (page: Page): Promise<void> => {
-  await QUESTION_NUMBERS.reduce<Promise<void>>(async (previousAnswer, questionNumber) => {
+const answerQuestions = async (page: Page, questionNumbers: ReadonlyArray<number>): Promise<void> => {
+  await questionNumbers.reduce<Promise<void>>(async (previousAnswer, questionNumber) => {
     await previousAnswer
     await answerQuestion(page, questionNumber)
   }, Promise.resolve())
+}
+
+/** On /quiz/take: answers every question correctly, one after another, and submits. */
+export const answerAllQuestions = (page: Page): Promise<void> => answerQuestions(page, QUESTION_NUMBERS)
+
+/** On /quiz/take: answers all questions but the last one and stops there. */
+export const answerQuestionsBeforeLast = async (page: Page): Promise<void> => {
+  await answerQuestions(page, QUESTION_NUMBERS.slice(0, -1))
+  await expectQuestion(page, QUESTIONS_PER_TEST)
 }

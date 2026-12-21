@@ -78,8 +78,8 @@ watch(isTimeUp, (hasTimeRunOut: boolean): void => {
   }
 
   &--danger {
-    color: #c2410c;
-    background: #fff7ed;
+    color: $color-urgent-text;
+    background: $color-urgent-bg;
   }
 
   &--critical {

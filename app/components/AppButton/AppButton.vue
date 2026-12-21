@@ -68,21 +68,21 @@ const buttonClasses = computed(
   }
 
   &--danger {
-    color: $color-surface;
-    background: $color-error-text;
+    color: $color-on-fill;
+    background: $color-danger-fill;
 
     &:hover:not(:disabled) {
-      background: $color-error-dark;
+      background: $color-danger-fill-hover;
     }
   }
 
   &--success {
-    color: $color-surface;
-    background: $color-success;
-    box-shadow: 0 4px 14px rgba(22, 163, 74, 0.3);
+    color: $color-on-fill;
+    background: $color-success-fill;
+    box-shadow: $shadow-btn-success;
 
     &:hover:not(:disabled) {
-      background: $color-success-text;
+      background: $color-success-fill-hover;
       transform: translateY(-1px);
     }
   }

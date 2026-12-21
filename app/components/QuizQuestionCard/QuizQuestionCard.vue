@@ -72,7 +72,7 @@ const options = computed((): Array<QuizQuestionOption> =>
     border-radius: $radius-full;
 
     &--easy   { color: $color-success-text; background: $color-success-subtle; }
-    &--medium { color: $color-warning-text; background: #fef9c3; }
+    &--medium { color: $color-warning-text; background: $color-warning-subtle; }
     &--hard   { color: $color-error-text; background: $color-error-subtle; }
   }
 

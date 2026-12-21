@@ -2,6 +2,10 @@
   <div class="auth-card">
     <div class="auth-card__bg" />
 
+    <div class="auth-card__theme">
+      <ThemeSwitcher />
+    </div>
+
     <div class="auth-card__panel">
       <div class="auth-card__header">
         <div class="auth-card__logo">
@@ -52,6 +56,13 @@ const submitButtonLabel = computed((): string => (props.isSubmitting ? props.pen
 
   &__bg {
     @include page-glow($bg-radial-blue-strong, $bg-radial-yellow-strong);
+  }
+
+  &__theme {
+    position: absolute;
+    top: 1rem;
+    right: 1.5rem;
+    z-index: 10;
   }
 
   &__panel {

@@ -110,3 +110,29 @@ LAST_QUESTION_CASES.forEach(({ name, hasAllAnswers }) => {
     }, Promise.resolve())
   })
 })
+
+test('take page headers fit the timer and the theme button on one line at 360px', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await loginViaUi(page, await registerViaApi(page.request))
+
+  const expectHeaderFits = async (path: string): Promise<void> => {
+    await gotoHydrated(page, path)
+    await expect(page.getByRole('timer')).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Тема: / })).toBeInViewport({ ratio: 1 })
+    const { left, right } = await getContentEdges(page.locator('.app-header__inner'))
+    expect({ left, right }).toEqual(toExpectedEdges(360))
+    const headerBox = await page.locator('.app-header').boundingBox()
+    expect(headerBox?.height).toBeLessThan(70)
+    await expectNoSidewaysScroll(page)
+  }
+
+  await expectHeaderFits('/quiz/take')
+  await expectHeaderFits(`/exam/take?variant=${EXAM_VARIANT_2026}`)
+})
+
+test('a guest header without a back link keeps the theme menu on a phone screen', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await gotoHydrated(page, '/quiz/results/aaaaaaaaaaaaaaaaaaaaaaaa')
+  await page.getByRole('button', { name: /^Тема: / }).click()
+  await expect(page.getByRole('menu')).toBeInViewport({ ratio: 1 })
+})

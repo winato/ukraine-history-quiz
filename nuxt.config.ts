@@ -10,7 +10,7 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
   ssr: !isApiMocksPreview,
 
-  modules: ['@sidebase/nuxt-auth', '@nuxt/eslint', '@nuxt/fonts'],
+  modules: ['@sidebase/nuxt-auth', '@nuxt/eslint', '@nuxt/fonts', '@nuxtjs/color-mode'],
 
   typescript: {
     nodeTsConfig: {
@@ -21,7 +21,19 @@ export default defineNuxtConfig({
     },
   },
 
-  css: ['~/assets/css/main.css'],
+  css: ['~/assets/css/theme.css', '~/assets/css/main.css'],
+
+  // Puts `light` or `dark` on <html> from an inline script, before the first paint. Used through `useTheme`
+  colorMode: {
+    // The server has to know the choice: with localStorage, hydration applies the system theme for a moment
+    storage: 'cookie',
+    storageKey: 'uhq-theme',
+    cookieAttrs: { sameSite: 'lax' },
+    // No cookie until the user picks a theme
+    persistOnLoad: false,
+    // Elements have color transitions of different lengths; without this they change one after another
+    disableTransition: true,
+  },
 
   app: {
     head: {

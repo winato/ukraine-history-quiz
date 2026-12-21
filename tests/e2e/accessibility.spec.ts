@@ -2,21 +2,41 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { expect } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import { gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
-import { startAttemptViaApi, submitAttemptViaApi, submitAttemptWithMistakesViaApi } from './helpers/attempts'
+import {
+  startAttemptViaApi,
+  submitAttemptViaApi,
+  submitAttemptWithMistakesViaApi,
+  submitSessionViaApi,
+} from './helpers/attempts'
 import { EXAM_VARIANT_2026, submitExamAttemptViaApi } from './helpers/exams'
 import { createGuestSessionViaApi, GUEST_BANNER_TITLE, test } from './helpers/guest'
+import { answerQuestionsBeforeLast, correctOptionButton } from './helpers/quiz'
 
 // WCAG 2.1 A/AA rules only: best-practice rules are advisory and would make the suite noisy
 const WCAG_TAGS: ReadonlyArray<string> = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
 
-const expectNoAxeViolations = async (page: Page): Promise<void> => {
+const THEMES = ['light', 'dark'] as const
+
+// Rule ids and offending selectors, so a failure says what to fix without opening the report
+const getViolationSummaries = async (page: Page): Promise<ReadonlyArray<string>> => {
   const { violations } = await new AxeBuilder({ page }).withTags([...WCAG_TAGS]).analyze()
-  // Rule ids and offending selectors, so a failure says what to fix without opening the report
-  const violationSummaries = violations.map(
+  return violations.map(
     (violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`,
   )
-  expect(violationSummaries).toEqual([])
 }
+
+/** Scans the current state in both themes: the page follows the emulated system setting without a reload. */
+const expectNoAxeViolations = async (page: Page): Promise<void> => {
+  await THEMES.reduce<Promise<void>>(async (previousScan, theme) => {
+    await previousScan
+    await page.emulateMedia({ colorScheme: theme })
+    await expect(page.locator('html')).toHaveClass(theme)
+    expect(await getViolationSummaries(page), `${theme} theme`).toEqual([])
+  }, Promise.resolve())
+}
+
+// Answering up to the last question has to fit in the short e2e attempt
+test.use({ launchOptions: { slowMo: 0 } })
 
 test.describe('accessibility', () => {
   test.describe('guest pages', () => {
@@ -32,6 +52,13 @@ test.describe('accessibility', () => {
         await expectNoAxeViolations(page)
       })
     })
+  })
+
+  test('open theme menu has no WCAG violations', async ({ page }) => {
+    await gotoHydrated(page, '/')
+    await page.getByRole('button', { name: 'Тема: системна' }).click()
+    await expect(page.getByRole('menu')).toBeVisible()
+    await expectNoAxeViolations(page)
   })
 
   test('quiz history has no WCAG violations', async ({ page }) => {
@@ -88,6 +115,23 @@ test.describe('accessibility', () => {
     await loginViaUi(page, credentials)
     await gotoHydrated(page, '/quiz/take')
     await expect(page.getByText(/^Питання 1 із/)).toBeVisible()
+    await expectNoAxeViolations(page)
+  })
+
+  test('last quiz question with the enabled submit button has no WCAG violations', async ({ page }) => {
+    await loginViaUi(page, await registerViaApi(page.request))
+    await gotoHydrated(page, '/quiz/take')
+    await answerQuestionsBeforeLast(page)
+    await correctOptionButton(page).click()
+    await expect(page.getByRole('button', { name: 'Завершити тест' })).toBeEnabled()
+    await expectNoAxeViolations(page)
+  })
+
+  test('results page with wrong answers has no WCAG violations', async ({ page }) => {
+    await createGuestSessionViaApi(page.request)
+    const { attemptId } = await submitSessionViaApi(page.request, await startAttemptViaApi(page.request), 4)
+    await gotoHydrated(page, `/quiz/results/${attemptId}`)
+    await expect(page.getByText('6 із 10 правильно')).toBeVisible()
     await expectNoAxeViolations(page)
   })
 

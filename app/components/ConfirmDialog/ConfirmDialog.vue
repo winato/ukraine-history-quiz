@@ -78,7 +78,7 @@ const handleCancel = (): void => {
   justify-content: center;
   align-items: center;
   padding: 1.5rem;
-  background: rgba(17, 24, 39, 0.45);
+  background: $color-overlay;
   backdrop-filter: blur(2px);
 
   &__panel {
@@ -87,7 +87,7 @@ const handleCancel = (): void => {
     padding: 1.75rem;
     background: $color-surface;
     border-radius: 1rem;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+    box-shadow: $shadow-dialog;
     outline: none;
   }
 

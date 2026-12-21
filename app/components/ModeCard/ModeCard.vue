@@ -48,7 +48,7 @@ const imageUrl = computed((): string => toExamImageUrl(baseURL, props.imageSrc))
   &--link:hover,
   &--link:focus-visible {
     border-color: $color-primary-border;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.09);
+    box-shadow: $shadow-hover;
     transform: translateY(-2px);
   }
 
@@ -61,8 +61,8 @@ const imageUrl = computed((): string => toExamImageUrl(baseURL, props.imageSrc))
     height: auto;
     aspect-ratio: 1;
     margin-bottom: 0.25rem;
-    // The icons are rounded squares on a light backdrop: clip its corners off
-    border-radius: 22%;
+    // The icons are rounded squares on a light backdrop with a shadow below: cut it off, it shows on a dark card
+    clip-path: inset(2.5% 3% 4% 3.5% round 24%);
   }
 
   &--disabled &__image {

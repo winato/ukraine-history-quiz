@@ -4,6 +4,7 @@
 
     <header class="landing__header">
       <AppLogo />
+      <ThemeSwitcher />
     </header>
 
     <main class="landing__main">
@@ -96,7 +97,10 @@ definePageMeta({ auth: false, middleware: 'guest' })
 
   &__header {
     position: relative;
+    // Above `main`, which would cover the open theme menu
+    z-index: 10;
     display: flex;
+    justify-content: space-between;
     align-items: center;
     padding-block: 1.5rem;
 
@@ -135,8 +139,8 @@ definePageMeta({ auth: false, middleware: 'guest' })
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: $color-primary;
-    background: rgba(59, 130, 246, 0.1);
-    border: 1px solid rgba(59, 130, 246, 0.2);
+    background: $color-primary-tint;
+    border: 1px solid $color-primary-tint-border;
     border-radius: $radius-full;
   }
 
@@ -211,7 +215,7 @@ definePageMeta({ auth: false, middleware: 'guest' })
     padding: 1.75rem;
     background: $color-surface;
     border-radius: $radius-xl;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1), 0 4px 16px rgba(0, 0, 0, 0.06);
+    box-shadow: $shadow-lg;
     transform: rotate(1.5deg);
   }
 
@@ -253,7 +257,7 @@ definePageMeta({ auth: false, middleware: 'guest' })
       font-weight: 500;
       color: $color-success-dark;
       background: $color-success-bg;
-      border-color: #86efac;
+      border-color: $color-success-border-strong;
     }
   }
 

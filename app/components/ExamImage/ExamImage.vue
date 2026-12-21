@@ -51,7 +51,7 @@ watch(isZoomed, async (isOpen: boolean): Promise<void> => {
   display: block;
   max-width: 100%;
   padding: 0;
-  background: $color-surface;
+  background: $color-image-backing;
   border: 1.5px solid $color-border;
   border-radius: $radius-md;
   overflow: hidden;
@@ -89,7 +89,7 @@ watch(isZoomed, async (isOpen: boolean): Promise<void> => {
     align-items: center;
     gap: 1rem;
     padding: 1.5rem;
-    background: rgba(17, 24, 39, 0.8);
+    background: $color-overlay-strong;
     outline: none;
     cursor: zoom-out;
   }
@@ -97,7 +97,7 @@ watch(isZoomed, async (isOpen: boolean): Promise<void> => {
   &__zoomed {
     max-width: 100%;
     max-height: calc(100vh - 6rem);
-    background: $color-surface;
+    background: $color-image-backing;
     border-radius: $radius-md;
     object-fit: contain;
   }
