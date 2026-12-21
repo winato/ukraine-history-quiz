@@ -9,6 +9,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # The merge is made with this token, so without it "Closes #N" in a PR body doesn't close the issue
+  issues: write
 
 jobs:
   toggle:
