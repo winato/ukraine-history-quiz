@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { formatDuration, formatSpokenDuration, getAttemptDurationSeconds, toIsoDuration, toScoreLevel } from './quiz'
+import {
+  formatDate,
+  formatDuration,
+  formatSpokenDuration,
+  getAttemptDurationSeconds,
+  pluralize,
+  toIsoDuration,
+  type PluralForms,
+} from './format'
 
 const STARTED_AT = '2026-01-15T10:00:00.000Z'
 
@@ -50,15 +58,27 @@ describe('duration formatting', () => {
   })
 })
 
-describe('toScoreLevel', () => {
+describe('pluralize', () => {
+  const YEAR_FORMS: PluralForms = { zero: 'років', one: 'рік', two: 'роки', few: 'роки', many: 'років', other: 'року' }
+
   it.each([
-    [100, 'high'],
-    [80, 'high'],
-    [79, 'mid'],
-    [50, 'mid'],
-    [49, 'low'],
-    [0, 'low'],
-  ] as const)('maps %i%% to %s', (percentage, expectedLevel) => {
-    expect(toScoreLevel(percentage)).toBe(expectedLevel)
+    [0, '0 років'],
+    [1, '1 рік'],
+    [2, '2 роки'],
+    [5, '5 років'],
+    [11, '11 років'],
+    [12, '12 років'],
+    [21, '21 рік'],
+    [22, '22 роки'],
+    [111, '111 років'],
+  ])('%i → %s', (count, expectedText) => {
+    expect(pluralize(count, YEAR_FORMS)).toBe(expectedText)
+  })
+})
+
+describe('formatDate', () => {
+  it('writes the date out in Ukrainian', () => {
+    const formattedDate = formatDate('2026-01-15T12:00:00.000Z')
+    expect(formattedDate).toContain('15 січня 2026')
   })
 })

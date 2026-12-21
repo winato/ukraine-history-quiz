@@ -82,3 +82,31 @@
     50% { opacity: 0.5; }
   }
 }
+
+// One placeholder block; pass no height when modifiers set different ones
+@mixin skeleton-block($radius: $radius-lg, $height: null) {
+  height: $height;
+  border-radius: $radius;
+
+  @include skeleton;
+}
+
+@mixin skeleton-stack($gap: 0.75rem) {
+  display: flex;
+  flex-direction: column;
+  gap: $gap;
+}
+
+// Page name or progress text on the right of `AppHeader`
+@mixin header-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: $color-text-secondary;
+}
+
+// Progress text and timer side by side in `AppHeader`
+@mixin header-status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}

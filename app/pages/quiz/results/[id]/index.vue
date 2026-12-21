@@ -2,10 +2,7 @@
   <div class="results">
     <div class="results__bg" />
 
-    <AppHeader max-width="680px">
-      <template #left>
-        <NuxtLink v-if="!isGuest" to="/quiz" class="results__back">← Всі тести</NuxtLink>
-      </template>
+    <AppHeader max-width="680px" :back-to="isGuest ? undefined : '/quiz'" back-label="Всі тести">
       <template #right>
         <span class="results__header-label">Результати тесту</span>
       </template>
@@ -77,7 +74,8 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useMistakesSummary, useTestAttemptDetail } from '~/composables/useQuiz'
 import { isApiError } from '~/utils/api-error'
-import { formatDate, toScoreLevel } from '~/utils/quiz'
+import { formatDate } from '~/utils/format'
+import { toScoreLevel } from '~/utils/score'
 
 definePageMeta({ middleware: 'auth-or-guest', title: 'Результат тесту' })
 
@@ -121,22 +119,8 @@ const scoreColorClass = computed((): string =>
     @include page-glow;
   }
 
-  &__back {
-    font-size: 0.875rem;
-    font-weight: 500;
-    text-decoration: none;
-    color: $color-primary;
-    transition: opacity 0.15s;
-
-    &:hover {
-      opacity: 0.75;
-    }
-  }
-
   &__header-label {
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: $color-text-secondary;
+    @include header-label;
   }
 
   &__main {
@@ -147,15 +131,11 @@ const scoreColorClass = computed((): string =>
   }
 
   &__skeletons {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+    @include skeleton-stack;
   }
 
   &__skeleton {
-    border-radius: $radius-xl;
-
-    @include skeleton;
+    @include skeleton-block($radius-xl);
 
     &--summary { height: 10rem; }
     &--answer  { height: 6rem; }

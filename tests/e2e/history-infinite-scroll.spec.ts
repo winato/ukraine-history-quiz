@@ -26,7 +26,7 @@ test('loads 10 results first and the rest on scroll', async ({ page, request }) 
   await page.setViewportSize({ width: 1280, height: 500 })
   await gotoHydrated(page, '/quiz')
 
-  const attemptRows = page.locator('.quiz-page__attempt-item')
+  const attemptRows = page.locator('.attempt-history-list__item')
   await expect(attemptRows).toHaveCount(HISTORY_PAGE_SIZE)
 
   await attemptRows.last().scrollIntoViewIfNeeded()

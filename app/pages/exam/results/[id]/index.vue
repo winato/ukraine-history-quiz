@@ -2,10 +2,7 @@
   <div class="exam-results">
     <div class="exam-results__bg" />
 
-    <AppHeader max-width="760px">
-      <template #left>
-        <NuxtLink to="/exam" class="exam-results__back">← Всі тести НМТ</NuxtLink>
-      </template>
+    <AppHeader max-width="760px" back-to="/exam" back-label="Всі тести НМТ">
       <template #right>
         <span class="exam-results__header-label">Результат повного тесту</span>
       </template>
@@ -66,7 +63,8 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useExamAttemptDetail } from '~/composables/useExam'
 import { EXAM_SECTION_TITLES, formatPoints } from '~/utils/exam'
-import { formatDate, toScoreLevel, type ScoreLevel } from '~/utils/quiz'
+import { formatDate } from '~/utils/format'
+import { toScoreLevel, type ScoreLevel } from '~/utils/score'
 
 interface SectionRow {
   readonly range: string
@@ -108,22 +106,8 @@ const retakePath = computed((): string => `/exam/take?variant=${attemptDetail.va
     @include page-glow;
   }
 
-  &__back {
-    font-size: 0.875rem;
-    font-weight: 500;
-    text-decoration: none;
-    color: $color-primary;
-    transition: opacity 0.15s;
-
-    &:hover {
-      opacity: 0.75;
-    }
-  }
-
   &__header-label {
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: $color-text-secondary;
+    @include header-label;
   }
 
   &__main {
@@ -134,15 +118,11 @@ const retakePath = computed((): string => `/exam/take?variant=${attemptDetail.va
   }
 
   &__skeletons {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+    @include skeleton-stack;
   }
 
   &__skeleton {
-    border-radius: $radius-xl;
-
-    @include skeleton;
+    @include skeleton-block($radius-xl);
 
     &--summary {
       height: 16rem;

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { ExamAttemptSession, ExamTask, ExamVariantSummary, SavedExamAnswer } from '~/api/generated/model'
 import ActiveAttemptChoice from '~/components/ActiveAttemptChoice/ActiveAttemptChoice.vue'
+import AppHeader from '~/components/AppHeader/AppHeader.vue'
 import ConfirmDialog from '~/components/ConfirmDialog/ConfirmDialog.vue'
 import ExamAnswerGrid from '~/components/ExamAnswerGrid/ExamAnswerGrid.vue'
 import ExamNav from '~/components/ExamNav/ExamNav.vue'
@@ -11,8 +12,8 @@ import ExamTaskControls from '~/components/ExamTaskControls/ExamTaskControls.vue
 import ExamTaskMultiple from '~/components/ExamTaskMultiple/ExamTaskMultiple.vue'
 import ExamTaskSingle from '~/components/ExamTaskSingle/ExamTaskSingle.vue'
 import ExamTaskStem from '~/components/ExamTaskStem/ExamTaskStem.vue'
-import QuizTimeUpNotice from '~/components/QuizTimeUpNotice/QuizTimeUpNotice.vue'
-import QuizTimer from '~/components/QuizTimer/QuizTimer.vue'
+import AttemptTimeUpNotice from '~/components/AttemptTimeUpNotice/AttemptTimeUpNotice.vue'
+import AttemptTimer from '~/components/AttemptTimer/AttemptTimer.vue'
 import ExamTakePage from './index.vue'
 import { buildApiError } from '~~/tests/unit/api-error'
 
@@ -79,6 +80,7 @@ const mountPage = () =>
     global: {
       components: {
         ActiveAttemptChoice,
+        AppHeader,
         ConfirmDialog,
         ExamAnswerGrid,
         ExamNav,
@@ -87,14 +89,13 @@ const mountPage = () =>
         ExamTaskMultiple,
         ExamTaskSingle,
         ExamTaskStem,
-        QuizTimeUpNotice,
-        QuizTimer,
+        AttemptTimeUpNotice,
+        AttemptTimer,
       },
       stubs: {
         Teleport: true,
         ExamImage: true,
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
-        AppHeader: { template: '<header><slot name="left" /><slot name="right" /></header>' },
       },
     },
   })

@@ -2,29 +2,25 @@
   <div class="exam-take">
     <div class="exam-take__bg" />
 
-    <AppHeader max-width="760px">
-      <template #left>
-        <NuxtLink to="/exam" class="exam-take__back">← Назад</NuxtLink>
-      </template>
+    <AppHeader max-width="760px" back-to="/exam" back-label="Назад">
       <template #right>
         <div class="exam-take__status">
           <span class="exam-take__progress-label">{{ headerLabel }}</span>
-          <QuizTimer v-if="remainingSeconds !== null" :remaining-seconds="remainingSeconds" />
+          <AttemptTimer v-if="remainingSeconds !== null" :remaining-seconds="remainingSeconds" />
         </div>
       </template>
     </AppHeader>
 
     <main class="exam-take__main">
-      <div v-if="isLoading" class="exam-take__skeletons">
+      <div v-if="startState.kind === 'loading'" class="exam-take__skeletons">
         <div class="exam-take__skeleton exam-take__skeleton--nav" />
         <div class="exam-take__skeleton exam-take__skeleton--task" />
       </div>
 
       <ActiveAttemptChoice
-        v-else-if="hasActiveAttemptConflict"
-        active-mode="random"
+        v-else-if="startState.kind === 'conflict'"
         title="У вас є незавершений повний тест іншого варіанта"
-        :is-pending="isStartPending || !activeVariantSlug"
+        :is-pending="isChoiceDisabled"
         @continue-active="continueActiveAttempt"
         @finish-active="finishActiveAndStart"
       />
@@ -35,7 +31,7 @@
       </div>
 
       <div v-else-if="currentTask && currentAnswer">
-        <QuizTimeUpNotice v-if="isExpired" :has-submit-failed="hasSubmitFailed" @retry="submitAttempt" />
+        <AttemptTimeUpNotice v-if="isExpired" :has-submit-failed="hasSubmitFailed" @retry="submitAttempt" />
 
         <ExamNav
           :sections="sections"
@@ -74,64 +70,29 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { useExamProgress } from '~/composables/useExamProgress'
-import { useExamVariants, useSaveExamAnswer, useStartExamAttempt, useSubmitExamAttempt } from '~/composables/useExam'
+import { useSaveExamAnswer, useSubmitExamAttempt } from '~/composables/useExam'
+import { useExamStart } from '~/composables/useExamStart'
 import { useTimedAttempt } from '~/composables/useTimedAttempt'
 import type { ExamAnswer, ExamAttemptSummary } from '~/api/generated/model'
-import { isApiError } from '~/utils/api-error'
 import { groupExamSections, type ExamSection } from '~/utils/exam'
 
 definePageMeta({ middleware: 'auth', title: 'Повний тест НМТ' })
 
 const route = useRoute()
-const router = useRouter()
 const variantSlug = typeof route.query.variant === 'string' ? route.query.variant : undefined
 
-const {
-  mutate: startExamAttempt,
-  data: attemptSession,
-  isError: hasStartFailed,
-  error: startError,
-  isPending: isStartPending,
-} = useStartExamAttempt()
+const { startState, attemptSession, isChoiceDisabled, continueActiveAttempt, finishActiveAndStart } =
+  useExamStart(variantSlug)
 const { mutate: saveExamAnswer } = useSaveExamAnswer()
 const { mutateAsync: submitExamAttempt, isPending: isSubmitting } = useSubmitExamAttempt()
 
-const hasActiveAttemptConflict = computed(
-  (): boolean => hasStartFailed.value && isApiError(startError.value, 'ACTIVE_ATTEMPT_CONFLICT'),
-)
-// Only needed to find the variant of the unfinished attempt when the user wants to go back to it
-const { data: examVariants } = useExamVariants(hasActiveAttemptConflict)
-
-// Started on the client only: the server creates (or resumes) the attempt, so SSR must not trigger it
-onMounted((): void => {
-  if (variantSlug) startExamAttempt({ slug: variantSlug, data: {} })
-})
-
 const loadErrorText = computed((): string | null => {
-  if (!variantSlug || (hasStartFailed.value && isApiError(startError.value, 'EXAM_VARIANT_NOT_FOUND'))) {
-    return 'Такого варіанта тесту немає.'
-  }
-  return hasStartFailed.value ? 'Не вдалося почати тест. Спробуйте ще раз.' : null
+  if (startState.value.kind === 'unknownVariant') return 'Такого варіанта тесту немає.'
+  return startState.value.kind === 'error' ? 'Не вдалося почати тест. Спробуйте ще раз.' : null
 })
-const isLoading = computed((): boolean => attemptSession.value === undefined && !hasStartFailed.value && Boolean(variantSlug))
-
-const activeVariantSlug = computed(
-  (): string | undefined => examVariants.value?.find((variant) => variant.activeAttemptId !== undefined)?.slug,
-)
-
-const continueActiveAttempt = async (): Promise<void> => {
-  if (!activeVariantSlug.value) return
-  startExamAttempt({ slug: activeVariantSlug.value, data: {} })
-  // So a reload resumes it instead of asking again
-  await router.replace({ query: { variant: activeVariantSlug.value } })
-}
-
-const finishActiveAndStart = (): void => {
-  if (variantSlug) startExamAttempt({ slug: variantSlug, data: { finishActiveAttempt: true } })
-}
 
 const tasks = computed(() => attemptSession.value?.tasks)
 const sections = computed((): Array<ExamSection> => groupExamSections(tasks.value ?? []))
@@ -159,7 +120,7 @@ const {
 } = useExamProgress({ tasks, saveAnswer })
 
 const headerLabel = computed((): string => {
-  if (hasActiveAttemptConflict.value) return 'Незавершений тест'
+  if (startState.value.kind === 'conflict') return 'Незавершений тест'
   if (loadErrorText.value) return 'Тест недоступний'
   if (!currentTask.value || !tasks.value) return 'Завантаження…'
   return `Завдання ${currentTask.value.number} із ${tasks.value.length}`
@@ -205,28 +166,12 @@ const confirmFinish = async (): Promise<void> => {
     @include page-glow;
   }
 
-  &__back {
-    font-size: 0.875rem;
-    font-weight: 500;
-    text-decoration: none;
-    color: $color-primary;
-    transition: opacity 0.15s;
-
-    &:hover {
-      opacity: 0.75;
-    }
-  }
-
   &__status {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
+    @include header-status;
   }
 
   &__progress-label {
-    font-size: 0.85rem;
-    font-weight: 500;
-    color: $color-text-secondary;
+    @include header-label;
   }
 
   &__main {
@@ -237,15 +182,11 @@ const confirmFinish = async (): Promise<void> => {
   }
 
   &__skeletons {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
+    @include skeleton-stack(1rem);
   }
 
   &__skeleton {
-    border-radius: $radius-xl;
-
-    @include skeleton;
+    @include skeleton-block($radius-xl);
 
     &--nav {
       height: 9rem;

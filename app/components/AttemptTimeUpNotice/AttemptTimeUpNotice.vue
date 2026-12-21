@@ -1,27 +1,27 @@
 <template>
-  <div class="quiz-time-up-notice" role="status">
-    <p class="quiz-time-up-notice__title">Час вийшов</p>
+  <div class="attempt-time-up-notice" role="status">
+    <p class="attempt-time-up-notice__title">Час вийшов</p>
     <template v-if="props.hasSubmitFailed">
-      <p class="quiz-time-up-notice__text">Не вдалося відправити відповіді. Вони збережені, спробуйте ще раз.</p>
-      <button type="button" class="quiz-time-up-notice__retry" @click="emit('retry')">Спробувати знову</button>
+      <p class="attempt-time-up-notice__text">Не вдалося відправити відповіді. Вони збережені, спробуйте ще раз.</p>
+      <button type="button" class="attempt-time-up-notice__retry" @click="emit('retry')">Спробувати знову</button>
     </template>
-    <p v-else class="quiz-time-up-notice__text">Відправляємо ваші відповіді…</p>
+    <p v-else class="attempt-time-up-notice__text">Відправляємо ваші відповіді…</p>
   </div>
 </template>
 
 <script setup lang="ts">
-interface QuizTimeUpNoticeProps {
+interface AttemptTimeUpNoticeProps {
   readonly hasSubmitFailed: boolean
 }
 
-const props = defineProps<QuizTimeUpNoticeProps>()
+const props = defineProps<AttemptTimeUpNoticeProps>()
 const emit = defineEmits<{
   retry: []
 }>()
 </script>
 
 <style lang="scss" scoped>
-.quiz-time-up-notice {
+.attempt-time-up-notice {
   display: flex;
   flex-direction: column;
   align-items: center;

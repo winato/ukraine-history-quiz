@@ -61,17 +61,13 @@ const statusMessage = computed((): string => {
   margin-top: 0.75rem;
 
   &__skeletons {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
     width: 100%;
+
+    @include skeleton-stack;
   }
 
   &__skeleton {
-    height: 5rem;
-    border-radius: $radius-lg;
-
-    @include skeleton;
+    @include skeleton-block($height: 5rem);
   }
 
   &__status {

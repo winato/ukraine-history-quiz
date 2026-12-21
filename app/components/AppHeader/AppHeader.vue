@@ -1,7 +1,9 @@
 <template>
   <header class="app-header">
     <div class="app-header__inner" :style="{ maxWidth: props.maxWidth ?? '900px' }">
-      <slot name="left" />
+      <slot name="left">
+        <NuxtLink v-if="props.backTo" :to="props.backTo" class="app-header__back">← {{ props.backLabel }}</NuxtLink>
+      </slot>
       <slot name="right" />
     </div>
   </header>
@@ -10,6 +12,8 @@
 <script setup lang="ts">
 interface AppHeaderProps {
   readonly maxWidth?: string
+  readonly backTo?: string
+  readonly backLabel?: string
 }
 
 const props = defineProps<AppHeaderProps>()
@@ -28,6 +32,18 @@ const props = defineProps<AppHeaderProps>()
     align-items: center;
     margin: 0 auto;
     padding: 1rem 1.5rem;
+  }
+
+  &__back {
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    color: $color-primary;
+    transition: opacity 0.15s;
+
+    &:hover {
+      opacity: 0.75;
+    }
   }
 }
 </style>

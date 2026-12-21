@@ -63,7 +63,7 @@ test('starts a mistakes attempt from the dashboard and reports the progress', as
 
   await gotoHydrated(page, '/quiz')
   await expect(page.getByRole('link', mistakesButton(4))).toBeVisible()
-  await expect(page.locator('.quiz-page__attempt-item .attempt-mode-badge')).toHaveCount(1)
+  await expect(page.locator('.attempt-history-list__item .attempt-mode-badge')).toHaveCount(1)
 })
 
 test('asks what to do with an unfinished attempt of the other kind', async ({ page, request }) => {
