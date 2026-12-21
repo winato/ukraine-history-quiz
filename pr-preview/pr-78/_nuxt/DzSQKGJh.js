@@ -1,0 +1,1 @@
+import{D as e,O as t}from"#entry";import{t as n}from"./CpCMRr27.js";import{t as r}from"./rVMDLz3b.js";var i=e(()=>{if(n().value)return t(r.login)});export{i as default};
