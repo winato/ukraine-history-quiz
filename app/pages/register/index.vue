@@ -33,14 +33,15 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { registerUser } from '~/api/generated/endpoints'
+import { withCallbackUrl } from '~/utils/callback-url'
+import { ROUTES } from '~/utils/routes'
 import type { RegisterForm } from './register.types'
-import { withCallbackUrl } from '../login/login.utils'
 import { extractRegisterErrorMessage } from './register.utils'
 
 definePageMeta({ auth: false, middleware: 'guest', title: 'Реєстрація' })
 
 const route = useRoute()
-const loginLink = withCallbackUrl('/login', route.query.callbackUrl)
+const loginLink = withCallbackUrl(ROUTES.login, route.query.callbackUrl)
 
 const form = reactive<RegisterForm>({ email: '', password: '', confirmPassword: '' })
 const errorMessage = ref('')

@@ -21,7 +21,7 @@ user's global rules, so it isn't repeated here. `app/api/generated/` is exempt f
 
 Styles are plain SCSS (no Tailwind). Fonts: `@nuxt/fonts` self-hosts Ubuntu (weights in `nuxt.config.ts`), no Google CDN.
 Base components: pages use `AppPage` (backdrop, header, `main` in the one 1080px `container`), buttons and button-like links
-use `AppButton` (`variant`, `size`, `to`, `isDisabled`), plus `RetryButton` and `OptionLetter`. Don't restyle buttons or set
+use `AppButton` (`variant`, `size`, `to`, `isDisabled`), plus `RetryButton` and `OptionLetter`. The score card on both results pages is `AttemptResultSummary`. Don't restyle buttons or set
 container widths in pages. `tests/unit/setup.ts` registers these globally for specs.
 Use the `-text` shades (`$color-success-text`, …) for small text on tinted backgrounds: base shades fail WCAG AA.
 
@@ -67,14 +67,20 @@ app/
   composables/useQuizStart.ts  /quiz/take start: guest session + start + mode conflict as one `startState`
                         (`loading | guestLimit | tooManyRequests | noMistakes | conflict | error | ready`)
   composables/useExamStart.ts  exam counterpart of useQuizStart.ts: `loading | unknownVariant | conflict | error | ready`
-  composables/useDeleteAttemptDialog.ts  state of the delete dialog on both history pages (/quiz, /exam); the list
-                        itself is `components/AttemptHistoryList` (loading / error / empty / rows / paging)
+  composables/useDeleteAttemptDialog.ts  state of the delete dialog in `components/AttemptHistorySection` (heading, list,
+                        paging, dialog), which /quiz and /exam pass the whole history query and delete mutation;
+                        the list itself is `components/AttemptHistoryList` (loading / error / empty / rows / paging)
+  composables/useIsGuest.ts  "nobody is signed in"; false while the session is loading
   composables/useExam.ts  exam counterpart of useQuiz.ts: variants, start, autosave, history, detail, submit, delete
   composables/useExamProgress.ts  /exam/take client state: current task, answers, debounced per-task autosave
   utils/api-error.ts    `isApiError(error, code)` / `getApiErrorCode`: the client branches on `data.code`, never on
                         HTTP status (specs build errors with `buildApiError` from `tests/unit/api-error.ts`)
   utils/exam.ts         pure exam helpers: answer state, sections, letters, `formatPoints`
   utils/format.ts       dates, durations, `pluralize(count, forms)` (Ukrainian plurals); shared by quiz and exam
+  utils/routes.ts       `ROUTES` and path helpers (`toQuizResultPath`, `toExamTakePath`, …): no route literals elsewhere
+                        in `app/`; specs keep literal paths, so a typo in `ROUTES` fails them
+  utils/callback-url.ts  `withCallbackUrl`, `toSafeCallbackPath`: only same-origin callback paths are followed
+  utils/mistakes.ts     `toMistakesHint`: why mistakes practice can't be started
   utils/score.ts        `toScoreLevel`: color band of a percentage. Exam code never imports quiz-specific modules
   pages/                file routes: / (landing), /login, /register, /dashboard (mode cards, signed-in home,
                         guests too), /quiz (quiz intro + history),
@@ -170,7 +176,7 @@ Exam keys: `['api','exams']` (variants, with `activeAttemptId`/`bestScore`), `['
   accept guests (start, answers, submit, detail); history and delete are user-only. One completed attempt per guest
   (403 on start). Guest attempts move to the account on register and on the first attempt request that carries
   both a session and the cookie (`claimGuestAttempts`); the cookie is then cleared. Pages: `middleware: 'auth-or-guest'`
-  for `/quiz/take` and `/quiz/results/[id]`; login/register pass a sanitised `callbackUrl` (`login.utils.ts`).
+  for `/quiz/take` and `/quiz/results/[id]`; login/register pass a sanitised `callbackUrl` (`app/utils/callback-url.ts`).
 - Pages: `definePageMeta({ middleware: 'auth' })` for protected pages, `definePageMeta({ auth: false })`
   for public ones (nuxt-auth `globalAppMiddleware` is off).
 - A production server needs `AUTH_ORIGIN` (or it throws `AUTH_NO_ORIGIN` on start) plus `NEXTAUTH_URL`,

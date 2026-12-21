@@ -1,5 +1,3 @@
-export interface MistakesPracticeButtonProps {
-  /** `undefined` while the count is loading or after it failed to load. */
-  readonly mistakeCount?: number
-  readonly hasLoadFailed: boolean
-}
+import type { MistakesHintInput } from '~/utils/mistakes'
+
+export type MistakesPracticeButtonProps = MistakesHintInput

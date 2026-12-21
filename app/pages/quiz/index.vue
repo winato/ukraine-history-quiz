@@ -1,32 +1,25 @@
 <template>
-  <AppPage back-to="/dashboard" back-label="Режими" header-label="Швидкий квіз">
+  <AppPage :back-to="ROUTES.dashboard" back-label="Режими" header-label="Швидкий квіз">
     <h1 class="quiz-page__title">Швидкий квіз з історії України</h1>
     <p class="quiz-page__intro">
       10 випадкових питань з НМТ за 10 хвилин. Таймер не зупиняється: коли час вийде, квіз завершиться з
       відповідями, які ви встигли дати.
     </p>
     <div class="quiz-page__actions">
-      <AppButton to="/quiz/take">Почати квіз</AppButton>
+      <AppButton :to="ROUTES.quizTake">Почати квіз</AppButton>
       <MistakesPracticeButton
         :mistake-count="mistakesSummary?.count"
         :has-load-failed="hasMistakesSummaryFailed"
       />
     </div>
 
-    <h2 class="quiz-page__section-title">Ваші результати</h2>
-
-    <AttemptHistoryList
-      :attempts="testHistory"
-      :is-loading="isLoading"
-      :is-error="isError"
-      :has-next-page="hasNextPage"
-      :is-fetching-next-page="isFetchingNextPage"
-      :is-fetch-next-page-error="isFetchNextPageError"
-      :to-result-path="toResultPath"
+    <AttemptHistorySection
+      :history="testHistory"
+      :deletion="testDeletion"
+      :describe-attempt="describeAttempt"
+      :to-result-path="toQuizResultPath"
       empty-title="Ще немає тестів"
       empty-hint="Пройдіть перший тест, щоб побачити результати тут."
-      @load-more="loadNextHistoryPage"
-      @delete-requested="openDialog"
     >
       <template #title="{ attempt }">{{ attempt.score }} / {{ attempt.totalQuestions }} правильно</template>
       <template #badge="{ attempt }">
@@ -37,53 +30,23 @@
           {{ attempt.percentage }}%
         </span>
       </template>
-    </AttemptHistoryList>
-
-    <ConfirmDialog
-      :is-open="isDialogOpen"
-      title="Видалити результат?"
-      :message="dialogMessage"
-      confirm-label="Видалити назавжди"
-      :is-pending="isDeleting"
-      :error-message="deleteErrorMessage"
-      @confirm="confirmDelete"
-      @cancel="closeDialog"
-    />
+    </AttemptHistorySection>
   </AppPage>
 </template>
 
 <script setup lang="ts">
-import { useDeleteAttemptDialog } from '~/composables/useDeleteAttemptDialog'
 import { useDeleteTestAttempt, useMistakesSummary, useTestHistory } from '~/composables/useQuiz'
-import type { TestAttemptSummary } from '~/api/generated/model'
+import { ROUTES, toQuizResultPath } from '~/utils/routes'
 import { toScoreLevel } from '~/utils/score'
+import type { TestAttemptSummary } from '~/api/generated/model'
 
 definePageMeta({ middleware: 'auth', title: 'Швидкий квіз' })
 
-const {
-  data: testHistory,
-  isLoading,
-  isError,
-  hasNextPage,
-  isFetchingNextPage,
-  isFetchNextPageError,
-  fetchNextPage,
-} = useTestHistory()
+const testHistory = useTestHistory()
+const testDeletion = useDeleteTestAttempt()
 const { data: mistakesSummary, isError: hasMistakesSummaryFailed } = useMistakesSummary()
-const { mutateAsync: deleteAttempt, isPending: isDeleting } = useDeleteTestAttempt()
 
-const { isDialogOpen, dialogMessage, deleteErrorMessage, openDialog, closeDialog, confirmDelete } =
-  useDeleteAttemptDialog({
-    deleteAttempt,
-    describeAttempt: ({ score, totalQuestions }: TestAttemptSummary): string => `${score} / ${totalQuestions}`,
-  })
-
-const toResultPath = (attemptId: string): string => `/quiz/results/${attemptId}`
-
-const loadNextHistoryPage = async (): Promise<void> => {
-  // Failures surface through `isFetchNextPageError`, which shows the retry button
-  await fetchNextPage()
-}
+const describeAttempt = ({ score, totalQuestions }: TestAttemptSummary): string => `${score} / ${totalQuestions}`
 </script>
 
 <style lang="scss" scoped>
@@ -110,14 +73,6 @@ const loadNextHistoryPage = async (): Promise<void> => {
     align-items: flex-start;
     gap: 0.75rem;
     margin-bottom: 2.5rem;
-  }
-
-  &__section-title {
-    margin: 0 0 1rem;
-    font-size: 1.25rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    color: $color-text-primary;
   }
 
   &__score {

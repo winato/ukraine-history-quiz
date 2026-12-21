@@ -5,6 +5,7 @@ import type { MistakesSummary, TestAttemptDetail } from '~/api/generated/model'
 import AppHeader from '~/components/AppHeader/AppHeader.vue'
 import AttemptModeBadge from '~/components/AttemptModeBadge/AttemptModeBadge.vue'
 import AttemptAnswerReview from '~/components/AttemptAnswerReview/AttemptAnswerReview.vue'
+import AttemptResultSummary from '~/components/AttemptResultSummary/AttemptResultSummary.vue'
 import GuestRegisterPrompt from '~/components/GuestRegisterPrompt/GuestRegisterPrompt.vue'
 import QuizResultsPage from './index.vue'
 import { buildApiError } from '~~/tests/unit/api-error'
@@ -66,7 +67,7 @@ const buildAttemptDetail = (overrides: Partial<TestAttemptDetail> = {}): TestAtt
 const mountPage = () =>
   mount(QuizResultsPage, {
     global: {
-      components: { AppHeader, AttemptAnswerReview, AttemptModeBadge, GuestRegisterPrompt },
+      components: { AppHeader, AttemptAnswerReview, AttemptModeBadge, AttemptResultSummary, GuestRegisterPrompt },
       stubs: {
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
       },
@@ -130,7 +131,7 @@ describe('QuizResultsPage', () => {
     isLoading.value = true
     const wrapper = mountPage()
     expect(wrapper.findAll('.results__skeleton--answer')).toHaveLength(5)
-    expect(wrapper.find('.results__summary').exists()).toBe(false)
+    expect(wrapper.find('.attempt-result-summary').exists()).toBe(false)
   })
 
   it('renders an error message when the request fails', () => {
@@ -142,13 +143,13 @@ describe('QuizResultsPage', () => {
   it('renders nothing in main when there is no data', () => {
     attemptDetail.value = undefined
     const wrapper = mountPage()
-    expect(wrapper.find('.results__summary').exists()).toBe(false)
+    expect(wrapper.find('.attempt-result-summary').exists()).toBe(false)
     expect(wrapper.find('.results__error').exists()).toBe(false)
   })
 
   it('displays the score percentage', () => {
     const wrapper = mountPage()
-    expect(wrapper.find('.results__score').text()).toBe('85%')
+    expect(wrapper.find('.attempt-result-summary__score').text()).toBe('85%')
   })
 
   it('displays correct answers count', () => {
@@ -158,19 +159,19 @@ describe('QuizResultsPage', () => {
 
   it('displays a formatted completion date', () => {
     const wrapper = mountPage()
-    expect(wrapper.find('.results__summary-date').text()).toContain('2026')
+    expect(wrapper.find('.attempt-result-summary__date').text()).toContain('2026')
   })
 
   it.each([
-    [85, 'results__score--high'],
-    [80, 'results__score--high'],
-    [60, 'results__score--mid'],
-    [50, 'results__score--mid'],
-    [25, 'results__score--low'],
+    [85, 'attempt-result-summary__score--high'],
+    [80, 'attempt-result-summary__score--high'],
+    [60, 'attempt-result-summary__score--mid'],
+    [50, 'attempt-result-summary__score--mid'],
+    [25, 'attempt-result-summary__score--low'],
   ])('applies the right score class for %i%%', (percentage: number, expectedClass: string) => {
     attemptDetail.value = buildAttemptDetail({ percentage })
     const wrapper = mountPage()
-    expect(wrapper.find('.results__score').classes()).toContain(expectedClass)
+    expect(wrapper.find('.attempt-result-summary__score').classes()).toContain(expectedClass)
   })
 
   it('renders retry and back links', () => {
@@ -181,13 +182,13 @@ describe('QuizResultsPage', () => {
 
   it('does not show the timeout note for a submitted attempt', () => {
     const wrapper = mountPage()
-    expect(wrapper.find('.results__timeout-note').exists()).toBe(false)
+    expect(wrapper.find('.attempt-result-summary__timeout-note').exists()).toBe(false)
   })
 
   it('explains that only saved answers counted when time ran out', () => {
     attemptDetail.value = buildAttemptDetail({ finishReason: 'timeout' })
     const wrapper = mountPage()
-    expect(wrapper.find('.results__timeout-note').text()).toContain('Час вийшов')
+    expect(wrapper.find('.attempt-result-summary__timeout-note').text()).toContain('Час вийшов')
   })
 
   it('renders the answer review for the attempt answers', () => {
@@ -222,14 +223,14 @@ describe('QuizResultsPage', () => {
 
     it('still shows the score and the answer review', () => {
       const wrapper = mountPage()
-      expect(wrapper.find('.results__score').text()).toBe('85%')
+      expect(wrapper.find('.attempt-result-summary__score').text()).toBe('85%')
       expect(wrapper.findAll('.attempt-review__answer')).toHaveLength(2)
     })
 
     it('hides the history links and the retry button', () => {
       const wrapper = mountPage()
       expect(wrapper.find('.app-header__back').exists()).toBe(false)
-      expect(wrapper.find('.results__summary .app-button').exists()).toBe(false)
+      expect(wrapper.find('.attempt-result-summary .app-button').exists()).toBe(false)
     })
 
     it('tells the guest the result is no longer available when the request answers 404', () => {

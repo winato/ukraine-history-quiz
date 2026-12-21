@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import type { ExamAttemptSummary, ExamVariantSummary } from '~/api/generated/model'
 import AppHeader from '~/components/AppHeader/AppHeader.vue'
 import AttemptHistoryList from '~/components/AttemptHistoryList/AttemptHistoryList.vue'
+import AttemptHistorySection from '~/components/AttemptHistorySection/AttemptHistorySection.vue'
 import ConfirmDialog from '~/components/ConfirmDialog/ConfirmDialog.vue'
 import ExamVariantCard from '~/components/ExamVariantCard/ExamVariantCard.vue'
 import ExamDashboardPage from './index.vue'
@@ -50,7 +51,7 @@ vi.stubGlobal('definePageMeta', vi.fn())
 const mountPage = () =>
   mount(ExamDashboardPage, {
     global: {
-      components: { AppHeader, AttemptHistoryList, ConfirmDialog, ExamVariantCard },
+      components: { AppHeader, AttemptHistoryList, AttemptHistorySection, ConfirmDialog, ExamVariantCard },
       stubs: {
         Teleport: true,
         HistoryLoadMore: true,

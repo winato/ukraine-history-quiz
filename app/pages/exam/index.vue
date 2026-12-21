@@ -1,5 +1,5 @@
 <template>
-  <AppPage back-to="/dashboard" back-label="Режими" header-label="Повний тест НМТ">
+  <AppPage :back-to="ROUTES.dashboard" back-label="Режими" header-label="Повний тест НМТ">
     <h1 class="exam-dashboard__title">Повний тест НМТ з історії України</h1>
     <p class="exam-dashboard__intro">
       30 завдань за 60 хвилин, як на справжньому тесті: таймер не зупиняється, а після завершення ви побачите
@@ -16,75 +16,38 @@
       <ExamVariantCard v-for="variant in examVariants" :key="variant.slug" :variant="variant" />
     </div>
 
-    <h2 class="exam-dashboard__section-title">Ваші результати</h2>
-
-    <AttemptHistoryList
-      :attempts="examHistory"
-      :is-loading="isHistoryLoading"
-      :is-error="isHistoryError"
-      :has-next-page="hasNextPage"
-      :is-fetching-next-page="isFetchingNextPage"
-      :is-fetch-next-page-error="isFetchNextPageError"
-      :to-result-path="toResultPath"
+    <AttemptHistorySection
+      :history="examHistory"
+      :deletion="examDeletion"
+      :describe-attempt="describeAttempt"
+      :to-result-path="toExamResultPath"
       empty-title="Ви ще не проходили повний тест."
-      @load-more="loadNextHistoryPage"
-      @delete-requested="openDialog"
     >
       <template #title="{ attempt }">{{ attempt.variant.title }}</template>
       <template #score="{ attempt }">
         <span class="exam-dashboard__score">{{ attempt.score }} / {{ attempt.maxScore }}</span>
       </template>
-    </AttemptHistoryList>
+    </AttemptHistorySection>
 
     <p class="exam-dashboard__attribution">
       Завдання взято з демонстраційних варіантів НМТ з історії України, оприлюднених Українським центром
       оцінювання якості освіти (testportal.gov.ua). Бали показано за шкалою 0–54, без переведення у 100–200.
     </p>
-
-    <ConfirmDialog
-      :is-open="isDialogOpen"
-      title="Видалити результат?"
-      :message="dialogMessage"
-      confirm-label="Видалити назавжди"
-      :is-pending="isDeleting"
-      :error-message="deleteErrorMessage"
-      @confirm="confirmDelete"
-      @cancel="closeDialog"
-    />
   </AppPage>
 </template>
 
 <script setup lang="ts">
-import { useDeleteAttemptDialog } from '~/composables/useDeleteAttemptDialog'
 import { useDeleteExamAttempt, useExamHistory, useExamVariants } from '~/composables/useExam'
+import { ROUTES, toExamResultPath } from '~/utils/routes'
 import type { ExamAttemptSummary } from '~/api/generated/model'
 
 definePageMeta({ middleware: 'auth', title: 'Повний тест НМТ' })
 
 const { data: examVariants, isLoading: isVariantsLoading, isError: hasVariantsFailed } = useExamVariants()
-const {
-  data: examHistory,
-  isLoading: isHistoryLoading,
-  isError: isHistoryError,
-  hasNextPage,
-  isFetchingNextPage,
-  isFetchNextPageError,
-  fetchNextPage,
-} = useExamHistory()
-const { mutateAsync: deleteAttempt, isPending: isDeleting } = useDeleteExamAttempt()
+const examHistory = useExamHistory()
+const examDeletion = useDeleteExamAttempt()
 
-const { isDialogOpen, dialogMessage, deleteErrorMessage, openDialog, closeDialog, confirmDelete } =
-  useDeleteAttemptDialog({
-    deleteAttempt,
-    describeAttempt: ({ score, maxScore }: ExamAttemptSummary): string => `${score} / ${maxScore}`,
-  })
-
-const toResultPath = (attemptId: string): string => `/exam/results/${attemptId}`
-
-const loadNextHistoryPage = async (): Promise<void> => {
-  // Failures surface through `isFetchNextPageError`, which shows the retry button
-  await fetchNextPage()
-}
+const describeAttempt = ({ score, maxScore }: ExamAttemptSummary): string => `${score} / ${maxScore}`
 </script>
 
 <style lang="scss" scoped>
@@ -120,13 +83,6 @@ const loadNextHistoryPage = async (): Promise<void> => {
     margin-bottom: 2rem;
 
     @include load-error;
-  }
-
-  &__section-title {
-    margin: 0 0 1rem;
-    font-size: 1.25rem;
-    font-weight: 700;
-    color: $color-text-primary;
   }
 
   &__score {

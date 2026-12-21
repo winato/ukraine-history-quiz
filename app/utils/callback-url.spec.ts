@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { toSafeCallbackPath, withCallbackUrl } from './login.utils'
+import { toSafeCallbackPath, withCallbackUrl } from './callback-url'
 
 describe('toSafeCallbackPath', () => {
   it.each(['/quiz/take', '/quiz/results/abc', '/quiz?page=2&x=1'])('keeps the same-origin path %s', (path: string) => {

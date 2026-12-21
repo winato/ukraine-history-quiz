@@ -13,6 +13,7 @@
 import { computed, useId } from 'vue'
 import { SECONDS_PER_MINUTE } from '#shared/time'
 import { formatPoints } from '~/utils/exam'
+import { toExamTakePath } from '~/utils/routes'
 import type { ExamVariantCardProps } from './ExamVariantCard.types'
 
 const props = defineProps<ExamVariantCardProps>()
@@ -20,7 +21,7 @@ const props = defineProps<ExamVariantCardProps>()
 const titleId = useId()
 
 const isActive = computed((): boolean => props.variant.activeAttemptId !== undefined)
-const takePath = computed((): string => `/exam/take?variant=${props.variant.slug}`)
+const takePath = computed((): string => toExamTakePath(props.variant.slug))
 
 const metaText = computed(
   (): string =>

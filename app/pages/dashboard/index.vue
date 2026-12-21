@@ -33,19 +33,19 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useIsGuest } from '~/composables/useIsGuest'
 import { useMistakesSummary } from '~/composables/useQuiz'
-import { withCallbackUrl } from '~/pages/login/login.utils'
+import { withCallbackUrl } from '~/utils/callback-url'
+import { ROUTES } from '~/utils/routes'
 import type { ModeCardEntry } from './dashboard.types'
 import { buildModeCards } from './dashboard.utils'
 
 definePageMeta({ middleware: 'auth-or-guest', title: 'Режими тренування' })
 
-const DASHBOARD_PATH = '/dashboard'
+const { signOut, data: session } = useAuth()
 
-const { status, signOut, data: session } = useAuth()
-
-const isGuest = computed((): boolean => status.value === 'unauthenticated')
-const loginLink = withCallbackUrl('/login', DASHBOARD_PATH)
+const isGuest = useIsGuest()
+const loginLink = withCallbackUrl(ROUTES.login, ROUTES.dashboard)
 
 const { data: mistakesSummary, isError: hasMistakesSummaryFailed } = useMistakesSummary(() => !isGuest.value)
 
@@ -59,7 +59,7 @@ const modeCards = computed(
 )
 
 const handleSignOut = async (): Promise<void> => {
-  await signOut({ callbackUrl: '/login' })
+  await signOut({ callbackUrl: ROUTES.login })
 }
 </script>
 

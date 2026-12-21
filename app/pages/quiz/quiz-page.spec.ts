@@ -4,6 +4,7 @@ import { ref } from 'vue'
 import AppHeader from '~/components/AppHeader/AppHeader.vue'
 import AttemptFinishInfo from '~/components/AttemptFinishInfo/AttemptFinishInfo.vue'
 import AttemptHistoryList from '~/components/AttemptHistoryList/AttemptHistoryList.vue'
+import AttemptHistorySection from '~/components/AttemptHistorySection/AttemptHistorySection.vue'
 import ConfirmDialog from '~/components/ConfirmDialog/ConfirmDialog.vue'
 import AttemptModeBadge from '~/components/AttemptModeBadge/AttemptModeBadge.vue'
 import HistoryLoadMore from '~/components/HistoryLoadMore/HistoryLoadMore.vue'
@@ -53,6 +54,7 @@ const mountPage = () =>
         AppHeader,
         AttemptFinishInfo,
         AttemptHistoryList,
+        AttemptHistorySection,
         AttemptModeBadge,
         ConfirmDialog,
         HistoryLoadMore,

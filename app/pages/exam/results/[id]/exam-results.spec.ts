@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ref } from 'vue'
 import type { ExamAttemptDetail } from '~/api/generated/model'
+import AttemptResultSummary from '~/components/AttemptResultSummary/AttemptResultSummary.vue'
 import ExamResultsPage from './index.vue'
 
 const STEM = [{ kind: 'text' as const, text: 'Умова' }]
@@ -52,6 +53,7 @@ vi.stubGlobal('definePageMeta', vi.fn())
 const mountPage = () =>
   mount(ExamResultsPage, {
     global: {
+      components: { AttemptResultSummary },
       stubs: {
         NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' },
         AppHeader: { template: '<header><slot name="left" /><slot name="right" /></header>' },

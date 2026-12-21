@@ -11,13 +11,14 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { withCallbackUrl } from '~/utils/callback-url'
+import { ROUTES } from '~/utils/routes'
 import type { GuestRegisterPromptProps } from './GuestRegisterPrompt.types'
 
 const props = defineProps<GuestRegisterPromptProps>()
 
-const callbackQuery = computed((): string => `callbackUrl=${encodeURIComponent(props.callbackPath)}`)
-const registerLink = computed((): string => `/register?${callbackQuery.value}`)
-const loginLink = computed((): string => `/login?${callbackQuery.value}`)
+const registerLink = computed((): string => withCallbackUrl(ROUTES.register, props.callbackPath))
+const loginLink = computed((): string => withCallbackUrl(ROUTES.login, props.callbackPath))
 </script>
 
 <style lang="scss" scoped>
