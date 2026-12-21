@@ -1,0 +1,1 @@
+import{D as e,O as t,x as n}from"#entry";import{t as r}from"./rVMDLz3b.js";var i=e(()=>{let{status:e}=n();if(e.value===`authenticated`)return t(r.dashboard)});export{i as default};
