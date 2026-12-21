@@ -62,6 +62,9 @@ export default defineConfig({
             // A random cursor would make every mocked history endless
             nextCursor: () => null,
             activeAttemptId: () => faker.database.mongodbObjectId(),
+            token: () => faker.string.alphanumeric(32),
+            // Not shared yet, so the mock preview starts with the share button
+            shareToken: () => null,
             slug: () => faker.helpers.arrayElement(['nmt-2026-demo', 'nmt-2025-demo', 'nmt-2024-demo', 'nmt-2023-demo']),
             // Tasks 28–30: at most three of seven options, unique (the contract refines it)
             markedOptionIndexes: () =>

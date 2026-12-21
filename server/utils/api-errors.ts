@@ -23,6 +23,7 @@ const API_ERRORS = {
   NOT_FOUND: { statusCode: 404, statusMessage: 'Not Found' },
   ATTEMPT_NOT_FOUND: { statusCode: 404, statusMessage: 'Test attempt not found' },
   EXAM_VARIANT_NOT_FOUND: { statusCode: 404, statusMessage: 'Exam variant not found' },
+  SHARED_RESULT_NOT_FOUND: { statusCode: 404, statusMessage: 'Shared result not found' },
   ATTEMPT_IN_PROGRESS: { statusCode: 409, statusMessage: 'Test attempt in progress' },
   ATTEMPT_EXPIRED: { statusCode: 409, statusMessage: 'Attempt expired' },
   ATTEMPT_COMPLETED: { statusCode: 409, statusMessage: 'Attempt already completed' },

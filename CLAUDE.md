@@ -80,6 +80,8 @@ app/
   composables/useQuizStart.ts  /quiz/take start: guest session + start + mode conflict as one `startState`
                         (`loading | guestLimit | tooManyRequests | noMistakes | conflict | error | ready`)
   composables/useExamStart.ts  exam counterpart of useQuizStart.ts: `loading | unknownVariant | conflict | error | ready`
+  composables/useSharedResult.ts  data of the public page /r/[token]: `useAsyncData` instead of vue-query, whose data
+                        isn't passed from SSR to the client (link previews need it in the HTML); sets the 404 status
   composables/useDeleteAttemptDialog.ts  state of the delete dialog in `components/AttemptHistorySection` (heading, list,
                         paging, dialog), which /quiz and /exam pass the whole history query and delete mutation;
                         the list itself is `components/AttemptHistoryList` (loading / error / empty / rows / paging)
@@ -99,7 +101,7 @@ app/
   pages/                file routes: / (landing), /login, /register, /dashboard (mode cards, signed-in home,
                         guests too), /quiz (quiz intro + history),
                         /quiz/take, /quiz/results/[id], /exam (variants + history), /exam/take?variant=,
-                        /exam/results/[id]
+                        /exam/results/[id], /r/[token] (public shared quiz result)
   components/<Name>/    <Name>.vue + <Name>.types.ts + <Name>.spec.ts (fe-architect skill)
   middleware/auth.ts    named route middleware: unauthenticated → /login
   plugins/              vue-query client; api-mocks (only in mock preview)
@@ -221,6 +223,9 @@ Exam keys: `['api','exams']` (variants, with `activeAttemptId`/`bestScore`), `['
   answers at the start of every attempt handler. Completion is one conditional `findOneAndUpdate` on
   `status: 'in_progress'` (`completeOnce` in `attempt-lifecycle.ts`), so concurrent submits grade once; a late
   submit ignores its body.
+- Sharing (quiz only, users only): `POST` / `DELETE /api/tests/{id}/share` set / unset `shareToken` on the completed
+  attempt (so deleting it kills the link; a new share gets a new token). `GET /api/shared-results/{token}` is public
+  and returns `SharedResult` only (score, date, answer review): never add anything that identifies the owner or the attempt. UI: `components/ShareResult`.
 - `User`: email (unique, lowercased), passwordHash.
 - **Exam** (full НМТ, 30 tasks, 54 points; `exam` in code, never `tests`): variants live in `server/data/exams`
   (not in Mongo; a key fix ships in a PR), only `server/` imports them. `ExamAttempt`: userId (users only),

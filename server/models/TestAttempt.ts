@@ -44,6 +44,8 @@ export interface CompletedTestAttempt extends TestAttemptBase {
   score: number
   totalQuestions: number
   completedAt: Date
+  // Set while the result is shared: whoever has it can read the score at /r/<token>
+  shareToken?: string
 }
 
 export type TestAttemptRecord = ActiveTestAttempt | CompletedTestAttempt
@@ -57,6 +59,7 @@ export interface TestAttemptFields extends TestAttemptBase {
   score?: number
   totalQuestions?: number
   completedAt?: Date
+  shareToken?: string
 }
 
 export interface TestAttemptDocument extends Document<mongoose.Types.ObjectId>, TestAttemptFields {}
@@ -90,6 +93,7 @@ const testAttemptSchema = new Schema<TestAttemptDocument>(
     score: { type: Number, min: 0, required: isCompleted },
     totalQuestions: { type: Number, min: 1, required: isCompleted },
     completedAt: { type: Date, required: isCompleted },
+    shareToken: { type: String },
   },
   {
     timestamps: false,
@@ -139,6 +143,15 @@ testAttemptSchema.index(
     name: 'guest_attempts_ttl',
     expireAfterSeconds: GUEST_ATTEMPT_TTL_SECONDS,
     partialFilterExpression: { guestId: { $exists: true } },
+  },
+)
+// Public lookup by token; partial, because most attempts have none
+testAttemptSchema.index(
+  { shareToken: 1 },
+  {
+    name: 'shareToken_unique',
+    unique: true,
+    partialFilterExpression: { shareToken: { $exists: true } },
   },
 )
 

@@ -46,6 +46,7 @@
           <AppButton v-if="hasMistakesLeft" :to="ROUTES.mistakesTake">Ще раз помилки</AppButton>
           <AppButton :variant="hasMistakesLeft ? 'secondary' : 'primary'" :to="ROUTES.quizTake">Пройти знову</AppButton>
           <AppButton variant="secondary" :to="ROUTES.quiz">Всі тести</AppButton>
+          <ShareResult :attempt-id="attemptId" :share-token="attemptDetail.shareToken" />
         </template>
       </AttemptResultSummary>
 

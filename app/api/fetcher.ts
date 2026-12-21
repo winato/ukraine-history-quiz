@@ -14,12 +14,13 @@ export type ApiError = ErrorType<ErrorResponse>
 // and the contract type comes from the generated function instead
 type ContractFetch = (url: string, options: FetchOptions<'json'>) => Promise<unknown>
 
-const resolveFetch = (): ContractFetch => {
+const resolveFetch = async (): Promise<ContractFetch> => {
   // During SSR plain $fetch does not forward the incoming request's cookies,
   // so authenticated routes would see no session
   if (import.meta.server) {
     const nuxtApp = tryUseNuxtApp()
-    if (nuxtApp) return nuxtApp.runWithContext(useRequestFetch) as ContractFetch
+    // On the server `runWithContext` returns a promise, although its type doesn't say so
+    if (nuxtApp) return (await nuxtApp.runWithContext(useRequestFetch)) as ContractFetch
   }
   return $fetch as ContractFetch
 }
@@ -30,7 +31,7 @@ const resolveFetch = (): ContractFetch => {
  */
 export const apiFetcher = async <ResponseBody>(url: string, requestInit: RequestInit): Promise<ResponseBody> => {
   const { method, headers, body, signal } = requestInit
-  const fetchClient = resolveFetch()
+  const fetchClient = await resolveFetch()
 
   const responseBody = await fetchClient(url, {
     method,

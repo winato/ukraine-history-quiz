@@ -5,6 +5,9 @@ import { errorResponseSchema } from './common'
 import {
   mistakesSummarySchema,
   saveTestAnswerPayloadSchema,
+  sharedResultParamsSchema,
+  sharedResultSchema,
+  shareLinkSchema,
   startTestAttemptPayloadSchema,
   submitTestPayloadSchema,
   submitTestResultSchema,
@@ -178,6 +181,45 @@ export const openApiDocument = createDocument({
           400: errorResponse('Invalid body, or answers do not cover exactly the issued questions'),
           401: UNAUTHORIZED_OR_GUEST,
           404: ATTEMPT_NOT_FOUND,
+        },
+      },
+    },
+    '/api/tests/{id}/share': {
+      post: {
+        operationId: 'shareTestAttempt',
+        tags: ['tests'],
+        summary: 'Create a public link to a completed attempt, or return the existing one',
+        requestParams: { path: testAttemptIdParamsSchema },
+        responses: {
+          200: jsonResponse('Token of the public link', shareLinkSchema),
+          400: INVALID_ATTEMPT_ID,
+          401: UNAUTHORIZED,
+          404: ATTEMPT_NOT_FOUND,
+          409: errorResponse('Attempt still in progress'),
+        },
+      },
+      delete: {
+        operationId: 'revokeTestAttemptShare',
+        tags: ['tests'],
+        summary: 'Revoke the public link of an attempt; sharing it again creates a new one',
+        requestParams: { path: testAttemptIdParamsSchema },
+        responses: {
+          204: { description: 'Revoked, or was not shared' },
+          400: INVALID_ATTEMPT_ID,
+          401: UNAUTHORIZED,
+          404: ATTEMPT_NOT_FOUND,
+        },
+      },
+    },
+    '/api/shared-results/{token}': {
+      get: {
+        operationId: 'getSharedResult',
+        tags: ['tests'],
+        summary: 'Get a shared result by its public token, without authentication',
+        requestParams: { path: sharedResultParamsSchema },
+        responses: {
+          200: jsonResponse('Score, date and per-question review', sharedResultSchema),
+          404: errorResponse('Unknown or revoked token'),
         },
       },
     },

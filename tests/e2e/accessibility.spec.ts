@@ -145,6 +145,28 @@ test.describe('accessibility', () => {
     await expectNoAxeViolations(page)
   })
 
+  test('shared result and its public page have no WCAG violations', async ({ page }) => {
+    await loginViaUi(page, await registerViaApi(page.request))
+    const { attemptId } = await submitSessionViaApi(page.request, await startAttemptViaApi(page.request), 4)
+    await gotoHydrated(page, `/quiz/results/${attemptId}`)
+    await page.getByRole('button', { name: 'Поділитися' }).click()
+    const shareLinkInput = page.getByLabel('Публічне посилання на результат')
+    await expect(shareLinkInput).toBeVisible()
+    // Either message: the clipboard may be refused here
+    await expect(page.getByRole('status').filter({ hasText: /скопі/ })).toBeVisible()
+    await expectNoAxeViolations(page)
+
+    await gotoHydrated(page, await shareLinkInput.inputValue())
+    await expect(page.getByText('6 із 10 правильно')).toBeVisible()
+    await expectNoAxeViolations(page)
+  })
+
+  test('invalid share link has no WCAG violations', async ({ page }) => {
+    await gotoHydrated(page, '/r/unknown')
+    await expect(page.getByRole('heading', { name: 'Посилання недійсне' })).toBeVisible()
+    await expectNoAxeViolations(page)
+  })
+
   test.describe('exam', () => {
     test('exam dashboard with a result has no WCAG violations', async ({ page }) => {
       await loginViaUi(page, await registerViaApi(page.request))

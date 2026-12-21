@@ -26,6 +26,8 @@ import {
 import type {
   AttemptAnswer,
   MistakesSummary,
+  ShareLink,
+  SharedResult,
   StartTestAttemptPayload,
   SubmitTestPayload,
   SubmitTestResult,
@@ -41,9 +43,13 @@ export const getStartTestAttemptResponseMock = (overrideResponse: Partial<Extrac
 
 export const getGetMistakesSummaryResponseMock = (overrideResponse: Partial<Extract<MistakesSummary, object>> = {}): MistakesSummary => ({count: (() => faker.number.int({ min: 0, max: 12 }))(), ...overrideResponse})
 
-export const getGetTestAttemptResponseMock = (overrideResponse: Partial<Extract<TestAttemptDetail, object>> = {}): TestAttemptDetail => ({id: (() => faker.database.mongodbObjectId())(), score: (() => faker.number.int({ min: 0, max: 10 }))(), totalQuestions: (() => 10)(), percentage: faker.number.int({min: 0, max: 100}), finishReason: faker.helpers.arrayElement(Object.values(FinishReason)), mode: faker.helpers.arrayElement(Object.values(AttemptMode)), startedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), completedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), answers: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({questionText: (() => faker.lorem.sentence())(), options: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({text: (() => faker.lorem.sentence())()})), selectedOptionIndex: faker.helpers.arrayElement([(() => faker.number.int({ min: 0, max: 3 }))(), null]), correctOptionIndex: (() => faker.number.int({ min: 0, max: 3 }))(), isCorrect: faker.datatype.boolean()})), ...overrideResponse})
+export const getGetTestAttemptResponseMock = (overrideResponse: Partial<Extract<TestAttemptDetail, object>> = {}): TestAttemptDetail => ({id: (() => faker.database.mongodbObjectId())(), score: (() => faker.number.int({ min: 0, max: 10 }))(), totalQuestions: (() => 10)(), percentage: faker.number.int({min: 0, max: 100}), finishReason: faker.helpers.arrayElement(Object.values(FinishReason)), mode: faker.helpers.arrayElement(Object.values(AttemptMode)), startedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), completedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), answers: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({questionText: (() => faker.lorem.sentence())(), options: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({text: (() => faker.lorem.sentence())()})), selectedOptionIndex: faker.helpers.arrayElement([(() => faker.number.int({ min: 0, max: 3 }))(), null]), correctOptionIndex: (() => faker.number.int({ min: 0, max: 3 }))(), isCorrect: faker.datatype.boolean()})), shareToken: faker.helpers.arrayElement([(() => null)(), null]), ...overrideResponse})
 
 export const getSubmitTestResponseMock = (overrideResponse: Partial<Extract<SubmitTestResult, object>> = {}): SubmitTestResult => ({id: (() => faker.database.mongodbObjectId())(), score: (() => faker.number.int({ min: 0, max: 10 }))(), totalQuestions: (() => 10)(), percentage: faker.number.int({min: 0, max: 100}), finishReason: faker.helpers.arrayElement(Object.values(FinishReason)), mode: faker.helpers.arrayElement(Object.values(AttemptMode)), startedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), ...overrideResponse})
+
+export const getShareTestAttemptResponseMock = (overrideResponse: Partial<Extract<ShareLink, object>> = {}): ShareLink => ({token: (() => faker.string.alphanumeric(32))(), ...overrideResponse})
+
+export const getGetSharedResultResponseMock = (overrideResponse: Partial<Extract<SharedResult, object>> = {}): SharedResult => ({score: (() => faker.number.int({ min: 0, max: 10 }))(), totalQuestions: (() => 10)(), percentage: faker.number.int({min: 0, max: 100}), completedAt: (() => faker.date.recent({ days: 30 }).toISOString())(), answers: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({questionText: (() => faker.lorem.sentence())(), options: Array.from({ length: faker.number.int({min: 4, max: 4}) }, (_, i) => i + 1).map(() => ({text: (() => faker.lorem.sentence())()})), selectedOptionIndex: faker.helpers.arrayElement([(() => faker.number.int({ min: 0, max: 3 }))(), null]), correctOptionIndex: (() => faker.number.int({ min: 0, max: 3 }))(), isCorrect: faker.datatype.boolean()})), ...overrideResponse})
 
 
 export const getListTestAttemptsMockHandler = (overrideResponse?: TestAttemptPage | ((info: Parameters<HttpResponseResolver>[0]) => Promise<TestAttemptPage> | TestAttemptPage), options?: RequestHandlerOptions) => {
@@ -125,6 +131,40 @@ export const getSubmitTestMockHandler = (overrideResponse?: SubmitTestResult | (
       })
   }, options)
 }
+
+export const getShareTestAttemptMockHandler = (overrideResponse?: ShareLink | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<ShareLink> | ShareLink), options?: RequestHandlerOptions) => {
+  return http.post<{ id: string }>('*/api/tests/:id/share', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getShareTestAttemptResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
+
+export const getRevokeTestAttemptShareMockHandler = (overrideResponse?: void | ((info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => Promise<void> | void), options?: RequestHandlerOptions) => {
+  return http.delete<{ id: string }>('*/api/tests/:id/share', async (info: Parameters<HttpResponseResolver<{ id: string }>>[0]) => {
+  if (typeof overrideResponse === 'function') {await overrideResponse(info); }
+
+    return new HttpResponse(null,
+      { status: 204
+      })
+  }, options)
+}
+
+export const getGetSharedResultMockHandler = (overrideResponse?: SharedResult | ((info: Parameters<HttpResponseResolver<{ token: string }>>[0]) => Promise<SharedResult> | SharedResult), options?: RequestHandlerOptions) => {
+  return http.get<{ token: string }>('*/api/shared-results/:token', async (info: Parameters<HttpResponseResolver<{ token: string }>>[0]) => {
+
+
+    return HttpResponse.json(overrideResponse !== undefined
+    ? (typeof overrideResponse === "function" ? await overrideResponse(info) : overrideResponse)
+    : getGetSharedResultResponseMock(),
+      { status: 200
+      })
+  }, options)
+}
 export const getTestsMock = () => [
   getListTestAttemptsMockHandler(),
   getStartTestAttemptMockHandler(),
@@ -132,5 +172,8 @@ export const getTestsMock = () => [
   getGetTestAttemptMockHandler(),
   getDeleteTestAttemptMockHandler(),
   getSaveTestAnswerMockHandler(),
-  getSubmitTestMockHandler()
+  getSubmitTestMockHandler(),
+  getShareTestAttemptMockHandler(),
+  getRevokeTestAttemptShareMockHandler(),
+  getGetSharedResultMockHandler()
 ]

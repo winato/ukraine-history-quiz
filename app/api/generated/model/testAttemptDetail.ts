@@ -34,4 +34,9 @@ export interface TestAttemptDetail {
   startedAt?: string;
   completedAt: string;
   answers: AnswerDetail[];
+  /**
+     * Token of the public link; `null` while not shared
+     * @nullable
+     */
+  shareToken: string | null;
 }

@@ -159,6 +159,30 @@ const createLeanQuery = <Value>(resolveValue: () => Value): LeanQuery<Value> => 
     }),
 })
 
+interface FieldsUpdate {
+  readonly $set?: StoredDocument
+  readonly $unset?: Record<string, 1>
+}
+
+/** Of pipeline updates, only `[{ $set: { field: { $ifNull: ['$field', value] } } }]`, as sharing sends it. */
+type AttemptUpdate = FieldsUpdate | readonly [{ readonly $set: Record<string, { readonly $ifNull: readonly [string, unknown] }> }]
+
+const isPipelineUpdate = (update: AttemptUpdate): update is Extract<AttemptUpdate, ReadonlyArray<unknown>> => Array.isArray(update)
+
+const applyUpdate = (storedDocument: StoredDocument, update: AttemptUpdate): StoredDocument => {
+  if (isPipelineUpdate(update)) {
+    const resolvedFields = Object.entries(update[0].$set).map(([field, { $ifNull: [fieldPath, fallbackValue] }]) => [
+      field,
+      readFieldPath(storedDocument, fieldPath) ?? fallbackValue,
+    ])
+    return { ...storedDocument, ...Object.fromEntries(resolvedFields) }
+  }
+  const unsetFields = Object.keys(update.$unset ?? {})
+  return Object.fromEntries(
+    Object.entries({ ...storedDocument, ...update.$set }).filter(([field]) => !unsetFields.includes(field)),
+  )
+}
+
 interface StoredAttempt {
   readonly _id: mongoose.Types.ObjectId
 }
@@ -201,11 +225,11 @@ const createAttemptQueries = <Attempt extends StoredAttempt>(collection: FakeCol
   findById: vi.fn((attemptId: mongoose.Types.ObjectId) =>
     createLeanQuery(() => findInCollection(collection, { _id: attemptId })[0] ?? null),
   ),
-  findOneAndUpdate: vi.fn((filter: Filter, update: { $set: Partial<Attempt> }) =>
+  findOneAndUpdate: vi.fn((filter: Filter, update: AttemptUpdate) =>
     createLeanQuery(() => {
       const [matchedAttempt] = findInCollection(collection, filter)
       if (!matchedAttempt) return null
-      const updatedAttempt = { ...matchedAttempt, ...update.$set }
+      const updatedAttempt = applyUpdate(matchedAttempt as unknown as StoredDocument, update) as unknown as Attempt
       replaceInCollection(collection, updatedAttempt)
       return updatedAttempt
     }),
@@ -252,15 +276,10 @@ export const fakeTestAttemptModel = {
     return { matchedCount: 1 }
   }),
   // Only `{ $set, $unset }` updates, as the guest claim sends them; a spec can make it throw a duplicate-key error
-  updateMany: vi.fn(async (filter: Filter, update: { $set: Partial<TestAttemptRecord>; $unset?: Record<string, 1> }) => {
+  updateMany: vi.fn(async (filter: Filter, update: FieldsUpdate) => {
     const matchedAttempts = findAttempts(filter)
-    const unsetFields = Object.keys(update.$unset ?? {})
     matchedAttempts.forEach((matchedAttempt) =>
-      replaceAttempt(
-        Object.fromEntries(
-          Object.entries({ ...matchedAttempt, ...update.$set }).filter(([field]) => !unsetFields.includes(field)),
-        ) as unknown as TestAttemptRecord,
-      ),
+      replaceAttempt(applyUpdate(matchedAttempt as unknown as StoredDocument, update) as unknown as TestAttemptRecord),
     )
     return { matchedCount: matchedAttempts.length, modifiedCount: matchedAttempts.length }
   }),

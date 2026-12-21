@@ -10,9 +10,12 @@ import {
 import {
   getDeleteTestAttemptMockHandler,
   getGetMistakesSummaryMockHandler,
+  getGetTestAttemptResponseMock,
   getListTestAttemptsMockHandler,
   getListTestAttemptsResponseMock,
+  getRevokeTestAttemptShareMockHandler,
   getSaveTestAnswerMockHandler,
+  getShareTestAttemptMockHandler,
   getStartTestAttemptMockHandler,
   getStartTestAttemptResponseMock,
   getSubmitTestMockHandler,
@@ -24,7 +27,9 @@ import {
   useCreateGuestSession,
   useDeleteTestAttempt,
   useMistakesSummary,
+  useRevokeTestAttemptShare,
   useSaveTestAnswer,
+  useShareTestAttempt,
   useStartTestAttempt,
   useSubmitTest,
   useTestHistory,
@@ -175,6 +180,20 @@ describe('useQuiz composables over the generated client', () => {
     expect(queryClient.getQueryState(MISTAKES_SUMMARY_QUERY_KEY)?.isInvalidated).toBe(true)
     await vi.waitFor(() => expect(queryClient.isFetching({ queryKey: HISTORY_QUERY_KEY })).toBe(0))
     expect(historyQuery.data.value).toEqual([keptAttempt])
+  })
+
+  it('keeps the share token of the cached attempt detail up to date', async () => {
+    mockApiServer.use(getShareTestAttemptMockHandler({ token: 'share-token' }), getRevokeTestAttemptShareMockHandler())
+    const { queryClient, runComposable } = createComposableRunner()
+    const detailQueryKey = ['api', 'tests', ATTEMPT_ID]
+    const attemptDetail = getGetTestAttemptResponseMock({ id: ATTEMPT_ID, shareToken: null })
+    queryClient.setQueryData(detailQueryKey, attemptDetail)
+
+    await runComposable(useShareTestAttempt).mutateAsync({ id: ATTEMPT_ID })
+    expect(queryClient.getQueryData(detailQueryKey)).toEqual({ ...attemptDetail, shareToken: 'share-token' })
+
+    await runComposable(useRevokeTestAttemptShare).mutateAsync({ id: ATTEMPT_ID })
+    expect(queryClient.getQueryData(detailQueryKey)).toEqual(attemptDetail)
   })
 
   it('loads history page by page, following nextCursor, as one flat list', async () => {
