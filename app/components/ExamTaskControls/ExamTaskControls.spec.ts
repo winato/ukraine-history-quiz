@@ -21,19 +21,35 @@ const findButton = (wrapper: ReturnType<typeof mountControls>, label: string) =>
 }
 
 describe('ExamTaskControls', () => {
-  it('emits previous, next and finish', async () => {
+  it('offers only "Далі" as the next step before the last task', async () => {
     const wrapper = mountControls()
-    await findButton(wrapper, '← Попереднє').trigger('click')
-    await findButton(wrapper, 'Наступне →').trigger('click')
-    await findButton(wrapper, 'Завершити тест').trigger('click')
-    expect(Object.keys(wrapper.emitted())).toEqual(expect.arrayContaining(['previous', 'next', 'finish']))
+    expect(wrapper.findAll('button').map((button) => button.text())).toEqual(['Назад', 'Далі'])
+    await findButton(wrapper, 'Назад').trigger('click')
+    await findButton(wrapper, 'Далі').trigger('click')
+    expect(wrapper.emitted('previous')).toHaveLength(1)
+    expect(wrapper.emitted('next')).toHaveLength(1)
+    expect(wrapper.emitted('finish')).toBeUndefined()
   })
 
-  it('disables previous on the first task and next on the last', () => {
-    const wrapper = mountControls({ canGoBack: false, canGoNext: false })
-    expect(findButton(wrapper, '← Попереднє').attributes('disabled')).toBeDefined()
-    expect(findButton(wrapper, 'Наступне →').attributes('disabled')).toBeDefined()
-    expect(findButton(wrapper, 'Завершити тест').attributes('disabled')).toBeUndefined()
+  it('offers only "Завершити тест" as the next step on the last task', async () => {
+    const wrapper = mountControls({ canGoNext: false })
+    expect(wrapper.findAll('button').map((button) => button.text())).toEqual(['Назад', 'Завершити тест'])
+    await findButton(wrapper, 'Завершити тест').trigger('click')
+    expect(wrapper.emitted('finish')).toHaveLength(1)
+    expect(wrapper.emitted('next')).toBeUndefined()
+  })
+
+  it('keeps the same primary button when the last task opens, so focus is not lost', async () => {
+    const wrapper = mountControls()
+    const primaryButton = findButton(wrapper, 'Далі').element
+    await wrapper.setProps({ canGoNext: false })
+    expect(findButton(wrapper, 'Завершити тест').element).toBe(primaryButton)
+  })
+
+  it('disables previous on the first task', () => {
+    const wrapper = mountControls({ canGoBack: false })
+    expect(findButton(wrapper, 'Назад').attributes('disabled')).toBeDefined()
+    expect(findButton(wrapper, 'Далі').attributes('disabled')).toBeUndefined()
   })
 
   it('shows a failed submit with a retry', async () => {

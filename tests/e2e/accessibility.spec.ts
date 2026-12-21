@@ -165,6 +165,7 @@ test.describe('accessibility', () => {
     test('exam finish dialog has no WCAG violations', async ({ page }) => {
       await loginViaUi(page, await registerViaApi(page.request))
       await gotoHydrated(page, `/exam/take?variant=${EXAM_VARIANT_2026}`)
+      await page.getByRole('button', { name: /^Завдання 30,/ }).click()
       await page.getByRole('button', { name: 'Завершити тест' }).click()
       await expect(page.getByRole('alertdialog')).toBeVisible()
       await expectNoAxeViolations(page)

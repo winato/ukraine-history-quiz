@@ -175,19 +175,27 @@ describe('/exam/take', () => {
     })
   })
 
+  const openLastTask = (wrapper: ReturnType<typeof mountPage>): Promise<void> =>
+    wrapper.findAll('.exam-nav__task').at(-1)!.trigger('click')
+
   it('moves between tasks with the navigator and the controls', async () => {
     const wrapper = await startSession()
     await wrapper.findAll('.exam-nav__task')[2]!.trigger('click')
     expect(wrapper.find('h2').text()).toBe('Завдання 21')
 
-    await findButton(wrapper, '← Попереднє').trigger('click')
+    await findButton(wrapper, 'Назад').trigger('click')
     expect(wrapper.find('h2').text()).toBe('Завдання 2')
+
+    // Task 2 has no answer: blanks are allowed
+    await findButton(wrapper, 'Далі').trigger('click')
+    expect(wrapper.find('h2').text()).toBe('Завдання 21')
   })
 
   it('confirms a finish with blanks, then submits only the answered tasks and opens the result', async () => {
     const wrapper = await startSession([{ taskNumber: 21, type: 'matching', optionIndexes: [1, null, null, null] }])
     await wrapper.findAll('input[type="radio"]')[0]!.trigger('change')
 
+    await openLastTask(wrapper)
     await findButton(wrapper, 'Завершити тест').trigger('click')
     expect(wrapper.find('[role="alertdialog"]').text()).toContain('Без повної відповіді: 2, 21.')
     expect(mockSubmitExamAttempt).not.toHaveBeenCalled()
@@ -210,6 +218,7 @@ describe('/exam/take', () => {
 
   it('keeps the attempt going when the finish is cancelled', async () => {
     const wrapper = await startSession()
+    await openLastTask(wrapper)
     await findButton(wrapper, 'Завершити тест').trigger('click')
     await findButton(wrapper, 'Повернутися до завдань').trigger('click')
     expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false)

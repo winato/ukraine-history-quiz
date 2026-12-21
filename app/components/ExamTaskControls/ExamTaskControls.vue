@@ -10,31 +10,32 @@
         :is-disabled="!props.canGoBack || props.isDisabled"
         @click="emit('previous')"
       >
-        ← Попереднє
+        Назад
       </AppButton>
-      <AppButton
-        variant="neutral"
-        :is-disabled="!props.canGoNext || props.isDisabled"
-        @click="emit('next')"
-      >
-        Наступне →
-      </AppButton>
-      <AppButton
-        class="exam-task-controls__finish"
-        :is-disabled="props.isDisabled"
-        @click="emit('finish')"
-      >
-        {{ props.isSubmitting ? 'Відправляємо…' : 'Завершити тест' }}
+      <!-- One button for both steps, so keyboard focus stays on it when the last task opens -->
+      <AppButton class="exam-task-controls__primary" :is-disabled="props.isDisabled" @click="handlePrimaryClick">
+        {{ primaryButtonLabel }}
       </AppButton>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { ExamTaskControlsEmits, ExamTaskControlsProps } from './ExamTaskControls.types'
 
 const props = defineProps<ExamTaskControlsProps>()
 const emit = defineEmits<ExamTaskControlsEmits>()
+
+const primaryButtonLabel = computed((): string => {
+  if (props.isSubmitting) return 'Відправляємо…'
+  return props.canGoNext ? 'Далі' : 'Завершити тест'
+})
+
+const handlePrimaryClick = (): void => {
+  if (props.canGoNext) emit('next')
+  else emit('finish')
+}
 </script>
 
 <style lang="scss" scoped>
@@ -64,7 +65,7 @@ const emit = defineEmits<ExamTaskControlsEmits>()
     gap: 0.6rem;
   }
 
-  &__finish {
+  &__primary {
     margin-left: auto;
   }
 }
