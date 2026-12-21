@@ -1,0 +1,1 @@
+import{M as e,N as t,S as n}from"#entry";import{t as r}from"./1nowGVNR.js";var i=e(()=>{let{status:e}=n();if(e.value===`authenticated`)return t(r.dashboard)});export{i as default};

@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{Z as e,_t as t,et as n,ot as r,tt as i}from"#entry";import{t as a}from"./BmP83cE4.js";var o={key:0,class:`attempt-mode-badge`},s=Object.assign(a(r({__name:`AttemptModeBadge`,props:{mode:{}},setup(r){let a=r,s=e(()=>a.mode===`mistakes`);return(e,r)=>s.value?(t(),i(`span`,o,`Помилки`)):n(``,!0)}}),[[`__scopeId`,`data-v-3a43012c`]]),{__name:`AttemptModeBadge`});export{s as t};
