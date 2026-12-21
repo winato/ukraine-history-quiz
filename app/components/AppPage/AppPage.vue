@@ -45,9 +45,14 @@ const props = defineProps<AppPageProps>()
   }
 
   &__header-label {
+    // Gives way first on a phone, so the controls beside it stay whole
+    overflow: hidden;
+    min-width: 0;
     font-size: 0.85rem;
     font-weight: 500;
+    white-space: nowrap;
     color: $color-text-secondary;
+    text-overflow: ellipsis;
   }
 
   &__main {

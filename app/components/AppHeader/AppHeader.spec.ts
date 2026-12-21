@@ -22,6 +22,11 @@ describe('AppHeader', () => {
     expect(wrapper.find('.test-right').exists()).toBe(true)
   })
 
+  it('is transparent only when asked to', () => {
+    expect(mount(AppHeader).classes()).not.toContain('app-header--transparent')
+    expect(mount(AppHeader, { props: { isTransparent: true } }).classes()).toContain('app-header--transparent')
+  })
+
   describe('back link', () => {
     const mountWithBackLink = (options: Pick<ComponentMountingOptions<typeof AppHeader>, 'props' | 'slots'>) =>
       mount(AppHeader, {
