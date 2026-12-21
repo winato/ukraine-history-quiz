@@ -30,33 +30,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-
-interface ExamAnswerGridProps {
-  readonly gridId: string
-  readonly caption: string
-  readonly rowLabels: ReadonlyArray<string>
-  readonly columnLabels: ReadonlyArray<string>
-  readonly selectedColumns: ReadonlyArray<number | null>
-  readonly isDisabled: boolean
-}
-
-interface GridCellView {
-  readonly columnIndex: number
-  readonly isSelected: boolean
-  readonly ariaLabel: string
-}
-
-interface GridRowView {
-  readonly rowIndex: number
-  readonly label: string
-  readonly groupName: string
-  readonly cells: ReadonlyArray<GridCellView>
-}
+import type { ExamAnswerGridEmits, ExamAnswerGridProps, GridRowView } from './ExamAnswerGrid.types'
 
 const props = defineProps<ExamAnswerGridProps>()
-const emit = defineEmits<{
-  change: [selectedColumns: Array<number | null>]
-}>()
+const emit = defineEmits<ExamAnswerGridEmits>()
 
 // Like the paper answer sheet: one radio group per row, so a row holds one letter and a letter may repeat
 const rows = computed((): Array<GridRowView> =>

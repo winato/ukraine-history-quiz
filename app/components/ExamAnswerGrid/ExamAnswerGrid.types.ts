@@ -14,3 +14,16 @@ export interface ExamAnswerGridProps {
 export type ExamAnswerGridEmits = {
   change: [selectedColumns: Array<number | null>]
 }
+
+export interface GridCellView {
+  readonly columnIndex: number
+  readonly isSelected: boolean
+  readonly ariaLabel: string
+}
+
+export interface GridRowView {
+  readonly rowIndex: number
+  readonly label: string
+  readonly groupName: string
+  readonly cells: ReadonlyArray<GridCellView>
+}

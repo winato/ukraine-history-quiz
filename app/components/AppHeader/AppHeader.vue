@@ -10,11 +10,7 @@
 </template>
 
 <script setup lang="ts">
-interface AppHeaderProps {
-  readonly maxWidth?: string
-  readonly backTo?: string
-  readonly backLabel?: string
-}
+import type { AppHeaderProps } from './AppHeader.types'
 
 const props = defineProps<AppHeaderProps>()
 </script>

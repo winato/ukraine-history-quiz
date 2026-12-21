@@ -11,12 +11,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-
-interface GuestRegisterPromptProps {
-  readonly title: string
-  readonly text: string
-  readonly callbackPath: string
-}
+import type { GuestRegisterPromptProps } from './GuestRegisterPrompt.types'
 
 const props = defineProps<GuestRegisterPromptProps>()
 

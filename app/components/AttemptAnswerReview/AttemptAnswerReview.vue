@@ -43,11 +43,7 @@
 </template>
 
 <script setup lang="ts">
-import type { AnswerDetail } from '~/api/generated/model'
-
-interface AttemptAnswerReviewProps {
-  readonly answers: ReadonlyArray<AnswerDetail>
-}
+import type { AttemptAnswerReviewProps } from './AttemptAnswerReview.types'
 
 const props = defineProps<AttemptAnswerReviewProps>()
 

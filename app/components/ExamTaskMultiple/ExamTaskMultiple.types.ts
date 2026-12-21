@@ -7,3 +7,11 @@ export interface ExamTaskMultipleProps {
 export type ExamTaskMultipleEmits = {
   change: [markedOptionIndexes: Array<number>]
 }
+
+export interface MultipleOptionView {
+  readonly optionIndex: number
+  readonly text: string
+  readonly isMarked: boolean
+  /** Three are already marked: the rest can't be, like on the answer sheet. */
+  readonly isLocked: boolean
+}

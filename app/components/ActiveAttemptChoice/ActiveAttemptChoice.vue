@@ -27,17 +27,10 @@
 
 <script setup lang="ts">
 import { useId } from 'vue'
-
-interface ActiveAttemptChoiceProps {
-  readonly title: string
-  readonly isPending: boolean
-}
+import type { ActiveAttemptChoiceEmits, ActiveAttemptChoiceProps } from './ActiveAttemptChoice.types'
 
 const props = defineProps<ActiveAttemptChoiceProps>()
-const emit = defineEmits<{
-  continueActive: []
-  finishActive: []
-}>()
+const emit = defineEmits<ActiveAttemptChoiceEmits>()
 
 const titleId = useId()
 </script>

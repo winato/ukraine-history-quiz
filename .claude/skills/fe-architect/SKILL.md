@@ -93,7 +93,7 @@ const emit = defineEmits<ItemListEmits<Item>>()
 </script>
 ```
 
-Some older components still declare props inline and keep a copy in `.types.ts`. Don't follow them; when you edit one, switch it to the imported types.
+ESLint enforces this: `*Props` / `*Emits` declarations and inline macro literals in a `.vue` file fail `npm run lint`.
 
 ## Style rules
 

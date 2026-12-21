@@ -33,23 +33,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-
-interface AuthCardProps {
-  readonly title: string
-  readonly subtitle: string
-  readonly submitLabel: string
-  readonly pendingLabel: string
-  readonly isSubmitting: boolean
-  readonly errorMessage?: string | null
-  readonly footerText: string
-  readonly footerLinkLabel: string
-  readonly footerLinkTo: string
-}
+import type { AuthCardEmits, AuthCardProps } from './AuthCard.types'
 
 const props = defineProps<AuthCardProps>()
-const emit = defineEmits<{
-  submit: []
-}>()
+const emit = defineEmits<AuthCardEmits>()
 
 const submitButtonLabel = computed((): string => (props.isSubmitting ? props.pendingLabel : props.submitLabel))
 </script>

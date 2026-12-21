@@ -19,19 +19,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { QuizTrackSegment } from './QuizTrack.types'
-
-interface QuizTrackProps {
-  readonly questionIds: ReadonlyArray<string>
-  readonly answeredQuestionIds: ReadonlySet<string>
-  readonly currentIndex: number
-  readonly isDisabled?: boolean
-}
+import type { QuizTrackEmits, QuizTrackProps, QuizTrackSegment } from './QuizTrack.types'
 
 const props = defineProps<QuizTrackProps>()
-const emit = defineEmits<{
-  select: [questionIndex: number]
-}>()
+const emit = defineEmits<QuizTrackEmits>()
 
 const segments = computed((): Array<QuizTrackSegment> =>
   props.questionIds.map((questionId, questionIndex) => {

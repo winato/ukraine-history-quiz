@@ -26,28 +26,11 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { ExamChoice, ExamImage } from '~/api/generated/model'
 import { toOptionLetter } from '~/utils/exam'
-
-interface ExamTaskSingleProps {
-  readonly taskNumber: number
-  readonly options: ReadonlyArray<ExamChoice>
-  readonly selectedOptionIndex: number | null
-  readonly isDisabled: boolean
-}
-
-interface SingleOptionView {
-  readonly optionIndex: number
-  readonly letter: string
-  readonly text?: string
-  readonly image?: ExamImage
-  readonly isSelected: boolean
-}
+import type { ExamTaskSingleEmits, ExamTaskSingleProps, SingleOptionView } from './ExamTaskSingle.types'
 
 const props = defineProps<ExamTaskSingleProps>()
-const emit = defineEmits<{
-  select: [optionIndex: number]
-}>()
+const emit = defineEmits<ExamTaskSingleEmits>()
 
 const groupName = computed((): string => `exam-task-${props.taskNumber}`)
 const hasImageOptions = computed((): boolean => props.options.some((option) => option.image !== undefined))

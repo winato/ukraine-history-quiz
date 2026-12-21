@@ -19,6 +19,18 @@ const BANNED_ARRAY_MUTATION = {
   message: 'Do not mutate arrays: use spread, filter, slice or toSpliced.',
 }
 
+// Component types are declared once, in the sibling `.types.ts`: a copy in the `.vue` file drifts from it
+const BANNED_INLINE_COMPONENT_TYPES = [
+  {
+    selector: ':matches(TSInterfaceDeclaration, TSTypeAliasDeclaration)[id.name=/(Props|Emits)$/]',
+    message: 'Declare props and emits in the sibling .types.ts file and import them.',
+  },
+  {
+    selector: 'CallExpression[callee.name=/^define(Props|Emits)$/] > TSTypeParameterInstantiation > TSTypeLiteral',
+    message: 'Pass a type imported from the sibling .types.ts file instead of an inline literal.',
+  },
+]
+
 export default withNuxt(
   {
     ignores: ['app/api/generated/**', 'public/mockServiceWorker.js', '.claude/**', 'openapi/**'],
@@ -38,6 +50,13 @@ export default withNuxt(
       // Optional props are typed `T | undefined` via defineProps<...>(); a default would only restate that
       'vue/require-default-prop': 'off',
       'vue/html-self-closing': ['warn', { html: { void: 'any' } }],
+    },
+  },
+  {
+    files: ['**/*.vue'],
+    rules: {
+      // Replaces the list above for these files, so it has to repeat it
+      'no-restricted-syntax': ['error', ...BANNED_SYNTAX, BANNED_ARRAY_MUTATION, ...BANNED_INLINE_COMPONENT_TYPES],
     },
   },
   {

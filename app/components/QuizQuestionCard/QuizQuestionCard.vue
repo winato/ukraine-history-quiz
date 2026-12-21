@@ -30,27 +30,12 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { QuestionResponse } from '~/api/generated/model'
-
-interface QuizQuestionCardProps {
-  readonly question: QuestionResponse
-  readonly selectedOptionIndex?: number
-  readonly isDisabled?: boolean
-}
-
-interface QuizQuestionOption {
-  readonly optionIndex: number
-  readonly letter: string
-  readonly text: string
-  readonly isSelected: boolean
-}
+import type { QuizQuestionCardEmits, QuizQuestionCardProps, QuizQuestionOption } from './QuizQuestionCard.types'
 
 const OPTION_LETTERS: ReadonlyArray<string> = ['А', 'Б', 'В', 'Г']
 
 const props = defineProps<QuizQuestionCardProps>()
-const emit = defineEmits<{
-  select: [optionIndex: number]
-}>()
+const emit = defineEmits<QuizQuestionCardEmits>()
 
 // Names the option group after the question, so a screen reader reads it before the options
 const questionHeadingId = computed((): string => `quiz-question-${props.question.id}`)

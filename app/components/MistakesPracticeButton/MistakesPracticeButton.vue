@@ -18,11 +18,7 @@
 
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-
-interface MistakesPracticeButtonProps {
-  readonly mistakeCount?: number
-  readonly hasLoadFailed: boolean
-}
+import type { MistakesPracticeButtonProps } from './MistakesPracticeButton.types'
 
 const props = defineProps<MistakesPracticeButtonProps>()
 

@@ -65,13 +65,7 @@ import { useExamAttemptDetail } from '~/composables/useExam'
 import { EXAM_SECTION_TITLES, formatPoints } from '~/utils/exam'
 import { formatDate } from '~/utils/format'
 import { toScoreLevel, type ScoreLevel } from '~/utils/score'
-
-interface SectionRow {
-  readonly range: string
-  readonly title: string
-  readonly score: number
-  readonly maxScore: number
-}
+import type { SectionRow } from './exam-results.types'
 
 definePageMeta({ middleware: 'auth', title: 'Результат повного тесту' })
 

@@ -74,4 +74,11 @@ describe('QuizTrack', () => {
     expect(segmentButtons.every((segmentButton) => segmentButton.attributes('disabled') !== undefined)).toBe(true)
     expect(wrapper.emitted('select')).toBeUndefined()
   })
+
+  it('treats an omitted isDisabled as false', () => {
+    const wrapper = mountTrack()
+
+    expect(wrapper.props('isDisabled')).toBe(false)
+    expect(wrapper.findAll('button').every((segmentButton) => segmentButton.attributes('disabled') === undefined)).toBe(true)
+  })
 })

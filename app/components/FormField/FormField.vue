@@ -15,16 +15,7 @@
 </template>
 
 <script setup lang="ts">
-import type { FormFieldType } from './FormField.types'
-
-interface FormFieldProps {
-  readonly id: string
-  readonly label: string
-  readonly type?: FormFieldType
-  readonly placeholder?: string
-  readonly autocomplete?: string
-  readonly minlength?: number
-}
+import type { FormFieldProps } from './FormField.types'
 
 const props = withDefaults(defineProps<FormFieldProps>(), { type: 'text' })
 const fieldValue = defineModel<string>({ required: true })

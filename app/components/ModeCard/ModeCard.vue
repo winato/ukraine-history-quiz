@@ -18,17 +18,7 @@
 <script setup lang="ts">
 import { computed, resolveComponent } from 'vue'
 import { toExamImageUrl } from '~/utils/exam'
-
-interface ModeCardProps {
-  readonly title: string
-  readonly description: string
-  readonly facts: ReadonlyArray<string>
-  readonly ctaLabel: string
-  readonly to: string
-  readonly imageSrc: string
-  readonly isDisabled?: boolean
-  readonly hint?: string
-}
+import type { ModeCardProps } from './ModeCard.types'
 
 const props = defineProps<ModeCardProps>()
 

@@ -48,13 +48,8 @@
 
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import type { ExamTaskReview } from '~/api/generated/model'
 import { formatPoints, formatSlotLetters, toOptionLetter } from '~/utils/exam'
-import type { ExamReviewScoreLevel, ReviewOptionView, ReviewSlotsView } from './ExamTaskReview.types'
-
-interface ExamTaskReviewProps {
-  readonly review: ExamTaskReview
-}
+import type { ExamReviewScoreLevel, ExamTaskReviewProps, ReviewOptionView, ReviewSlotsView } from './ExamTaskReview.types'
 
 const props = defineProps<ExamTaskReviewProps>()
 

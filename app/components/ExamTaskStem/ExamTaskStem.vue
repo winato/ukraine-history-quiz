@@ -9,11 +9,7 @@
 </template>
 
 <script setup lang="ts">
-import type { ExamStemBlock } from '~/api/generated/model'
-
-interface ExamTaskStemProps {
-  readonly blocks: ReadonlyArray<ExamStemBlock>
-}
+import type { ExamTaskStemProps } from './ExamTaskStem.types'
 
 const props = defineProps<ExamTaskStemProps>()
 </script>

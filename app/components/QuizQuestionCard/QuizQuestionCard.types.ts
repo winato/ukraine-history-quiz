@@ -9,3 +9,10 @@ export interface QuizQuestionCardProps {
 export type QuizQuestionCardEmits = {
   select: [optionIndex: number]
 }
+
+export interface QuizQuestionOption {
+  readonly optionIndex: number
+  readonly letter: string
+  readonly text: string
+  readonly isSelected: boolean
+}

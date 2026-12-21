@@ -7,11 +7,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import type { AttemptTimerState } from './AttemptTimer.types'
-
-interface AttemptTimerProps {
-  readonly remainingSeconds: number
-}
+import type { AttemptTimerProps, AttemptTimerState } from './AttemptTimer.types'
 
 const props = defineProps<AttemptTimerProps>()
 
