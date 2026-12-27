@@ -33,19 +33,43 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { registerUser } from '~/api/generated/endpoints'
-import { withCallbackUrl } from '~/utils/callback-url'
+import { toSafeCallbackPath, withCallbackUrl } from '~/utils/callback-url'
 import { ROUTES } from '~/utils/routes'
 import type { RegisterForm } from './register.types'
 import { extractRegisterErrorMessage } from './register.utils'
 
 definePageMeta({ auth: false, middleware: 'guest', title: 'Реєстрація' })
 
+const { signIn } = useAuth()
 const route = useRoute()
 const loginLink = withCallbackUrl(ROUTES.login, route.query.callbackUrl)
 
 const form = reactive<RegisterForm>({ email: '', password: '', confirmPassword: '' })
 const errorMessage = ref('')
 const isLoading = ref(false)
+
+// Resolves to the registration error to show, or null once the account exists
+const registerAccount = async (): Promise<string | null> => {
+  try {
+    await registerUser({ email: form.email, password: form.password })
+    return null
+  } catch (registerError: unknown) {
+    return extractRegisterErrorMessage(registerError)
+  }
+}
+
+const signInAfterRegister = async (): Promise<boolean> => {
+  try {
+    const signInResult = await signIn('credentials', {
+      email: form.email,
+      password: form.password,
+      redirect: false,
+    })
+    return !signInResult?.error
+  } catch {
+    return false
+  }
+}
 
 const handleRegister = async (): Promise<void> => {
   errorMessage.value = ''
@@ -56,14 +80,18 @@ const handleRegister = async (): Promise<void> => {
   }
 
   isLoading.value = true
+  const registerErrorMessage = await registerAccount()
 
-  try {
-    await registerUser({ email: form.email, password: form.password })
-    await navigateTo(loginLink)
-  } catch (fetchError: unknown) {
-    errorMessage.value = extractRegisterErrorMessage(fetchError)
-  } finally {
+  if (registerErrorMessage) {
+    errorMessage.value = registerErrorMessage
     isLoading.value = false
+    return
   }
+
+  const isSignedIn = await signInAfterRegister()
+  isLoading.value = false
+  // The account already exists, so a failed sign-in isn't a registration error: resubmitting the form
+  // would only answer "email already registered". The login page lets the user retry instead
+  await navigateTo(isSignedIn ? toSafeCallbackPath(route.query.callbackUrl) : loginLink)
 }
 </script>
