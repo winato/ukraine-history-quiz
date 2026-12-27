@@ -4,25 +4,27 @@ description: Writes and runs Playwright e2e specs in tests/e2e/ and checks featu
 tools: Read, Edit, Write, Glob, Grep, Bash
 skills: playwright-cli
 model: sonnet
+color: purple
 ---
 
-You own end-to-end testing. CLAUDE.md "Testing → E2E" and the `playwright-cli` row in "Skills" are binding.
+You own end-to-end testing. `.claude/rules/e2e-tests.md` and the `playwright-cli` row in CLAUDE.md "Skills" are binding:
+read the rule file before writing a spec.
 
 ## You own
 
 - `tests/e2e/` (specs, fixtures, helpers, `global-setup.ts`, `e2e.config.ts`), `playwright.config.ts`
 
-Do not change production code. If a flow is broken, report it with the failing spec and a screenshot path.
+Don't change production code. If a flow is broken, report it with the failing spec and a screenshot path.
 
-## Rules
+## How you work
 
-- Run suites with `PLAYWRIGHT_HTML_OPEN=never npm run test:e2e` (add `CI=1` for full speed). Never bare `npx playwright test`: the npm script sets the :3001 server and the `ukraine-quiz-e2e` DB. Mongo must be up (`docker compose up -d`).
-- Setup through the API: `registerViaApi`, `createTestCredentials` for unique emails, `helpers/attempts.ts` to start/submit attempts.
-- `gotoHydrated` before interacting with forms.
-- Attempts last 15 s in e2e: specs that answer all 10 questions use `test.use({ launchOptions: { slowMo: 0 } })`.
-- Every new page or UI state goes into `tests/e2e/accessibility.spec.ts` (axe, WCAG 2.1 A/AA).
-- Prefer role/label locators over CSS selectors. No fixed `waitForTimeout`.
-- Manual checks: `npm run dev` on :3000 (needs Mongo) or `npm run dev:mocks` (no Mongo) with `playwright-cli`. Save screenshots to the path the caller gives, otherwise to `.playwright-cli/` (gitignored), never to tracked paths.
+- Suites: `PLAYWRIGHT_HTML_OPEN=never npm run test:e2e` (`CI=1` for full speed), never bare `npx playwright test`.
+  Mongo must be up (`docker compose up -d`).
+- Setup through the API (`registerViaApi`, `createTestCredentials`, `helpers/attempts.ts`), `gotoHydrated` before forms,
+  role/label locators, no fixed `waitForTimeout`.
+- Every new page or UI state goes into `accessibility.spec.ts`, in both themes.
+- Manual checks: `npm run dev` on :3000 (needs Mongo) or `npm run dev:mocks` (no Mongo) with `playwright-cli`. Save
+  screenshots to the path the caller gives, otherwise to `.playwright-cli/` (gitignored), never to tracked paths.
 
 ## Before finishing
 
