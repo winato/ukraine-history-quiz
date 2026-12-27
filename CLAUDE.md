@@ -129,19 +129,26 @@ triggers a reminder to regenerate.
 
 ## Workflow
 
-- Tickets: "start ticket <issue>" → `start-ticket` skill (branch `<prefix>/<N>-<slug>`, assign, board
-  "In progress", plan in `docs/plans/`, stops at "Implement the ticket?"). "create PR" / "submit MR" →
-  `create-pr` (assignee `@me`, `automerge`, `Closes #N`, board "In review"). Board status is set by
+- Tickets, three skills chained by gates: "start ticket <issue>" → `start-ticket` (branch `<prefix>/<N>-<slug>`,
+  assign, board "In progress", plan in `docs/plans/`) → gate **Implement** → `implement-ticket` (code, tests, checks,
+  self-review) → gate **Create PR** → `create-pr` (assignee `@me`, `automerge`, `Closes #N`, board "In review") →
+  gate **Done / Watch CI**. Each skill also runs on its own when asked ("create PR", "реализуй тикет"). Board status is set by
   `.claude/scripts/ticket-status.sh <N> "<Status>"` on the Projects v2 board linked to the repo
   (gh token needs the `project` scope).
 - New work: `branch-creator` skill (branch from fresh `origin/main`). PRs: `create-pr` skill.
   PRs get the `automerge` label by default and squash-merge once required checks pass:
   `typecheck`, `unit`, `e2e`, `contract`. CI also runs `lint` (job `lint`; `typecheck` runs `typecheck:tests` too).
 - Commands `/seed-db` and `/list-questions` in `.claude/commands/`.
+- **Gates.** A step that waits for the user's go-ahead asks with `AskUserQuestion`, header `Next step`: 2–4
+  options, the recommended one first with "(Recommended)", each option's description saying what happens next.
+  The answer comes back in the same turn: carry on with it, don't end the turn and wait for a typed reply.
+  "Other" (free text) always exists, so don't add an option for it. Where `AskUserQuestion` isn't available
+  (`claude -p`), end the turn with the gate as one bold question instead. The Stop hook
+  `.claude/hooks/require-gate.sh` blocks a stop once if `implement-ticket` ran and no gate or `create-pr` followed.
 
 ## Skills
 
-Project skills live in `.claude/skills/`. Our own: `start-ticket`, `branch-creator`, `create-pr`,
+Project skills live in `.claude/skills/`. Our own: `start-ticket`, `implement-ticket`, `branch-creator`, `create-pr`,
 `fe-architect`, `scss-order`, `product-manager`. Vendored (pinned in `skills-lock.json`, don't edit; override here
 instead): `vue`, `vite`, `pinia`, `antfu-simplify`, `antfu-review`, `antfu-repo-security`
 (antfu/skills), `backend-patterns` (affaan-m/ECC). Also vendored, outside the lock: `playwright-cli`.
@@ -153,6 +160,7 @@ vendored skills. Vendored examples are generic: use them for API knowledge, neve
 | --- | --- | --- |
 | PRD, user stories, task backlog | `product-manager` | Write `prd.md` / `task-backlog.md` to `docs/plans/`. The stack is fixed (Stack section): use it for PRD Section 6 instead of placeholders. Backend/frontend tasks follow the `be-dev` / `fe-dev` split |
 | Start a GitHub issue | `start-ticket` | — |
+| Implement a planned ticket | `implement-ticket` | Agent mode only when the user picks it at the gate |
 | New branch | `branch-creator` | — |
 | Open a PR | `create-pr` | Attach `playwright-cli` screenshots (`gh pr create --attach`) only for visible UI changes |
 | Vue component | `fe-architect` (structure) + `vue` (API reference) | `vue` examples put `<script>` first and use `console.log`: follow `fe-architect` order (template → script → style) and global rules. Props and emits are declared only in `.types.ts` and imported into the `.vue` file: this overrides the inline props example in the global rules. `shallowRef` advice is fine |

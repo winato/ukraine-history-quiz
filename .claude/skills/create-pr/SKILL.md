@@ -113,6 +113,14 @@ Turn the current branch's work into a GitHub pull request against `main`.
 
 9. Report the PR URL in one line, noting whether `automerge` is on, and the ticket status if any.
 
+10. **Gate** (CLAUDE.md "Workflow → Gates"). Call `AskUserQuestion` (header `Next step`):
+    - **Done (Recommended)**: end the turn; `automerge` merges the PR once checks pass.
+    - **Watch CI**: wait with `gh pr checks --watch` in the background (not a polling loop); on a failure read the
+      failing job's log (`gh run view <id> --log-failed`), fix it, commit, push, and watch again until green or
+      the PR is merged. Then report in one line.
+    - **Remove automerge**: `gh pr edit --remove-label automerge`, so the user merges by hand.
+    Skip this gate when step 4 found an OPEN PR and the push only updated it.
+
 ## Rules
 
 - Base is ALWAYS `main`.
