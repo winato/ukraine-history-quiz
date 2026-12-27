@@ -3,13 +3,16 @@
 # Reports only, no --fix: rewriting the file under Claude would invalidate its view of it.
 set -uo pipefail
 
+# Without jq the hook would read an empty input and silently let everything through
+command -v jq >/dev/null || { echo "jq is not installed, so the lint hook could not read the edited file: run npm run lint yourself and tell the user to install jq (brew install jq)." >&2; exit 2; }
+
 file_path="$(jq -r '.tool_input.file_path // empty')"
 project_dir="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 
 [[ -z "$file_path" || ! -f "$file_path" ]] && exit 0
 [[ "$file_path" != "$project_dir"/* ]] && exit 0
 case "$file_path" in
-  *.ts | *.vue | *.mjs) ;;
+  *.ts | *.vue | *.js | *.mjs) ;;
   *) exit 0 ;;
 esac
 relative_path="${file_path#"$project_dir"/}"

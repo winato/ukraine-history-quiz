@@ -22,6 +22,9 @@ same rules; personal global instructions don't override it. `app/api/generated/`
 
 ## Commands
 
+Needs Node 24 (`.nvmrc`), npm (`npm ci`, no other package manager), Docker, `jq` (the hooks) and `gh` with the
+`project` scope.
+
 ```bash
 docker compose up -d     # MongoDB 7 on :27017 (container ukraine-quiz-mongo)
 NEXTAUTH_SECRET=… docker compose --profile app up -d --build   # + production build of the app on :3000
@@ -139,7 +142,7 @@ triggers a reminder to regenerate.
   (gh token needs the `project` scope).
 - New work: `branch-creator` skill (branch from fresh `origin/main`). PRs: `create-pr` skill.
   PRs get the `automerge` label by default and squash-merge once required checks pass:
-  `typecheck`, `unit`, `e2e`, `contract`. CI also runs `lint` (job `lint`; `typecheck` runs `typecheck:tests` too).
+  `typecheck`, `lint`, `unit`, `e2e`, `contract` (`typecheck` runs `typecheck:tests` too).
 - Commands `/seed-db` and `/list-questions` in `.claude/commands/`.
 - **Gates.** A step that waits for the user's go-ahead asks with `AskUserQuestion`, header `Next step`: 2–4
   options, the recommended one first with "(Recommended)", each option's description saying what happens next.
@@ -157,6 +160,9 @@ instead): `vue`, `vite`, `pinia`, `antfu-simplify`, `antfu-review`, `antfu-repo-
 
 **Precedence when skills disagree:** this file → `.claude/rules/code-style.md` → our skills →
 vendored skills. Vendored examples are generic: use them for API knowledge, never for style or layout.
+Personal instructions, memory, user-level skills and plugins (`~/.claude/`) come last and never override the repo:
+two contributors must get the same code. For tasks in the table below use only the skill named there (e.g. no
+`frontend-design` for Vue components: that is `fe-architect`). A personal rule that changes the code belongs in this repo.
 
 | Task | Skill | Project overrides |
 | --- | --- | --- |
@@ -180,7 +186,8 @@ vendored skills. Vendored examples are generic: use them for API knowledge, neve
 ## Agents
 
 Project subagents live in `.claude/agents/`. Each owns a slice of the repo and reports back instead of
-crossing it. Use them for multi-layer features, not for small edits.
+crossing it. Spawn them only when the user asks for agents (each run costs a lot): otherwise work inline, self-review
+included. When asked, use them for multi-layer features, not for small edits.
 
 | Agent | Owns | Preloaded skills |
 | --- | --- | --- |

@@ -3,6 +3,9 @@
 # Best-effort pattern check on top of the agent having no Edit/Write tools.
 set -uo pipefail
 
+# Without jq the hook would read an empty input and silently let everything through
+command -v jq >/dev/null || { echo "Blocked: jq is not installed, so the read-only check cannot read the command. Install it (brew install jq)." >&2; exit 2; }
+
 command_text="$(jq -r '.tool_input.command // empty')"
 # Redirections to /dev/null and fd duplication are harmless; strip them before looking for writes
 normalized="$(printf '%s' "$command_text" | sed -E 's/[0-9]*>>?[[:space:]]*\/dev\/null//g; s/[0-9]*>&[0-9]+//g')"

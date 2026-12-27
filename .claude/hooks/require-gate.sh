@@ -4,6 +4,9 @@
 # it through (stop_hook_active), so an unrelated answer costs one extra step at most.
 set -uo pipefail
 
+# Without jq the hook would read an empty input and silently let everything through
+command -v jq >/dev/null || { echo "jq is not installed: the gate check hook is off. Install it (brew install jq)." >&2; exit 1; }
+
 hook_input="$(cat)"
 [[ "$(jq -r '.stop_hook_active // false' <<<"$hook_input")" == "true" ]] && exit 0
 transcript_path="$(jq -r '.transcript_path // empty' <<<"$hook_input")"
