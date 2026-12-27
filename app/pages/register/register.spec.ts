@@ -7,6 +7,8 @@ import RegisterPage from './index.vue'
 vi.stubGlobal('definePageMeta', vi.fn())
 vi.stubGlobal('$fetch', vi.fn().mockResolvedValue({}))
 vi.stubGlobal('navigateTo', vi.fn())
+const mockSignIn = vi.fn()
+vi.stubGlobal('useAuth', () => ({ signIn: mockSignIn }))
 const routeQuery: { callbackUrl?: unknown } = {}
 vi.stubGlobal('useRoute', () => ({ query: routeQuery }))
 
@@ -23,6 +25,7 @@ describe('RegisterPage', () => {
     vi.clearAllMocks()
     delete routeQuery.callbackUrl
     vi.mocked($fetch).mockResolvedValue({})
+    mockSignIn.mockResolvedValue({ error: null })
   })
 
   const fillAndSubmit = async (wrapper: ReturnType<typeof mountPage>): Promise<void> => {
@@ -87,7 +90,31 @@ describe('RegisterPage', () => {
     expect(vi.mocked($fetch)).not.toHaveBeenCalled()
   })
 
-  it('navigates to /login after successful registration', async () => {
+  it('signs the new user in and navigates to the dashboard', async () => {
+    const wrapper = mountPage()
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+
+    expect(mockSignIn).toHaveBeenCalledWith('credentials', {
+      email: 'test@example.com',
+      password: 'password123',
+      redirect: false,
+    })
+    expect(vi.mocked(navigateTo)).toHaveBeenCalledWith('/dashboard')
+  })
+
+  it('navigates to /login without an error when sign-in after registration fails', async () => {
+    mockSignIn.mockResolvedValue({ error: 'CredentialsSignin' })
+    const wrapper = mountPage()
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+
+    expect(vi.mocked(navigateTo)).toHaveBeenCalledWith('/login')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  it('navigates to /login when sign-in after registration throws', async () => {
+    mockSignIn.mockRejectedValue(new Error('network'))
     const wrapper = mountPage()
     await fillAndSubmit(wrapper)
     await flushPromises()
@@ -102,6 +129,7 @@ describe('RegisterPage', () => {
     await flushPromises()
 
     expect(wrapper.find('[role="alert"]').text()).toBe('Користувач вже існує')
+    expect(mockSignIn).not.toHaveBeenCalled()
     expect(vi.mocked(navigateTo)).not.toHaveBeenCalled()
   })
 
@@ -149,15 +177,28 @@ describe('RegisterPage', () => {
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 
-  it('keeps a safe callbackUrl in the login footer link and after registration', async () => {
+  it('keeps a safe callbackUrl in the login footer link and goes there after registration', async () => {
     routeQuery.callbackUrl = '/quiz/results/abc'
-    const expectedLoginLink = `/login?callbackUrl=${encodeURIComponent('/quiz/results/abc')}`
     const wrapper = mountPage()
-    expect(wrapper.find('a[href^="/login"]').attributes('href')).toBe(expectedLoginLink)
+    expect(wrapper.find('a[href^="/login"]').attributes('href')).toBe(
+      `/login?callbackUrl=${encodeURIComponent('/quiz/results/abc')}`,
+    )
 
     await fillAndSubmit(wrapper)
     await flushPromises()
-    expect(vi.mocked(navigateTo)).toHaveBeenCalledWith(expectedLoginLink)
+    expect(vi.mocked(navigateTo)).toHaveBeenCalledWith('/quiz/results/abc')
+  })
+
+  it('keeps a safe callbackUrl on the way to /login when sign-in fails', async () => {
+    routeQuery.callbackUrl = '/quiz/results/abc'
+    mockSignIn.mockResolvedValue({ error: 'CredentialsSignin' })
+    const wrapper = mountPage()
+    await fillAndSubmit(wrapper)
+    await flushPromises()
+
+    expect(vi.mocked(navigateTo)).toHaveBeenCalledWith(
+      `/login?callbackUrl=${encodeURIComponent('/quiz/results/abc')}`,
+    )
   })
 
   it('drops an unsafe callbackUrl', async () => {
@@ -167,6 +208,6 @@ describe('RegisterPage', () => {
 
     await fillAndSubmit(wrapper)
     await flushPromises()
-    expect(vi.mocked(navigateTo)).toHaveBeenCalledWith('/login')
+    expect(vi.mocked(navigateTo)).toHaveBeenCalledWith('/dashboard')
   })
 })

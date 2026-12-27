@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import type { Locator, Page } from '@playwright/test'
-import { createTestCredentials, gotoHydrated, loginViaUi, registerViaApi } from './helpers/auth'
+import { createTestCredentials, gotoHydrated, registerViaApi } from './helpers/auth'
 import type { TestCredentials } from './helpers/auth'
 
 const fillRegisterForm = async (
@@ -28,15 +28,23 @@ test.describe('Register', () => {
     await expect(page).toHaveURL('/login')
   })
 
-  test('registers a new user, redirects to /login and allows logging in', async ({ page }) => {
-    const credentials = createTestCredentials()
+  test('registers a new user and signs them in straight away', async ({ page }) => {
     await gotoHydrated(page, '/register')
 
-    await fillRegisterForm(page, credentials)
+    await fillRegisterForm(page, createTestCredentials())
     await submitButton(page).click()
 
-    await expect(page).toHaveURL('/login')
-    await loginViaUi(page, credentials)
+    await expect(page).toHaveURL('/dashboard')
+    await expect(page.getByRole('button', { name: 'Вийти' })).toBeVisible()
+  })
+
+  test('returns to the callbackUrl after registration', async ({ page }) => {
+    await gotoHydrated(page, `/register?callbackUrl=${encodeURIComponent('/quiz')}`)
+
+    await fillRegisterForm(page, createTestCredentials())
+    await submitButton(page).click()
+
+    await expect(page).toHaveURL('/quiz')
   })
 
   test('shows an error when passwords do not match', async ({ page }) => {

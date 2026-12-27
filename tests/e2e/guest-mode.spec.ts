@@ -9,7 +9,7 @@ test.use({ launchOptions: { slowMo: 0 } })
 
 const UNKNOWN_ATTEMPT_ID = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 
-test('guest takes a quiz, registers from the result banner and finds it in the history', async ({ page }) => {
+test('guest takes a quiz, registers from the result banner, is signed in and finds it in the history', async ({ page }) => {
   const credentials = createTestCredentials()
 
   await test.step('start from the landing page without registering', async () => {
@@ -38,14 +38,9 @@ test('guest takes a quiz, registers from the result banner and finds it in the h
     await page.getByLabel('Пароль', { exact: true }).fill(credentials.password)
     await page.getByLabel('Підтвердіть пароль').fill(credentials.password)
     await page.getByRole('button', { name: 'Зареєструватись' }).click()
-    await expect(page).toHaveURL(/\/login\?callbackUrl=/)
   })
 
-  await test.step('log in and land back on the result', async () => {
-    await page.waitForLoadState('networkidle')
-    await page.getByLabel('Email').fill(credentials.email)
-    await page.getByLabel('Пароль').fill(credentials.password)
-    await page.getByRole('button', { name: 'Увійти' }).click()
+  await test.step('get signed in and land back on the result', async () => {
     await expect(page).toHaveURL(`/quiz/results/${attemptId}`)
     await expect(page.getByText(`${QUESTIONS_PER_TEST} із ${QUESTIONS_PER_TEST} правильно`)).toBeVisible()
     await expect(page.getByRole('heading', { name: GUEST_BANNER_TITLE })).toHaveCount(0)
