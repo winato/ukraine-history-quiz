@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+var e=3e4,t=()=>({staleTime:e,initialPageParam:void 0,getNextPageParam:e=>e.nextCursor??void 0,select:({pages:e})=>e.flatMap(e=>[...e.items])}),n=(e,{historyQueryKey:t,detailQueryKey:n,attemptId:r})=>{e.setQueryData(t,e=>e&&{...e,pages:e.pages.map(e=>({...e,items:e.items.filter(e=>e.id!==r)}))}),e.removeQueries({queryKey:n,exact:!0}),e.invalidateQueries({queryKey:t,exact:!0})};export{t as n,n as r,e as t};
