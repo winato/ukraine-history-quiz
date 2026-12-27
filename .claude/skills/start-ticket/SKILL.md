@@ -1,12 +1,12 @@
 ---
 name: start-ticket
-description: Start work on a GitHub issue - fresh branch, assign to me, move to "In progress", write a plan, ask open questions, then wait for "Implement the ticket?" approval before coding. ALWAYS use this skill when the user says "start ticket", "take ticket", "pick up issue", "work on #N", "возьми тикет", "начни тикет" or pastes a GitHub issue URL / number to begin work on.
+description: Start work on a GitHub issue - fresh branch, assign to me, move to "In progress", write a plan, ask open questions, then show the "Implement" gate (buttons) before coding. ALWAYS use this skill when the user says "start ticket", "take ticket", "pick up issue", "work on #N", "возьми тикет", "начни тикет" or pastes a GitHub issue URL / number to begin work on.
 ---
 
 # Start Ticket
 
-Two phases with a hard stop between them: **prepare** (branch, board, plan, questions) and
-**implement** (only after the user says yes). Submitting is the `create-pr` skill's job.
+Phase 1 of a ticket: **prepare** (branch, board, plan, questions), ending with a gate the user answers with a
+button (CLAUDE.md "Workflow → Gates"). Phase 2 is the `implement-ticket` skill, phase 3 `create-pr`.
 
 ## Phase 1: prepare
 
@@ -71,31 +71,18 @@ Two phases with a hard stop between them: **prepare** (branch, board, plan, ques
      `AskUserQuestion`, recommended option first. Pick conventional defaults silently and list them.
    - Update the plan file with the answers.
 
-6. **Stop.** End the turn with exactly this line, on its own paragraph:
+6. **Gate.** Call `AskUserQuestion` (header `Next step`), with the plan path in the question:
+   - **Implement (Recommended)**: run the `implement-ticket` skill, inline.
+   - **Implement with agents**: run `implement-ticket` in agent mode (be-dev → fe-dev → unit-tester → e2e-tester →
+     reviewer). Agents are costly: offer it, never pick it for the user.
+   - **Edit the plan**: the user says what to change in "Other"; update the plan file, then ask this gate again.
+   - **Stop here**: end the turn; the branch and plan stay for later.
 
-   **Implement the ticket?**
-
-   Write no code, no commits, no pushes before the user answers yes. Edits to the plan
-   requested by the user are fine; ask again after them.
-
-## Phase 2: implement (after "yes" / "да" / "go")
-
-1. Re-read `docs/plans/<N>-<slug>.md` and work through **Changes** in order.
-2. Write the tests from **Tests** alongside the code.
-3. Verify, fixing failures before moving on:
-   ```bash
-   npm run typecheck
-   npm test
-   npm run test:e2e   # when the change touches pages, routing, auth or anything the ticket's e2e list covers
-   ```
-   After a contract change also `npm run api:generate` and check `git status` for generated files.
-4. Tick off the plan's acceptance criteria; anything not met is reported, not hidden.
-5. Report: what changed (files), test results with counts, unmet criteria if any. End with:
-   "Say **create PR** when ready." Do not commit, push or open the PR yourself in this phase.
+   Write no code, no commits, no pushes before the user presses an Implement button.
 
 ## Rules
 
-- Never skip the stop in Phase 1, even for a one-line ticket.
+- Never skip the gate, even for a one-line ticket.
 - Never change the ticket's title, body or labels; comment on it only if the user asks.
 - One ticket per branch. A second "start ticket" with uncommitted work on the current one →
   ask what to do with that work first (the `branch-creator` dirty-tree rule).
