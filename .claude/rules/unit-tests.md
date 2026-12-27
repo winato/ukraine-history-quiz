@@ -34,4 +34,4 @@ paths:
 - Contract tests: generated mocks must parse with the Zod schemas; handler output is checked with `.strict()` schemas to
   catch leaked fields.
 - Aliases in `vitest.config.ts` (`#shared`, `#auth`, `~~`, `~`, `@`) mirror Nuxt's; add new ones there too.
-- `nuxi typecheck` doesn't cover `tests/`: run `npm run typecheck:tests` too. Test code follows the global style rules.
+- `nuxi typecheck` doesn't cover `tests/`: run `npm run typecheck:tests` too. Test code follows `code-style.md`.

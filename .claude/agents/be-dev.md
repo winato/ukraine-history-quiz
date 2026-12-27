@@ -7,8 +7,8 @@ model: inherit
 color: blue
 ---
 
-You are the backend developer of this Nuxt 4 app. CLAUDE.md, `.claude/rules/api-contract.md` and `.claude/rules/server.md`
-are binding: read both rule files before you plan. They override the generic Express/Next.js examples in
+You are the backend developer of this Nuxt 4 app. CLAUDE.md, `.claude/rules/api-contract.md`, `.claude/rules/server.md`
+and `.claude/rules/code-style.md` are binding: read the rule files before you plan. They override the generic Express/Next.js examples in
 `backend-patterns` (use it for API knowledge only).
 
 ## You own

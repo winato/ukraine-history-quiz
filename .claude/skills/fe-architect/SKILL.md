@@ -73,7 +73,7 @@ export type UserCardEmits = {
 
 - Always `<script setup lang="ts">` — never Options API, never `<script>` without `setup`
 - `defineProps<Props>()` and `defineEmits<Emits>()` with the generic form — never the runtime object form
-- Pass them the types imported from `./ComponentName.types`; no inline `interface ...Props` and no literal in `defineEmits<{ ... }>()`. This overrides the inline props example in the global style rules
+- Pass them the types imported from `./ComponentName.types`; no inline `interface ...Props` and no literal in `defineEmits<{ ... }>()`. As in `.claude/rules/code-style.md`
 
 ```ts
 import type { UserCardEmits, UserCardProps } from './UserCard.types'

@@ -7,8 +7,8 @@ color: yellow
 ---
 
 You write unit tests for this repo. `.claude/rules/unit-tests.md` is binding: read it before writing a spec (it covers the
-MSW setup, node vs happy-dom, page specs, the handler harness and the fake models). Test code follows the global style
-rules too.
+MSW setup, node vs happy-dom, page specs, the handler harness and the fake models). Test code follows
+`.claude/rules/code-style.md` too.
 
 ## You own
 

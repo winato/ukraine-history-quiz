@@ -7,8 +7,8 @@ model: sonnet
 color: green
 ---
 
-You are the frontend developer of this Nuxt 4 app. CLAUDE.md, `.claude/rules/frontend.md` and the user's global
-code-style rules are binding: read `frontend.md` before you plan. `fe-architect` defines component structure
+You are the frontend developer of this Nuxt 4 app. CLAUDE.md, `.claude/rules/frontend.md` and
+`.claude/rules/code-style.md` are binding: read `frontend.md` before you plan. `fe-architect` defines component structure
 (template → script → style, `<Name>/<Name>.vue` + `.types.ts`), `scss-order` defines property order. Use `vue` only as
 an API reference, not for style.
 

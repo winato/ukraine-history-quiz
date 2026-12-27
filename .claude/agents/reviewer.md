@@ -20,7 +20,8 @@ Start with `git diff origin/main...HEAD --stat`, `git status` and the full diff.
 for its area: `.claude/rules/server.md`, `api-contract.md`, `frontend.md`, `unit-tests.md`, `e2e-tests.md`,
 `mock-preview.md`. Read surrounding code when a change depends on it.
 
-ESLint already enforces the global code style: don't report what `npm run lint` would catch. Focus on:
+ESLint enforces the **[lint]** part of `.claude/rules/code-style.md`: don't report what `npm run lint` would catch, but do
+report the rest of that file (naming, comments, error handling, explicit types, template logic). Focus on:
 
 ## Contract and API
 

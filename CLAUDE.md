@@ -4,8 +4,9 @@ Quiz app for Ukrainian history (НМТ 2026 questions): users register, take a 1
 (server-enforced attempt with a deadline), see graded results and their history, and can delete attempts. One Nuxt 4 app: Vue frontend
 and Nitro API in the same repo and TypeScript program.
 
-Code style (const-only, arrow functions, no loops, `Array<T>`, naming, Vue SFC rules) lives in the
-user's global rules, so it isn't repeated here. `app/api/generated/` is exempt from it.
+Code style (const-only, arrow functions, no loops, `Array<T>`, naming, Vue SFC rules) lives in
+`.claude/rules/code-style.md` and is enforced in part by ESLint. It is part of the repo, so every contributor gets the
+same rules; personal global instructions don't override it. `app/api/generated/` is exempt from it.
 
 ## Stack
 
@@ -116,6 +117,7 @@ a change in an area you haven't opened yet, read its rule file.
 
 | File | Loads for | Covers |
 | --- | --- | --- |
+| `code-style.md` | `**/*.{ts,vue,js,mjs}` | code style: const, arrow functions, no loops or mutation, types, naming, comments, imports, Vue SFC, state |
 | `frontend.md` | `app/**` | base components, mixins, theme tokens, how the client talks to the API, query keys, pages and routes |
 | `api-contract.md` | `shared/contract/**`, `app/api/**`, `openapi/**`, `orval.config.ts`, `server/api/**` | contract-first workflow, generation, mocks for new tags |
 | `server.md` | `server/**`, `shared/**` | handler pattern, errors, auth and guests, data models, attempt lifecycle, exam, sharing, prod config |
@@ -153,7 +155,7 @@ Project skills live in `.claude/skills/`. Our own: `start-ticket`, `implement-ti
 instead): `vue`, `vite`, `pinia`, `antfu-simplify`, `antfu-review`, `antfu-repo-security`
 (antfu/skills), `backend-patterns` (affaan-m/ECC). Also vendored, outside the lock: `playwright-cli`.
 
-**Precedence when skills disagree:** this file → user's global rules (code style) → our skills →
+**Precedence when skills disagree:** this file → `.claude/rules/code-style.md` → our skills →
 vendored skills. Vendored examples are generic: use them for API knowledge, never for style or layout.
 
 | Task | Skill | Project overrides |
@@ -163,14 +165,14 @@ vendored skills. Vendored examples are generic: use them for API knowledge, neve
 | Implement a planned ticket | `implement-ticket` | Agent mode only when the user picks it at the gate |
 | New branch | `branch-creator` | — |
 | Open a PR | `create-pr` | Attach `playwright-cli` screenshots (`gh pr create --attach`) only for visible UI changes |
-| Vue component | `fe-architect` (structure) + `vue` (API reference) | `vue` examples put `<script>` first and use `console.log`: follow `fe-architect` order (template → script → style) and global rules. Props and emits are declared only in `.types.ts` and imported into the `.vue` file: this overrides the inline props example in the global rules. `shallowRef` advice is fine |
+| Vue component | `fe-architect` (structure) + `vue` (API reference) | `vue` examples put `<script>` first and use `console.log`: follow `fe-architect` order (template → script → style) and `code-style.md`. Props and emits are declared only in `.types.ts` and imported into the `.vue` file. `shallowRef` advice is fine |
 | Any SCSS | `scss-order` | — |
 | Unit tests | `.claude/rules/unit-tests.md` | — |
 | E2E tests, browser checks | `playwright-cli` | Run suites with `PLAYWRIGHT_HTML_OPEN=never npm run test:e2e` (not bare `npx playwright test`: the npm script/config sets the :3001 server and e2e DB). For manual checks open `http://localhost:3000` (`npm run dev`, needs Mongo) or use `npm run dev:mocks` (no Mongo). Generated test code must use `gotoHydrated`, `registerViaApi`, `helpers/attempts.ts` |
 | Server route, DB query | `backend-patterns` | Generic Express/Next.js examples: follow `.claude/rules/server.md` (Nitro handlers, contract validation, `connectToDatabase`, `findOwnedAttempt`). No repository/service layers, Redis or job queues unless asked |
 | Build config | `vite` | No `vite.config.ts`: Vite options go under `vite:` in `nuxt.config.ts`; test config is `vitest.config.ts`. Nuxt ships Vite 8 (Rolldown), so its Vite 8 notes apply |
 | Shared state | `pinia` | Not installed yet. Server data stays in vue-query via `useQuiz.ts`; only add `@pinia/nuxt` + a store for real cross-route client state |
-| Simplify a diff | `antfu-simplify` (preferred over built-in `/simplify`) | Its "run checks" = `npm run typecheck` + `npm run typecheck:tests` + `npm run lint` + `npm test`. Keeps global style rules |
+| Simplify a diff | `antfu-simplify` (preferred over built-in `/simplify`) | Its "run checks" = `npm run typecheck` + `npm run typecheck:tests` + `npm run lint` + `npm test`. Keeps `code-style.md` |
 | Review own branch | built-in `/code-review` | — |
 | Review someone else's PR / PR queue | `antfu-review`, only when asked by name | It assumes a human merges after `bot:reviewed`, but our PRs automerge: remove the `automerge` label before pushing fixes, unless the user says otherwise. `antfu-query`/`simple-english` it mentions aren't installed: ask via the question tool |
 | Repo/Actions security audit | `antfu-repo-security` | Read-only until confirmed. Workflows: `ci.yml`, `automerge.yml`, `pr-preview.yml` (writes to `gh-pages`) |
