@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{t as e}from"./xrvrZUQ7.js";var t=e({toLoginErrorMessage:()=>i}),n=`Невірний email або пароль`,r=`Не вдалося увійти. Спробуйте ще раз.`,i=e=>e===`CredentialsSignin`?n:r;export{i as n,t};
