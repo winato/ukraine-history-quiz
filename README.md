@@ -4,38 +4,34 @@ Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduct
 
 ## Setup
 
-Make sure to install dependencies:
+Prerequisites, the same for every contributor (CI uses the same versions):
+
+- Node 24 (`.nvmrc`: `nvm use`) and npm. Not pnpm / yarn / bun: they ignore `package-lock.json`
+- Docker (MongoDB via `docker compose up -d`)
+- `jq`: the Claude Code hooks in `.claude/hooks/` (lint on every edit, read-only reviewer) need it
+- `gh`, signed in, with the `project` scope for the ticket board: `gh auth refresh -s project`
+
+Install dependencies from the lockfile:
 
 ```bash
-# npm
-npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
+npm ci
 ```
+
+## Claude Code
+
+All rules Claude follows here are in the repo: `CLAUDE.md`, `.claude/rules/` (code style in `code-style.md`),
+`.claude/skills/`, `.claude/agents/` and the shared `.claude/settings.json` (permissions, hooks). Personal
+instructions in `~/.claude/` must not hold project rules: put a rule that changes the code here, so every contributor
+gets it. `.claude/settings.local.json` (gitignored) is only for personal permission shortcuts.
+
+Recommended model: Fable (`/model fable`). The project doesn't pin it, but other models give different code.
 
 ## Development Server
 
 Start the development server on `http://localhost:3000`:
 
 ```bash
-# npm
 npm run dev
-
-# pnpm
-pnpm dev
-
-# yarn
-yarn dev
-
-# bun
-bun run dev
 ```
 
 ## Production
@@ -43,33 +39,13 @@ bun run dev
 Build the application for production:
 
 ```bash
-# npm
 npm run build
-
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
 ```
 
 Locally preview production build:
 
 ```bash
-# npm
 npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
 ```
 
 ### Docker
