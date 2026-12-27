@@ -1,0 +1,1 @@
+import{M as e,N as t}from"#entry";import{t as n}from"./CSEdNYQg.js";import{t as r}from"./1nowGVNR.js";var i=e(()=>{if(n().value)return t(r.login)});export{i as default};

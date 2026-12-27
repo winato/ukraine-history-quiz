@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+var e={landing:`/`,login:`/login`,register:`/register`,dashboard:`/dashboard`,quiz:`/quiz`,quizTake:`/quiz/take`,mistakesTake:`/quiz/take?mode=mistakes`,exam:`/exam`},t=e=>`/quiz/results/${e}`,n=e=>`/r/${e}`,r=e=>`/exam/results/${e}`,i=e=>`/exam/take?variant=${e}`;export{n as a,t as i,r as n,i as r,e as t};
